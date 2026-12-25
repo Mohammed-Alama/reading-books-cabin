@@ -22,7 +22,7 @@ async function loadPdfJs() {
  * across pages while only keeping nearby pages rendered on canvas.
  */
 export class PdfViewer {
-  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick, onCardAnchorClick, onHintClick, onWordHintHover, onWordHintLeave, onWordHintSpeak }) {
+  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick, onCardAnchorClick, onHintClick, onWordHintHover, onWordHintLeave, onWordHintSpeak, onPdfLinkClick }) {
     this.stageEl = stageEl;
     this.pagesContainerEl = pagesContainerEl;
     this.onVisiblePageChange = onVisiblePageChange;
@@ -32,6 +32,7 @@ export class PdfViewer {
     this.onWordHintHover = onWordHintHover;
     this.onWordHintLeave = onWordHintLeave;
     this.onWordHintSpeak = onWordHintSpeak;
+    this.onPdfLinkClick = onPdfLinkClick;
 
     this.pdfDoc = null;
     this.currentPage = 1;
@@ -198,10 +199,12 @@ export class PdfViewer {
       highlightLayer.className = 'highlight-layer';
       const wordHintsLayer = document.createElement('div');
       wordHintsLayer.className = 'word-hints-layer';
+      const linkLayer = document.createElement('div');
+      linkLayer.className = 'link-layer';
       const hintsLayer = document.createElement('div');
       hintsLayer.className = 'hints-layer';
 
-      slotEl.append(placeholder, canvas, textLayer, highlightLayer, wordHintsLayer, hintsLayer, badge);
+      slotEl.append(placeholder, canvas, textLayer, highlightLayer, wordHintsLayer, linkLayer, hintsLayer, badge);
       frag.appendChild(slotEl);
 
       this.slots.set(p, {
@@ -210,6 +213,7 @@ export class PdfViewer {
         textLayer,
         highlightLayer,
         wordHintsLayer,
+        linkLayer,
         hintsLayer,
         placeholder,
         wordHints: [],
@@ -256,6 +260,7 @@ export class PdfViewer {
       slot.highlightLayer.innerHTML = '';
       slot.wordHintsLayer.innerHTML = '';
       slot.wordHints = [];
+      slot.linkLayer.innerHTML = '';
       slot.hintsLayer.innerHTML = '';
       slot.placeholder.style.display = 'flex';
     }
@@ -338,6 +343,7 @@ export class PdfViewer {
       slot.el.classList.add('is-rendered');
       this._renderHighlightsForSlot(pageNum, slot);
       this._renderWordHintsForSlot(pageNum, slot);
+      this._renderLinksForSlot(pageNum, page, viewport, slot, gen).catch(() => {});
       this._renderHintsAndAnchorsForSlot(pageNum, slot);
     } finally {
       slot.rendering = false;
@@ -355,6 +361,7 @@ export class PdfViewer {
         slot.highlightLayer.innerHTML = '';
         slot.wordHintsLayer.innerHTML = '';
         slot.wordHints = [];
+        slot.linkLayer.innerHTML = '';
         slot.hintsLayer.innerHTML = '';
         slot.placeholder.style.display = 'flex';
       }
@@ -401,6 +408,97 @@ export class PdfViewer {
       if (slot.renderedScale !== null) {
         this._renderHighlightsForSlot(p, slot);
       }
+    }
+  }
+
+  async _resolveAnnotationTargetPage(dest) {
+    if (!this.pdfDoc || !dest) return null;
+    try {
+      const explicit = typeof dest === 'string' ? await this.pdfDoc.getDestination(dest) : dest;
+      if (!Array.isArray(explicit) || !explicit.length) return null;
+      const ref = explicit[0];
+      if (typeof ref === 'number') return ref + 1;
+      if (ref && typeof ref === 'object') {
+        const idx = await this.pdfDoc.getPageIndex(ref);
+        return idx + 1;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async _renderLinksForSlot(pageNum, page, viewport, slot, gen) {
+    slot.linkLayer.innerHTML = '';
+    if (!this.pdfDoc || gen !== this.loadGeneration) return;
+    let annotations = [];
+    try {
+      annotations = await page.getAnnotations({ intent: 'display' });
+    } catch (_) {
+      return;
+    }
+    if (gen !== this.loadGeneration || slot.renderedScale === null) return;
+
+    const frag = document.createDocumentFragment();
+    for (const ann of annotations) {
+      if (!ann || ann.subtype !== 'Link' || !Array.isArray(ann.rect) || ann.rect.length !== 4) continue;
+      const rect = viewport.convertToViewportRectangle(ann.rect);
+      const left = Math.min(rect[0], rect[2]);
+      const right = Math.max(rect[0], rect[2]);
+      const top = Math.min(rect[1], rect[3]);
+      const bottom = Math.max(rect[1], rect[3]);
+      const w = right - left;
+      const h = bottom - top;
+      if (w < 4 || h < 4 || !viewport.width || !viewport.height) continue;
+
+      const xPct = (left / viewport.width) * 100;
+      const yPct = (top / viewport.height) * 100;
+      const wPct = (w / viewport.width) * 100;
+      const hPct = (h / viewport.height) * 100;
+
+      const rawUrl = ann.url || ann.unsafeUrl || '';
+      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+        const a = document.createElement('a');
+        a.className = 'pdf-link-hotspot is-external';
+        a.href = rawUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.style.left = `${xPct}%`;
+        a.style.top = `${yPct}%`;
+        a.style.width = `${wPct}%`;
+        a.style.height = `${hPct}%`;
+        a.title = `Open external link: ${rawUrl}`;
+        a.addEventListener('mousedown', (ev) => ev.stopPropagation());
+        a.addEventListener('click', (ev) => ev.stopPropagation());
+        frag.appendChild(a);
+        continue;
+      }
+
+      if (ann.dest) {
+        const targetPage = await this._resolveAnnotationTargetPage(ann.dest);
+        if (gen !== this.loadGeneration) return;
+        if (!targetPage) continue;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pdf-link-hotspot is-internal';
+        btn.style.left = `${xPct}%`;
+        btn.style.top = `${yPct}%`;
+        btn.style.width = `${wPct}%`;
+        btn.style.height = `${hPct}%`;
+        btn.dataset.targetPage = String(targetPage);
+        btn.title = `Jump to p.${targetPage} (PDF link)`;
+        btn.addEventListener('mousedown', (ev) => ev.stopPropagation());
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+          if (this.onPdfLinkClick) {
+            this.onPdfLinkClick({ type: 'internal', targetPage, fromPage: pageNum });
+          }
+        });
+        frag.appendChild(btn);
+      }
+    }
+
+    if (gen === this.loadGeneration && slot.renderedScale !== null) {
+      slot.linkLayer.appendChild(frag);
     }
   }
 

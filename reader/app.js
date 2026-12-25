@@ -170,6 +170,12 @@ const viewer = new PdfViewer({
   onWordHintHover: (hint, anchorRect) => showWordHintTooltip(hint, anchorRect),
   onWordHintLeave: () => scheduleHideWordHintTooltip(),
   onWordHintSpeak: (word) => pronounce(word),
+  onPdfLinkClick: ({ targetPage, fromPage }) => {
+    hideWordHintTooltip();
+    closePopover();
+    goToPage(targetPage, 'auto');
+    showToast(`↪ Jumped to p.${targetPage} (from p.${fromPage})`);
+  },
 });
 
 let wordHintHideTimer = null;
@@ -1362,8 +1368,8 @@ function bindEvents() {
 
   el.pdfPagesContainer.addEventListener('mousedown', (ev) => {
     if (ev.button !== 0) return;
+    if (ev.target.closest('.pdf-link-hotspot, .word-hint-ruby, .capture-highlight, .card-anchor-highlight, .card-anchor-pin, .reading-hint-pill')) return;
     if (!ev.target.closest('.textLayer')) return;
-    if (ev.target.closest('.capture-highlight, .card-anchor-highlight, .card-anchor-pin, .reading-hint-pill')) return;
 
     // Prevent native browser selection so macOS PopClip never pops up!
     ev.preventDefault();
