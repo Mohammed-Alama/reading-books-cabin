@@ -286,6 +286,13 @@ class ReaderStore:
             return {"book": slug, "title": book["title"], "subtitle": book.get("subtitle", ""), "chapters": {}, "cards": []}
         return load_json(cards_path)
 
+    def get_glossary(self, slug: str) -> dict[str, Any]:
+        track_dir = self._track_dir(slug)
+        glossary_path = track_dir / "vocab" / "glossary.json"
+        if not glossary_path.exists():
+            return {"book": slug, "entries": []}
+        return load_json(glossary_path)
+
     def get_hints(self, slug: str) -> dict[str, Any]:
         track_dir = self._track_dir(slug)
         hints_path = track_dir / "reading-hints.json"

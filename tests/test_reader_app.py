@@ -119,10 +119,14 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     assert status == 200
     assert json.loads(body)["capture"]["note"] == "updated note"
 
-    # Lookup local glossary
+    # Lookup local glossary + track glossary endpoint
     status, _, body = _request(f"{base}/api/lookup?book=demo-book&word=agency")
     assert status == 200
     assert json.loads(body)["source"] == "glossary"
+
+    status, _, body = _request(f"{base}/api/tracks/demo-book/glossary")
+    assert status == 200
+    assert json.loads(body)["entries"][0]["term"] == "agency"
 
     # Save host state
     status, _, body = _request(f"{base}/api/state", method="POST", payload={"book": "demo-book", "page": 2, "pdfTheme": "dark"})

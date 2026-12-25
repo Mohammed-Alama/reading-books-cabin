@@ -98,6 +98,13 @@ const el = {
   popCaptureBtn: document.getElementById('popCaptureBtn'),
   popCaptureLabel: document.getElementById('popCaptureLabel'),
   popDeleteBtn: document.getElementById('popDeleteBtn'),
+  wordHintTooltip: document.getElementById('wordHintTooltip'),
+  whTerm: document.getElementById('whTerm'),
+  whIpa: document.getElementById('whIpa'),
+  whGuide: document.getElementById('whGuide'),
+  whListenBtn: document.getElementById('whListenBtn'),
+  whTip: document.getElementById('whTip'),
+  whArabic: document.getElementById('whArabic'),
   toast: document.getElementById('toast'),
 };
 
@@ -160,7 +167,66 @@ const viewer = new PdfViewer({
   onHighlightClick: (item, rect) => openExistingCapturePopover(item, rect),
   onCardAnchorClick: (card) => openCardInSidebar(card, false),
   onHintClick: (hint) => handleHintClick(hint),
+  onWordHintHover: (hint, anchorRect) => showWordHintTooltip(hint, anchorRect),
+  onWordHintLeave: () => scheduleHideWordHintTooltip(),
+  onWordHintSpeak: (word) => pronounce(word),
 });
+
+let wordHintHideTimer = null;
+let activeWordHintTerm = '';
+
+function formatStressGuideHtml(guide) {
+  return escapeHtml(guide).replace(/\b([A-Z]{2,})\b/g, '<span class="px-1 rounded bg-amber-500/20 text-amber-300 underline decoration-amber-400/70">$1</span>');
+}
+
+function showWordHintTooltip(hint, anchorRect) {
+  if (!el.capturePopover.classList.contains('hidden')) return;
+  clearTimeout(wordHintHideTimer);
+  activeWordHintTerm = hint.word;
+  el.whTerm.textContent = hint.word;
+  if (hint.ipa) {
+    el.whIpa.textContent = hint.ipa;
+    el.whIpa.classList.remove('hidden');
+  } else {
+    el.whIpa.classList.add('hidden');
+  }
+  el.whGuide.innerHTML = formatStressGuideHtml(hint.guide);
+  el.whTip.textContent = hint.tip || '';
+  if (hint.arabicHint) {
+    el.whArabic.textContent = hint.arabicHint;
+    el.whArabic.classList.remove('hidden');
+  } else {
+    el.whArabic.classList.add('hidden');
+  }
+
+  const tip = el.wordHintTooltip;
+  tip.classList.remove('hidden');
+  const tipRect = tip.getBoundingClientRect();
+  const margin = 10;
+  let left = anchorRect.left + anchorRect.width / 2 - tipRect.width / 2;
+  left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
+  let top = anchorRect.top - tipRect.height - 14;
+  if (top < 64) {
+    top = Math.min(window.innerHeight - tipRect.height - margin, anchorRect.bottom + 10);
+  }
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+function hideWordHintTooltip() {
+  clearTimeout(wordHintHideTimer);
+  el.wordHintTooltip.classList.add('hidden');
+  activeWordHintTerm = '';
+}
+
+function scheduleHideWordHintTooltip() {
+  clearTimeout(wordHintHideTimer);
+  wordHintHideTimer = setTimeout(() => {
+    if (!el.wordHintTooltip.matches(':hover')) {
+      el.wordHintTooltip.classList.add('hidden');
+    }
+  }, 180);
+}
 
 function showToast(msg) {
   el.toast.textContent = msg;
@@ -577,7 +643,7 @@ async function selectTrack(slug, savedState = {}) {
   appState.page = Math.max(1, initialPage);
   appState.scale = sameBookSaved && savedState.zoom ? Number(savedState.zoom) : appState.scale;
 
-  await Promise.all([loadSessionCaptures(), loadTrackCards(), loadTrackHints()]);
+  await Promise.all([loadSessionCaptures(), loadTrackCards(), loadTrackHints(), loadTrackGlossary()]);
 
   if (!track.pdfAvailable) {
     el.pdfPagesContainer.classList.add('hidden');
@@ -662,14 +728,25 @@ async function loadTrackHints() {
   viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
 }
 
+async function loadTrackGlossary() {
+  if (!appState.activeTrack) return;
+  try {
+    const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/glossary`);
+    viewer.setGlossary(data.entries || []);
+  } catch (_) {
+    viewer.setGlossary([]);
+  }
+}
+
 function toggleHintsVisibility() {
   appState.hintsVisible = !appState.hintsVisible;
   document.body.classList.toggle('hints-hidden', !appState.hintsVisible);
+  if (!appState.hintsVisible) hideWordHintTooltip();
   el.hintsToggleBtn.classList.toggle('border-jb-teal', appState.hintsVisible);
   el.hintsToggleBtn.classList.toggle('text-jb-teal', appState.hintsVisible);
   el.hintsToggleBtn.classList.toggle('border-jb-border', !appState.hintsVisible);
   el.hintsToggleBtn.classList.toggle('text-jb-muted', !appState.hintsVisible);
-  showToast(appState.hintsVisible ? 'PDF Reading Hints ON' : 'PDF Reading Hints OFF');
+  showToast(appState.hintsVisible ? 'Word Reading Hints ON' : 'Word Reading Hints OFF');
 }
 
 async function promptAddReadingHint() {
@@ -737,6 +814,7 @@ function closePopover() {
 }
 
 async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
+  hideWordHintTooltip();
   if (appState.spotlightPlaying) stopSpotlightAuto(true);
   const capturePage = page || appState.page;
   const savedInfo = existingCapture
@@ -1350,6 +1428,12 @@ function bindEvents() {
   el.popListenBtn.addEventListener('click', () => {
     if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
   });
+  el.whListenBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (activeWordHintTerm) pronounce(activeWordHintTerm);
+  });
+  el.wordHintTooltip.addEventListener('mouseenter', () => clearTimeout(wordHintHideTimer));
+  el.wordHintTooltip.addEventListener('mouseleave', () => scheduleHideWordHintTooltip());
   el.popCloseBtn.addEventListener('click', closePopover);
   el.popCaptureBtn.addEventListener('click', submitPopoverCapture);
   el.popDeleteBtn.addEventListener('click', () => {

@@ -101,8 +101,8 @@
           <span>🔦</span><span class="kbd">L</span>
         </button>
 
-        <button id="hintsToggleBtn" title="Toggle PDF Reading Hints & Card Pins (H)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-teal text-xs text-jb-teal transition">
-          <span>Hints</span><span class="kbd">H</span>
+        <button id="hintsToggleBtn" title="Toggle On-Word Pronunciation & Reading Hints (H)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-teal text-xs text-jb-teal transition">
+          <span>Word Hints</span><span class="kbd">H</span>
         </button>
 
         <button id="addHintBtn" title="Drop a Reading Stop / Hint on this page (I)" class="hidden lg:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-amber text-xs text-jb-bright transition">
@@ -386,6 +386,25 @@
         <span id="popCaptureLabel">✨ Capture Word</span><span class="kbd kbd-dark">Enter</span>
       </button>
     </div>
+  </div>
+
+  <!-- HOVER WORD READING-COACH TOOLTIP -->
+  <div id="wordHintTooltip" class="hidden fixed z-40 max-w-xs rounded-xl bg-jb-surface/95 border border-amber-500/45 shadow-2xl backdrop-blur px-3 py-2.5 space-y-1.5 pointer-events-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span id="whTerm" class="text-xs font-bold text-jb-bright"></span>
+          <span id="whIpa" class="hidden text-[11px] font-mono text-jb-teal"></span>
+        </div>
+        <div id="whGuide" class="text-xs font-mono font-bold text-jb-amber mt-0.5"></div>
+      </div>
+      <button id="whListenBtn" type="button" title="Hear with Google Voice" class="shrink-0 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500 hover:text-[#16171a] text-[11px] font-bold text-jb-amber transition">
+        🔊 Hear
+      </button>
+    </div>
+    <p id="whTip" class="text-[11px] text-jb-text leading-snug"></p>
+    <p id="whArabic" class="hidden text-xs font-medium text-jb-teal text-right" dir="rtl"></p>
+    <div class="text-[10px] text-jb-muted">Click the word on the page to translate &amp; save it</div>
   </div>
 
   <!-- SPOTLIGHT READING RULER -->

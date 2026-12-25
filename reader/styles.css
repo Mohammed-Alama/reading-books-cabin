@@ -168,16 +168,68 @@ body.sidebar-collapsed #sessionSidebar {
   border-bottom-color: rgba(56, 178, 172, 0.85);
 }
 
-/* Deterministic Card Anchor Lines & Reading Hints Layer */
+/* On-Word Reading & Pronunciation Hints Layer (toggled with H) */
+.pdf-page-slot .word-hints-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+body.hints-hidden .pdf-page-slot .word-hints-layer {
+  display: none !important;
+}
+
+.word-hint-mark {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.word-hint-mark.is-tricky {
+  border-bottom: 2px dotted rgba(229, 169, 60, 0.92);
+  background: rgba(229, 169, 60, 0.08);
+}
+
+.word-hint-mark.is-syllable {
+  border-bottom: 1.5px dotted rgba(56, 178, 172, 0.78);
+}
+
+.word-hint-ruby {
+  position: absolute;
+  transform: translateY(-92%);
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0.5px 5px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: rgba(22, 23, 26, 0.9);
+  color: #f6c453;
+  border: 1px solid rgba(229, 169, 60, 0.55);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  z-index: 5;
+}
+
+.word-hint-ruby:hover {
+  background: #e5a93c;
+  color: #16171a;
+  border-color: #f6c453;
+  transform: translateY(-102%) scale(1.04);
+}
+
+/* Deterministic Card Anchor Lines & Manual Stops Layer */
 .pdf-page-slot .hints-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 4;
-}
-
-body.hints-hidden .pdf-page-slot .hints-layer {
-  display: none !important;
 }
 
 .card-anchor-highlight {

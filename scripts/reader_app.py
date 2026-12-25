@@ -195,6 +195,10 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, self.server.store.get_cards(raw_segments[2]))
                 return
 
+            if method == "GET" and len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "glossary":
+                self._send_json(HTTPStatus.OK, self.server.store.get_glossary(raw_segments[2]))
+                return
+
             if len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "hints":
                 slug = raw_segments[2]
                 if method == "GET":

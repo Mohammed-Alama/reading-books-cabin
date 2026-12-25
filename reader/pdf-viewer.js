@@ -1,3 +1,5 @@
+import { getWordReadingHint } from '/assets/word-hints.js';
+
 const PDFJS_VERSION = '4.10.38';
 const PDFJS_CDN = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
 const PDFJS_WORKER = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
@@ -20,13 +22,16 @@ async function loadPdfJs() {
  * across pages while only keeping nearby pages rendered on canvas.
  */
 export class PdfViewer {
-  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick, onCardAnchorClick, onHintClick }) {
+  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick, onCardAnchorClick, onHintClick, onWordHintHover, onWordHintLeave, onWordHintSpeak }) {
     this.stageEl = stageEl;
     this.pagesContainerEl = pagesContainerEl;
     this.onVisiblePageChange = onVisiblePageChange;
     this.onHighlightClick = onHighlightClick;
     this.onCardAnchorClick = onCardAnchorClick;
     this.onHintClick = onHintClick;
+    this.onWordHintHover = onWordHintHover;
+    this.onWordHintLeave = onWordHintLeave;
+    this.onWordHintSpeak = onWordHintSpeak;
 
     this.pdfDoc = null;
     this.currentPage = 1;
@@ -37,12 +42,70 @@ export class PdfViewer {
     this.capturesByPage = new Map();
     this.cardAnchorsByPage = new Map();
     this.hintsByPage = new Map();
+    this.glossaryMap = new Map();
     this.activeCardId = null;
     this.pulsingCardId = null;
     this.previewSelection = null; // { page, rects }
+    this.hoveredWordHintKey = null;
     this.observer = null;
     this.scrollRaf = null;
     this.loadGeneration = 0;
+
+    this.pagesContainerEl.addEventListener('mousemove', (ev) => {
+      if (document.body.classList.contains('hints-hidden')) {
+        if (this.hoveredWordHintKey) {
+          this.hoveredWordHintKey = null;
+          if (this.onWordHintLeave) this.onWordHintLeave();
+        }
+        return;
+      }
+      const slotEl = ev.target.closest('.pdf-page-slot');
+      if (!slotEl) {
+        if (this.hoveredWordHintKey) {
+          this.hoveredWordHintKey = null;
+          if (this.onWordHintLeave) this.onWordHintLeave();
+        }
+        return;
+      }
+      const p = Number(slotEl.dataset.page);
+      const slot = this.slots.get(p);
+      if (!slot || !slot.wordHints || !slot.wordHints.length) return;
+      const hostRect = slotEl.getBoundingClientRect();
+      if (!hostRect.width || !hostRect.height) return;
+      const nx = (ev.clientX - hostRect.left) / hostRect.width;
+      const ny = (ev.clientY - hostRect.top) / hostRect.height;
+
+      const hit = slot.wordHints.find(
+        (h) => nx >= h.x - 0.004 && nx <= h.x + h.w + 0.004 && ny >= h.y - 0.008 && ny <= h.y + h.h + 0.008
+      );
+      if (hit) {
+        const key = `${p}:${hit.word}:${hit.x.toFixed(3)}:${hit.y.toFixed(3)}`;
+        if (key !== this.hoveredWordHintKey) {
+          this.hoveredWordHintKey = key;
+          if (this.onWordHintHover) {
+            const anchorRect = {
+              left: hostRect.left + hit.x * hostRect.width,
+              top: hostRect.top + hit.y * hostRect.height,
+              right: hostRect.left + (hit.x + hit.w) * hostRect.width,
+              bottom: hostRect.top + (hit.y + hit.h) * hostRect.height,
+              width: hit.w * hostRect.width,
+              height: hit.h * hostRect.height,
+            };
+            this.onWordHintHover(hit, anchorRect);
+          }
+        }
+      } else if (this.hoveredWordHintKey) {
+        this.hoveredWordHintKey = null;
+        if (this.onWordHintLeave) this.onWordHintLeave();
+      }
+    });
+
+    this.pagesContainerEl.addEventListener('mouseleave', () => {
+      if (this.hoveredWordHintKey) {
+        this.hoveredWordHintKey = null;
+        if (this.onWordHintLeave) this.onWordHintLeave();
+      }
+    });
 
     this.stageEl.addEventListener('scroll', () => {
       if (this.scrollRaf) return;
@@ -133,10 +196,12 @@ export class PdfViewer {
       textLayer.className = 'textLayer';
       const highlightLayer = document.createElement('div');
       highlightLayer.className = 'highlight-layer';
+      const wordHintsLayer = document.createElement('div');
+      wordHintsLayer.className = 'word-hints-layer';
       const hintsLayer = document.createElement('div');
       hintsLayer.className = 'hints-layer';
 
-      slotEl.append(placeholder, canvas, textLayer, highlightLayer, hintsLayer, badge);
+      slotEl.append(placeholder, canvas, textLayer, highlightLayer, wordHintsLayer, hintsLayer, badge);
       frag.appendChild(slotEl);
 
       this.slots.set(p, {
@@ -144,8 +209,10 @@ export class PdfViewer {
         canvas,
         textLayer,
         highlightLayer,
+        wordHintsLayer,
         hintsLayer,
         placeholder,
+        wordHints: [],
         renderedScale: null,
         rendering: false,
       });
@@ -187,6 +254,8 @@ export class PdfViewer {
       slot.canvas.height = 0;
       slot.textLayer.innerHTML = '';
       slot.highlightLayer.innerHTML = '';
+      slot.wordHintsLayer.innerHTML = '';
+      slot.wordHints = [];
       slot.hintsLayer.innerHTML = '';
       slot.placeholder.style.display = 'flex';
     }
@@ -268,6 +337,7 @@ export class PdfViewer {
       slot.placeholder.style.display = 'none';
       slot.el.classList.add('is-rendered');
       this._renderHighlightsForSlot(pageNum, slot);
+      this._renderWordHintsForSlot(pageNum, slot);
       this._renderHintsAndAnchorsForSlot(pageNum, slot);
     } finally {
       slot.rendering = false;
@@ -283,6 +353,8 @@ export class PdfViewer {
         slot.canvas.height = 0;
         slot.textLayer.innerHTML = '';
         slot.highlightLayer.innerHTML = '';
+        slot.wordHintsLayer.innerHTML = '';
+        slot.wordHints = [];
         slot.hintsLayer.innerHTML = '';
         slot.placeholder.style.display = 'flex';
       }
@@ -330,6 +402,113 @@ export class PdfViewer {
         this._renderHighlightsForSlot(p, slot);
       }
     }
+  }
+
+  setGlossary(entries = []) {
+    this.glossaryMap.clear();
+    for (const entry of entries) {
+      const key = String(entry.term || '').trim().toLowerCase();
+      if (key) this.glossaryMap.set(key, entry);
+    }
+    for (const [p, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null) {
+        this._renderWordHintsForSlot(p, slot);
+      }
+    }
+  }
+
+  _renderWordHintsForSlot(pageNum, slot) {
+    slot.wordHintsLayer.innerHTML = '';
+    slot.wordHints = [];
+    const hostRect = slot.el.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) return;
+
+    const seenOnPage = new Set();
+    const candidates = [];
+    const wordRe = /[A-Za-z]{4,}/g;
+
+    for (const span of slot.textLayer.querySelectorAll('span')) {
+      const node = span.firstChild;
+      if (!node || node.nodeType !== Node.TEXT_NODE) continue;
+      const text = node.textContent || '';
+      if (text.length < 4) continue;
+
+      wordRe.lastIndex = 0;
+      let match;
+      while ((match = wordRe.exec(text)) !== null) {
+        const raw = match[0];
+        const lower = raw.toLowerCase();
+        if (seenOnPage.has(lower)) continue;
+
+        const hint = getWordReadingHint(raw, this.glossaryMap);
+        if (!hint) continue;
+
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + raw.length);
+        const r = range.getBoundingClientRect();
+        if (r.width < 12 || r.height < 6 || r.height > 44) continue;
+
+        const x = (r.left - hostRect.left) / hostRect.width;
+        const y = (r.top - hostRect.top) / hostRect.height;
+        const w = r.width / hostRect.width;
+        const h = r.height / hostRect.height;
+        // Skip header/footer margins and off-page artifacts
+        if (x < 0.03 || x + w > 0.97 || y < 0.05 || y + h > 0.95) continue;
+
+        seenOnPage.add(lower);
+        candidates.push({ ...hint, x, y, w, h });
+      }
+    }
+
+    if (!candidates.length) return;
+
+    // Prioritize curated glossary & tricky pronunciation words, keep pages uncluttered
+    candidates.sort((a, b) => b.priority - a.priority || a.y - b.y);
+    const chosen = candidates.slice(0, 14);
+    slot.wordHints = chosen;
+
+    const placedRubies = [];
+    const MAX_RUBIES = 6;
+    const frag = document.createDocumentFragment();
+
+    for (const item of chosen) {
+      const mark = document.createElement('div');
+      mark.className = `word-hint-mark ${item.tier === 'tricky' ? 'is-tricky' : 'is-syllable'}`;
+      mark.style.left = `${item.x * 100}%`;
+      mark.style.top = `${item.y * 100}%`;
+      mark.style.width = `${item.w * 100}%`;
+      mark.style.height = `${item.h * 100}%`;
+      frag.appendChild(mark);
+
+      // Float a compact inline pronunciation ruby chip directly above the trickiest words
+      if (item.tier === 'tricky' && placedRubies.length < MAX_RUBIES && item.y > 0.08) {
+        const estW = Math.max(0.08, Math.min(0.26, (item.guide.length * 0.0085) + 0.03));
+        const rx = Math.max(0.04, Math.min(0.96 - estW, item.x));
+        const ry = item.y - 0.022;
+        const collides = placedRubies.some(
+          (p) => Math.abs(p.y - ry) < 0.028 && !(rx + estW + 0.01 < p.x || rx > p.x + p.w + 0.01)
+        );
+        if (!collides) {
+          placedRubies.push({ x: rx, y: ry, w: estW });
+          const ruby = document.createElement('button');
+          ruby.type = 'button';
+          ruby.className = 'word-hint-ruby';
+          ruby.style.left = `${item.x * 100}%`;
+          ruby.style.top = `${Math.max(0.01, item.y - 0.003) * 100}%`;
+          ruby.textContent = item.guide;
+          ruby.title = `${item.word}: ${item.guide} — ${item.tip} (Click to hear Google Voice)`;
+          ruby.addEventListener('mousedown', (ev) => ev.stopPropagation());
+          ruby.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (this.onWordHintSpeak) this.onWordHintSpeak(item.word);
+          });
+          frag.appendChild(ruby);
+        }
+      }
+    }
+
+    slot.wordHintsLayer.appendChild(frag);
   }
 
   setCardsAndHints(cards = [], hints = [], activeCardId = null) {
@@ -424,9 +603,9 @@ export class PdfViewer {
       slot.hintsLayer.appendChild(pin);
     }
 
-    // 2. Reading Hints & Stops Ribbons (swap, stop, tip, question)
-    const hints = this.hintsByPage.get(pageNum) || [];
-    const kindIcon = { stop: '🛑', swap: '🔄', tip: '💡', question: '❓' };
+    // 2. Manual Facilitator Stops only (auto-generated section-swap pills removed to keep pages clean)
+    const hints = (this.hintsByPage.get(pageNum) || []).filter((h) => h.kind !== 'swap');
+    const kindIcon = { stop: '🛑', tip: '💡', question: '❓' };
     hints.forEach((hint, idx) => {
       const pill = document.createElement('button');
       pill.type = 'button';
