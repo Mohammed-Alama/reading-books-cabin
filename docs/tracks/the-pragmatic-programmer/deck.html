@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pragmatic Programmer — Live Read-Aloud Study Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            jb: {
+              bg: '#1e1f22',
+              surface: '#2b2d30',
+              elevated: '#313438',
+              border: '#3f4146',
+              text: '#bcbec4',
+              bright: '#f0f1f4',
+              muted: '#868a91',
+              amber: '#e5a93c',
+              teal: '#38b2ac',
+              rose: '#e06c75',
+              green: '#6aab73',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8f9fa;
+      --border-color: #e2e4e9;
+      --text-primary: #1f2328;
+      --text-secondary: #57606a;
+      --accent-amber: #d98a1c;
+      --accent-teal: #1d9a94;
+      --card-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.12), 0 0 0 1px #e2e4e9;
+    }
+
+    html.dark {
+      --bg-app: #1e1f22;
+      --bg-surface: #2b2d30;
+      --bg-elevated: #313438;
+      --border-color: #3f4146;
+      --text-primary: #f0f1f4;
+      --text-secondary: #bcbec4;
+      --accent-amber: #e5a93c;
+      --accent-teal: #38b2ac;
+      --card-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px #3f4146;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .perspective-1500 { perspective: 1500px; }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .card-inner.is-flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: var(--bg-surface);
+      box-shadow: var(--card-shadow);
+      border-radius: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+
+    body.presenter-mode .sidebar-panel,
+    body.presenter-mode .topbar-secondary { display: none !important; }
+    body.presenter-mode .stage-container { max-width: 1080px; margin: 0 auto; }
+    body.presenter-mode .flashcard-height { min-height: 540px !important; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(134, 138, 145, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(134, 138, 145, 0.6); }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.5rem;
+      padding: 0.1rem 0.35rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border-radius: 0.35rem;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="../../index.html" title="Back to Cabin Hub" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
+          ← Hub
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-jb-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h6"/><path d="M8 11h8"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate leading-tight">
+            The Pragmatic Programmer
+          </h1>
+          <p class="text-[11px] sm:text-xs text-jb-muted truncate">
+            Live Read-Aloud Study Deck · 20th Anniversary Edition
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <a href="./vocab.html" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition">
+          Vocab Sheet
+        </a>
+
+        <button id="toggleTimerBtn" title="Toggle Discussion Timer (T)" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-teal-500/60 transition text-xs sm:text-sm font-mono text-[var(--text-primary)]">
+          <span id="timerDot" class="w-2 h-2 rounded-full bg-jb-muted"></span>
+          <span id="headerTimerDisplay">05:00</span>
+        </button>
+
+        <button id="presenterBtn" title="Toggle Presenter / Read-Aloud Mode (F)" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/60 transition text-xs font-medium text-[var(--text-primary)]">
+          <svg class="w-4 h-4 text-jb-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <span class="hidden md:inline">Presenter</span>
+        </button>
+
+        <button id="notesToggleBtn" title="Open Live Group Notes" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-teal-500/60 transition text-xs font-medium text-[var(--text-primary)]">
+          <svg class="w-4 h-4 text-jb-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="hidden md:inline">Notes</span>
+          <span id="notesBadge" class="hidden w-2 h-2 rounded-full bg-jb-teal"></span>
+        </button>
+
+        <button id="themeToggleBtn" title="Switch Dark / Light Theme" class="p-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 transition text-[var(--text-primary)]">
+          <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
+        <button id="openAddCardBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1e1f22] font-semibold text-xs transition shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add Card</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="w-full h-1 bg-transparent overflow-hidden">
+      <div id="timerProgressBar" class="h-full bg-jb-teal transition-all duration-300" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-panel w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-5">
+      <div class="relative">
+        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-jb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search Tip #, topic, analogy..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-teal transition" />
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Deck Mastery</span>
+          <span id="progressCountLabel" class="text-xs font-mono text-[var(--text-primary)]">0 / 0</span>
+        </div>
+        <div class="h-2.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden flex">
+          <div id="barMastered" class="h-full bg-jb-green transition-all duration-300" style="width: 0%;"></div>
+          <div id="barDiscussed" class="h-full bg-jb-teal transition-all duration-300" style="width: 0%;"></div>
+          <div id="barReview" class="h-full bg-jb-amber transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-[11px]">
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-amber"></span><span id="statReview">0</span> Review</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-teal"></span><span id="statDiscussed">0</span> Discussed</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-green"></span><span id="statMastered">0</span> Mastered</div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+            <input id="onlyReviewCheckbox" type="checkbox" class="rounded accent-amber-500" />
+            <span>Recap "Needs Review" only</span>
+          </label>
+          <button id="resetProgressBtn" title="Reset session ratings (R)" class="text-[11px] text-jb-muted hover:text-jb-rose transition">Reset</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Chapter Filter</span>
+        </div>
+        <select id="chapterFilter" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-jb-amber">
+          <option value="all">All Chapters</option>
+        </select>
+
+        <span class="block text-xs font-semibold uppercase tracking-wider text-jb-muted mt-4 mb-2">Card Style</span>
+        <div class="flex flex-wrap gap-1.5" id="styleFilterGroup">
+          <button data-style="all" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-teal text-[#1e1f22]">All</button>
+          <button data-style="concept" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Concept</button>
+          <button data-style="scenario" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Scenario</button>
+          <button data-style="vocab" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Vocab</button>
+        </div>
+
+        <span class="block text-xs font-semibold uppercase tracking-wider text-jb-muted mt-4 mb-2">Card Type</span>
+        <div class="flex flex-wrap gap-1.5" id="typeFilterGroup">
+          <button data-type="all" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-amber text-[#1e1f22]">All</button>
+          <button data-type="Tip" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Tip</button>
+          <button data-type="Core Concept" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Concept</button>
+          <button data-type="Discussion Prompt" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Prompt</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Discussion Timer</span>
+          <button id="muteBtn" class="text-xs text-jb-muted hover:text-[var(--text-primary)] flex items-center gap-1" title="Mute/Unmute Chime">
+            <span id="muteLabel">🔔 Sound On</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-3">
+          <button data-mins="2" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]">2 min</button>
+          <button data-mins="5" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-jb-teal bg-teal-500/15 text-jb-teal font-semibold">5 min</button>
+          <button data-mins="10" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]">10 min</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="timerStartPauseBtn" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition">Start Timer</button>
+          <button id="timerResetBtn" class="px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 text-xs text-[var(--text-primary)] transition">Reset</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4 flex flex-col gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted mb-1">Session Data</span>
+        <button id="exportMdBtn" class="w-full py-2 px-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-teal text-xs font-medium text-[var(--text-primary)] flex items-center justify-center gap-2 transition">
+          <span>Export Takeaways (.md)</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportJsonBtn" class="py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-xs text-[var(--text-primary)] transition">Export JSON</button>
+          <label class="py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-xs text-[var(--text-primary)] text-center cursor-pointer transition">
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN FLASHCARD STAGE -->
+    <main class="stage-container flex-1 flex flex-col items-center justify-start min-w-0">
+      <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span id="cardIndexBadge" class="font-mono text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-primary)]">
+            Card 0 / 0
+          </span>
+          <span id="currentStatusPill" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg"></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="shuffleBtn" title="Shuffle Deck (S)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span>Shuffle</span>
+          </button>
+          <button id="mobileAddCardBtn" class="sm:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 text-[#1e1f22] text-xs font-semibold">
+            + Card
+          </button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="hidden w-full max-w-4xl min-h-[420px] rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] flex flex-col items-center justify-center p-8 text-center">
+        <p class="text-lg font-bold text-[var(--text-primary)] mb-2">No flashcards match your filter</p>
+        <p class="text-sm text-jb-muted mb-5">Try clearing the search query or switching to "All Chapters".</p>
+        <button id="clearFiltersBtn" class="px-4 py-2 rounded-xl bg-amber-500 text-[#1e1f22] text-sm font-semibold">Clear Filters</button>
+      </div>
+
+      <div id="cardWrapper" class="perspective-1500 w-full max-w-4xl">
+        <div id="cardInner" class="card-inner flashcard-height min-h-[440px] sm:min-h-[490px]">
+          <div class="card-face p-6 sm:p-10 justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="frontChapterBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-jb-amber border border-amber-500/25"></span>
+              <span id="frontTypeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-semibold bg-teal-500/15 text-jb-teal border border-teal-500/25"></span>
+            </div>
+
+            <div class="my-auto py-8 text-center flex flex-col items-center">
+              <div id="frontTipTag" class="hidden mb-4 font-mono text-xs sm:text-sm font-semibold tracking-wide text-jb-amber uppercase"></div>
+              <h2 id="frontQuestion" class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--text-primary)] leading-snug tracking-tight max-w-2xl">
+                Loading flashcard...
+              </h2>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-jb-muted border-t border-[var(--border-color)] pt-4">
+              <span>Click card or press <span class="kbd">Space</span> to reveal answer</span>
+              <span class="font-mono opacity-80">Read-Aloud Front</span>
+            </div>
+          </div>
+
+          <div class="card-face card-back p-6 sm:p-9 justify-between overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-color)]">
+              <span id="backTipTitle" class="font-mono text-xs sm:text-sm font-bold text-jb-amber"></span>
+              <span id="backChapterTag" class="text-xs text-jb-muted"></span>
+            </div>
+
+            <div class="my-4 space-y-4">
+              <div>
+                <p id="backAnswer" class="text-base sm:text-xl font-medium text-[var(--text-primary)] leading-relaxed"></p>
+              </div>
+              <div class="rounded-xl bg-teal-500/10 border border-teal-500/30 p-4">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-jb-teal mb-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span>Read-Aloud / Group Discussion Prompt</span>
+                </div>
+                <p id="backDiscussion" class="text-sm sm:text-base text-[var(--text-primary)] leading-relaxed"></p>
+              </div>
+              <div id="speakerNoteBox" class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] px-4 py-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-jb-amber">Speaker Note · Book Analogy:</span>
+                <p id="backSpeakerNote" class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-jb-muted border-t border-[var(--border-color)] pt-3">
+              <span>Press <span class="kbd">Space</span> to flip back</span>
+              <span>Rate below: <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-4xl mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-center">
+          <button id="prevBtn" class="px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-sm font-semibold text-[var(--text-primary)] transition flex items-center gap-1.5">
+            <span>←</span><span>Prev</span>
+          </button>
+          <button id="flipBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-sm font-bold transition shadow-sm">
+            Flip Card
+          </button>
+          <button id="nextBtn" class="px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-sm font-semibold text-[var(--text-primary)] transition flex items-center gap-1.5">
+            <span>Next</span><span>→</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+          <button data-rate="review" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-jb-amber text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">1</span><span>Needs Review</span>
+          </button>
+          <button data-rate="discussed" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">2</span><span>Discussed</span>
+          </button>
+          <button data-rate="mastered" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-green-500/40 bg-green-500/10 hover:bg-green-500/20 text-jb-green text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">3</span><span>Mastered</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-secondary w-full max-w-4xl mt-6 pt-4 border-t border-[var(--border-color)] flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-jb-muted">
+        <span><span class="kbd">Space</span> Flip</span>
+        <span><span class="kbd">←</span> <span class="kbd">→</span> Prev / Next</span>
+        <span><span class="kbd">S</span> Shuffle</span>
+        <span><span class="kbd">F</span> Presenter Mode</span>
+        <span><span class="kbd">T</span> Timer</span>
+        <span><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> Rate</span>
+        <span><span class="kbd">R</span> Reset Ratings</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- SLIDE-OUT LIVE GROUP NOTES DRAWER -->
+  <div id="notesDrawer" class="fixed top-0 right-0 h-full w-full sm:w-96 z-40 bg-[var(--bg-surface)] border-l border-[var(--border-color)] shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-[var(--text-primary)]">Live Group Notes</h3>
+        <p id="notesCardLabel" class="text-[11px] text-jb-muted font-mono truncate max-w-[260px]">Card #1</p>
+      </div>
+      <button id="closeNotesBtn" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-jb-muted hover:text-[var(--text-primary)]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 p-4 flex flex-col gap-3">
+      <p class="text-xs text-jb-muted leading-relaxed">
+        Jot down takeaways, real-world team examples, or follow-up actions from your read-aloud session. Automatically saved to <code class="font-mono text-jb-teal">localStorage</code>.
+      </p>
+      <textarea id="notesTextarea" placeholder="- What resonated with the team?&#10;- Where do we see this in our codebase?&#10;- Action item for next sprint..." class="flex-1 w-full p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-teal resize-none leading-relaxed"></textarea>
+      <div class="flex items-center justify-between text-[11px] text-jb-muted">
+        <span id="notesSavedStatus">Saved locally</span>
+        <button id="exportMdFromDrawerBtn" class="text-jb-teal hover:underline font-medium">Export all notes (.md)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM CARD MODAL -->
+  <div id="addCardModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-[var(--text-primary)]">Add Custom Flashcard</h3>
+        <button id="closeAddCardModal" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-jb-muted">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="addCardForm" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Chapter</label>
+            <select id="newChapter" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Card Type</label>
+            <select id="newType" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+              <option value="Tip">Tip</option>
+              <option value="Core Concept">Core Concept</option>
+              <option value="Discussion Prompt">Discussion Prompt</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Tip # (optional)</label>
+            <input id="newTipNum" type="number" placeholder="e.g. 62" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Tip / Concept Name</label>
+            <input id="newTipName" type="text" required placeholder="e.g. Programming by Coincidence" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Front Question / Prompt</label>
+          <textarea id="newQuestion" required rows="2" placeholder="What question should the group see first?" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Back Answer / Explanation</label>
+          <textarea id="newAnswer" required rows="3" placeholder="Concise summary from the book..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Read-Aloud / Discussion Prompt</label>
+          <textarea id="newDiscussion" rows="2" placeholder="Question to spark group conversation..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Speaker Note / Analogy (optional)</label>
+          <input id="newNote" type="text" placeholder="e.g. Broken Windows, Rubber Ducking..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddCardBtn" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm text-[var(--text-primary)]">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-sm font-bold">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shadow-xl text-xs sm:text-sm font-medium text-[var(--text-primary)] opacity-0 pointer-events-none transition-all duration-300">
+    Notification
+  </div>
+
+  <script>
+    const DECK_DATA = {"book": "the-pragmatic-programmer", "title": "The Pragmatic Programmer", "subtitle": "Live Read-Aloud Study Deck · 20th Anniversary Edition", "chapters": {"1": "Ch 1: A Pragmatic Philosophy", "2": "Ch 2: A Pragmatic Approach", "3": "Ch 3: The Basic Tools", "4": "Ch 4: Pragmatic Paranoia", "5": "Ch 5: Bend, or Break", "6": "Ch 6: Concurrency", "7": "Ch 7: While You Are Coding"}, "cards": [{"id": "ch1-t1", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 1, "tipName": "Care About Your Craft", "question": "Why spend your life developing software unless you care about doing it well?", "answer": "Software craftsmanship matters. Caring about your craft separates passionate professionals from people just punching a clock—you take pride in clean solutions, continuous improvement, and solving real problems.", "discussion": "What does 'caring about your craft' look like on a tight deadline when management just wants it shipped?", "speakerNote": "Sets the tone for the entire book: mastery begins with attitude, not tools.", "sourceRef": "Ch 1, Tip 1", "tags": []}, {"id": "ch1-t2", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 2, "tipName": "Think! About Your Work", "question": "What is the antidote to coding on autopilot?", "answer": "Turn off the autopilot and take control. Constantly critique and appraise your work in real time—never rely blindly on rules, habits, or frameworks without understanding why they fit the situation.", "discussion": "When was the last time you caught yourself following a pattern out of habit that didn't actually fit the problem?", "speakerNote": "Every tool and practice has a context; thinking critically beats rote compliance.", "sourceRef": "Ch 1, Tip 2", "tags": []}, {"id": "ch1-t3", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 3, "tipName": "You Have Agency", "question": "If your work environment or tech stack feels miserable, what is your true power?", "answer": "You have agency. You can change your organization, or change your organization (switch jobs). Don't stay passive—take active ownership of your career and environment.", "discussion": "What small step can you take this month to actively improve your current team rather than waiting for permission?", "speakerNote": "20th Anniversary addition emphasizing developer empowerment: 'It's Your Life.'", "sourceRef": "Ch 1, Tip 3", "tags": []}, {"id": "ch1-t4", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 4, "tipName": "Provide Options, Don't Make Lame Excuses", "question": "Before saying something is impossible or blaming a teammate, what should you prepare?", "answer": "Don't make lame excuses. Instead, explain what can be done to salvage the situation—present concrete options, trade-offs, and a recommended path forward.", "discussion": "How does presenting 'Option A (fast/narrow) vs Option B (thorough/longer)' change stakeholder trust?", "speakerNote": "Book Analogy: 'The Cat Ate My Source Code'—excuses erode trust; ownership builds it.", "sourceRef": "Ch 1, Tip 4", "tags": []}, {"id": "ch1-t5", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 5, "tipName": "Don't Live with Broken Windows", "question": "How does software entropy (code rot) accelerate on a healthy project?", "answer": "One 'broken window'—bad design, wrong decision, or poor code left unfixed—signals that no one cares, triggering apathy and rapid decay. Fix each one as soon as it is discovered, or board it up with a clear TODO/comment.", "discussion": "What is one 'broken window' in our current codebase that everyone walks past every day?", "speakerNote": "Book Analogy: Broken Windows theory from urban psychology—clean neighborhoods stay clean.", "sourceRef": "Ch 1, Tip 5", "tags": []}, {"id": "ch1-t6", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 6, "tipName": "Be a Catalyst for Change", "question": "How do you introduce a big technical improvement when stakeholders resist upfront investment?", "answer": "Start small with a working, undeniable proof of value. Once people taste the initial success, they become eager to rally around it and help expand it.", "discussion": "What small improvement could you build in an afternoon that would inspire the rest of your team?", "speakerNote": "Book Analogy: Stone Soup—soldiers start with a stone and water until villagers happily add ingredients.", "sourceRef": "Ch 1, Tip 6", "tags": []}, {"id": "ch1-t7", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 7, "tipName": "Remember the Big Picture", "question": "How do smart teams slowly end up with an unmaintainable system or scope-crept disaster?", "answer": "Gradual, incremental changes go unnoticed when everyone only stares at their immediate task. Regularly step back and monitor the broader project health, architecture, and business goals.", "discussion": "What team ritual helps you step back and see the forest instead of just the trees?", "speakerNote": "Book Analogy: Boiled Frogs—a frog drops into boiling water and jumps out, but warms slowly without noticing.", "sourceRef": "Ch 1, Tip 7", "tags": []}, {"id": "ch1-t8", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 8, "tipName": "Make Quality a Requirements Issue", "question": "Who should decide how polished, fast, or fault-tolerant your software needs to be?", "answer": "Involve your users in the trade-off. Define 'good-enough software' explicitly as part of requirements—sometimes shipping a solid 80% solution today beats a perfect solution next year.", "discussion": "Have you ever over-engineered a feature beyond what users actually valued?", "speakerNote": "Concept: 'Good-Enough Software' doesn't mean sloppy—it means appropriately scoped quality.", "sourceRef": "Ch 1, Tip 8", "tags": []}, {"id": "ch1-t9", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 9, "tipName": "Invest Regularly in Your Knowledge Portfolio", "question": "Why treat your technical knowledge like a financial investment portfolio?", "answer": "Knowledge is an expiring asset. Invest regularly (habit), diversify (breadth + depth), manage risk (don't bet everything on one framework), buy low/sell high (learn emerging tech early), and review/rebalance.", "discussion": "What is one new language, tool, or non-tech domain you want to add to your portfolio this year?", "speakerNote": "The authors suggest learning at least one new programming language every year.", "sourceRef": "Ch 1, Tip 9", "tags": []}, {"id": "ch1-t10", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 10, "tipName": "Critically Analyze What You Read and Hear", "question": "How do you avoid being swayed by vendor hype, dogmas, or trendy blog posts?", "answer": "Use critical thinking: ask the 'Five Whys', consider who benefits from the claim, check the real context, evaluate trade-offs, and never confuse marketing enthusiasm with universal truth.", "discussion": "What popular industry advice today do you think deserves a healthy dose of skepticism?", "speakerNote": "Book tool: Ask 'Why?' five times to peel back symptoms and reach the root cause.", "sourceRef": "Ch 1, Tip 10", "tags": []}, {"id": "ch1-t11", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 11, "tipName": "English is Just Another Programming Language", "question": "Why should developers treat clear written and spoken communication as seriously as code?", "answer": "Great ideas have zero impact if you can't communicate them. Apply the same discipline to emails, docs, and design proposals: DRY, structured, clear, concise, and tailored to the audience.", "discussion": "What makes a technical RFC or pull request description genuinely enjoyable to read?", "speakerNote": "Know what you want to say, know your audience, choose your moment, and choose your style.", "sourceRef": "Ch 1, Tip 11", "tags": []}, {"id": "ch1-t12", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 12, "tipName": "It's Both What You Say and the Way You Say It", "question": "What makes a technically correct message fail to land with a team?", "answer": "Tone, formatting, timing, and empathy matter just as much as technical accuracy. Listen first, involve others early, and make your message easy to digest.", "discussion": "How can we phrase code review feedback so it invites collaboration instead of defensiveness?", "speakerNote": "Effective communication is a feedback loop—always verify how your message was received.", "sourceRef": "Ch 1, Tip 12", "tags": []}, {"id": "ch1-t13", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 13, "tipName": "Build Documentation In, Don't Bolt It On", "question": "Where does the most accurate, up-to-date documentation belong?", "answer": "Inside the code and workflow itself—meaningful names, clear API comments explaining *why* (not *what*), automated doc generation, and living docs kept alongside the repository.", "discussion": "Which parts of our documentation go stale fastest, and how could we move them closer to code?", "speakerNote": "If documentation lives in a separate, forgotten wiki, it will inevitably lie.", "sourceRef": "Ch 1, Tip 13", "tags": []}, {"id": "ch2-t14", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 14, "tipName": "Good Design Is Easier to Change Than Bad Design", "question": "What is the single unifying principle behind almost all good software design?", "answer": "ETC — Easier to Change. Decoupling, single responsibility, good naming, and DRY are all simply strategies that make future changes safer and cheaper.", "discussion": "When debating two design choices today, ask: which one is Easier to Change next month?", "speakerNote": "Tip: Build the habit of consciously asking 'Did this make the system ETC?' after every PR.", "sourceRef": "Ch 2, Tip 14", "tags": []}, {"id": "ch2-t15", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 15, "tipName": "DRY—Don't Repeat Yourself", "question": "What is the common misconception about DRY?", "answer": "DRY is about duplication of *knowledge* (intent/business rules), NOT just duplicated lines of code. Two identical code blocks representing different domain concepts that change for different reasons are NOT a DRY violation.", "discussion": "Have you ever been burned by prematurely deduplicating two functions that later diverged?", "speakerNote": "Every piece of knowledge must have a single, unambiguous, authoritative representation.", "sourceRef": "Ch 2, Tip 15", "tags": []}, {"id": "ch2-t16", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 16, "tipName": "Make It Easy to Reuse", "question": "If reusing a component feels harder than rewriting it, what will developers do?", "answer": "They will rewrite it. Foster an environment where existing utilities are easy to discover, clean to integrate, well-documented, and safe to consume.", "discussion": "What friction currently stops your team from reusing shared internal libraries?", "speakerNote": "If it isn't easy, people won't do it—reusability is a UX problem for developers.", "sourceRef": "Ch 2, Tip 16", "tags": []}, {"id": "ch2-t17", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 17, "tipName": "Eliminate Effects Between Unrelated Things", "question": "What is Orthogonality in software design?", "answer": "Two components are orthogonal if changing one does not affect the other. It boosts productivity (isolated changes) and reduces risk (bugs stay localized and systems are easier to test).", "discussion": "Which module in our system feels least orthogonal—touching it always breaks something surprising?", "speakerNote": "Book Analogy: Helicopter Controls—cyclic, collective, and pedals interact in non-orthogonal ways.", "sourceRef": "Ch 2, Tip 17", "tags": []}, {"id": "ch2-t18", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 18, "tipName": "There Are No Final Decisions", "question": "Why is treating architectural choices (like a database or vendor) as permanent dangerous?", "answer": "Requirements, scale, and ecosystems inevitably shift. Keep decisions reversible by abstracting third-party services, encapsulating data formats, and avoiding rigid lock-in.", "discussion": "What decision felt 'carved in stone' a year ago that you now wish was more reversible?", "speakerNote": "Mistakes lie in assuming any decision is final—embrace flexibility.", "sourceRef": "Ch 2, Tip 18", "tags": []}, {"id": "ch2-t19", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 19, "tipName": "Forgo Following Fads", "question": "How should pragmatic teams evaluate shiny new architectures or frameworks?", "answer": "Avoid blindly adopting tech just because a tech giant uses it. Match the architecture to *your* actual problem, team size, and constraints—not resume-driven development.", "discussion": "Can you think of a trend that added more complexity than value to a project you worked on?", "speakerNote": "Don't chase shiny tools when boring, proven technology solves the problem cleanly.", "sourceRef": "Ch 2, Tip 19", "tags": []}, {"id": "ch2-t20", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 20, "tipName": "Use Tracer Bullets to Find the Target", "question": "What is Tracer Bullet development, and how does it differ from a Prototype?", "answer": "Tracer bullets build a thin, real, end-to-end skeleton through all architectural layers (UI → API → DB) in production code to validate integration early. Unlike prototypes, you *keep* tracer code and flesh it out.", "discussion": "On your next feature, what is the thinnest end-to-end slice you can ship first to de-risk integration?", "speakerNote": "Book Analogy: Real tracer ammunition glows so the shooter immediately sees how close they are to the target.", "sourceRef": "Ch 2, Tip 20", "tags": []}, {"id": "ch2-t21", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 21, "tipName": "Prototype to Learn", "question": "What is the #1 rule about prototype code?", "answer": "Prototypes are disposable experiments designed strictly to answer a specific question or reduce risk (e.g., UX feel, algorithm performance). Never treat a quick prototype as production-ready code.", "discussion": "Has a 'temporary prototype' on your team ever accidentally survived into production for years?", "speakerNote": "Book Analogy: Builders don't use the cardboard mockup as the foundation of a skyscraper.", "sourceRef": "Ch 2, Tip 21", "tags": []}, {"id": "ch2-t22", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 22, "tipName": "Program Close to the Problem Domain", "question": "How do Domain-Specific Languages (DSLs) improve clarity?", "answer": "Express solutions in the vocabulary of the problem domain. Internal DSLs embed cleanly in your host language; external DSLs define custom mini-languages (like SQL, regex, or build configs).", "discussion": "Where in our codebase could cleaner domain vocabulary replace low-level plumbing?", "speakerNote": "The closer the code reads to the domain, the easier it is for experts and devs to align.", "sourceRef": "Ch 2, Tip 22", "tags": []}, {"id": "ch2-t23", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 23, "tipName": "Estimate to Avoid Surprises", "question": "What two habits immediately make software estimates more honest and accurate?", "answer": "1) Always include the right units (saying '30 days' conveys very different precision than '1 month'). 2) When asked on the spot, say 'I'll get back to you' and take time to think through the model.", "discussion": "Why do developers feel pressured to blurt out an estimate on the spot, and how can we resist that?", "speakerNote": "Good estimates prevent nasty surprises—express them as ranges or confidence intervals.", "sourceRef": "Ch 2, Tip 23", "tags": []}, {"id": "ch2-t24", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 24, "tipName": "Iterate the Schedule with the Code", "question": "Why should project schedules evolve alongside implementation?", "answer": "You know the least about a project at the very beginning. Track actual velocity, update forecasts as you uncover unknowns, and use optimistic/likely/pessimistic ranges (PERT) to stay realistic.", "discussion": "How does your team communicate schedule changes early before a deadline arrives?", "speakerNote": "Book Analogy: Eating the Elephant—take one bite at a time and adjust pace based on reality.", "sourceRef": "Ch 2, Tip 24", "tags": []}, {"id": "ch3-t25", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 25, "tipName": "Keep Knowledge in Plain Text", "question": "Why is plain text the ultimate format for durable engineering knowledge?", "answer": "It is human-readable, self-describing, tool-friendly (git diff, grep, scripts), future-proof against proprietary format obsolescence, and easy to test and automate.", "discussion": "What important knowledge on your team is currently trapped inside opaque binary docs or spreadsheets?", "speakerNote": "Plain text gives you insurance against obsolescence and unlocks the power of CLI tools.", "sourceRef": "Ch 3, Tip 25", "tags": []}, {"id": "ch3-t26", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 26, "tipName": "Use the Power of Command Shells", "question": "What is the key limitation of GUIs compared to command shells?", "answer": "With GUIs, 'What You See Is All You Get' (WYSIAYG). Command shells let you compose small, sharp tools into repeatable, scriptable automation pipelines that save huge amounts of time.", "discussion": "What repetitive GUI task do you do weekly that could be turned into a 3-line shell script?", "speakerNote": "Gain command-shell fluency: automate repetitive workflows and customize your shell prompt/aliases.", "sourceRef": "Ch 3, Tip 26", "tags": []}, {"id": "ch3-t27", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 27, "tipName": "Achieve Editor Fluency", "question": "What is the true goal of mastering your code editor or IDE?", "answer": "So your editor becomes an effortless extension of your hand—moving by words/blocks, refactoring, searching, and running tests without breaking your flow of thought.", "discussion": "What is one editor shortcut or plugin you learned that noticeably sped up your daily workflow?", "speakerNote": "Force yourself to stop reaching for the mouse for a week—learn the core keybindings.", "sourceRef": "Ch 3, Tip 27", "tags": []}, {"id": "ch3-t28", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 28, "tipName": "Always Use Version Control", "question": "What belongs in version control beyond just application source code?", "answer": "Everything! Infrastructure configs, database schemas, documentation, scripts, and prototypes. Version control is a giant 'Undo' button for your entire project and career.", "discussion": "Have you ever lost hours of work because a config or script wasn't tracked in Git?", "speakerNote": "Even for solo weekend experiments, `git init` takes one second and saves headaches.", "sourceRef": "Ch 3, Tip 28", "tags": []}, {"id": "ch3-t29", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 29, "tipName": "Fix the Problem, Not the Blame", "question": "When a nasty production bug hits, what mindset leads to the fastest resolution?", "answer": "It doesn't matter whether the bug is your fault or someone else's—it is still *your* problem to solve. Focus energy on diagnosis and fixing, not finger-pointing.", "discussion": "How does a blameless debugging culture help engineers surface bugs earlier?", "speakerNote": "Adopt a psychology of curiosity rather than defensiveness when investigating failures.", "sourceRef": "Ch 3, Tip 29", "tags": []}, {"id": "ch3-t30", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 30, "tipName": "Don't Panic", "question": "What is the very first step when debugging a stressful, mysterious bug?", "answer": "Take a deep breath and slow down. Panic creates tunnel vision. Verify the symptoms calmly and make sure you are looking at the root problem, not a side effect.", "discussion": "What helps you reset mentally when you've been staring at the same bug for two hours?", "speakerNote": "A calm mind spots simple typos and missing imports ten times faster.", "sourceRef": "Ch 3, Tip 30", "tags": []}, {"id": "ch3-t31", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 31, "tipName": "Failing Test Before Fixing Code", "question": "Why should you write a failing automated test before patching a bug?", "answer": "It proves you can reliably reproduce the exact failure, confirms your fix actually resolves it, and prevents the same regression from quietly returning later.", "discussion": "When does writing a failing test first feel hardest—and how can you lower that barrier?", "speakerNote": "Bonus: the act of constructing a minimal failing test often reveals the bug immediately.", "sourceRef": "Ch 3, Tip 31", "tags": []}, {"id": "ch3-t32", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 32, "tipName": "Read the Damn Error Message", "question": "Why do developers waste time guessing fixes before reading the full stack trace?", "answer": "Under pressure we skim past the exact line number, type mismatch, or root cause printed right in front of us. Read error messages carefully, word by word, from bottom to top.", "discussion": "What's your funniest story of chasing a bug for an hour only to re-read the error message?", "speakerNote": "The compiler and runtime are trying to help you—listen carefully.", "sourceRef": "Ch 3, Tip 32", "tags": []}, {"id": "ch3-concept1", "chapter": 3, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Binary Chop & Rubber Ducking", "question": "Explain two timeless debugging techniques from Chapter 3: Binary Chop and Rubber Ducking.", "answer": "Binary Chop: Divide your search space (code, commits with `git bisect`, or data) in half repeatedly to isolate the bug in O(log n) steps. Rubber Ducking: Explain your code line-by-line aloud to an inanimate duck—forcing verbal articulation exposes faulty assumptions.", "discussion": "Who has used `git bisect` or a literal rubber duck recently? Did it work?", "speakerNote": "Book Analogy: Explaining to a rubber duck forces you to state things you normally take for granted.", "sourceRef": "Ch 3", "tags": []}, {"id": "ch3-t33", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 33, "tipName": "\"select\" Isn't Broken", "question": "When your code behaves impossibly, what is the least likely culprit?", "answer": "The compiler, OS kernel, or standard library. They've been battle-tested by millions of programs. Assume the bug is in your own application code first.", "discussion": "When is it actually worth inspecting a third-party library's source code?", "speakerNote": "Before blaming the platform, double-check your own inputs, assumptions, and configuration.", "sourceRef": "Ch 3, Tip 33", "tags": []}, {"id": "ch3-t34", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 34, "tipName": "Don't Assume It—Prove It", "question": "When debugging, why are 'I know this function works' statements dangerous?", "answer": "Assumptions blind you to the real bug. Verify every hypothesis with evidence—logs, debugger breakpoints, assertions, or isolated reproduction tests.", "discussion": "How do we balance trusting well-tested code with verifying assumptions during incidents?", "speakerNote": "Don't guess in the dark; run a quick experiment and prove it.", "sourceRef": "Ch 3, Tip 34", "tags": []}, {"id": "ch3-t35", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 35, "tipName": "Learn a Text Manipulation Language", "question": "Why should every pragmatic programmer know a quick scripting language (e.g., Python, Ruby, AWK)?", "answer": "To slice logs, transform CSV/JSON data, automate migrations, and build quick prototypes in minutes instead of manually editing hundreds of files.", "discussion": "What's your go-to language or CLI combo for quick data wrangling?", "speakerNote": "Sharp scripting skills turn tedious hours of manual edits into a 10-second command.", "sourceRef": "Ch 3, Tip 35", "tags": []}, {"id": "ch3-concept2", "chapter": 3, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Engineering Daybooks", "question": "Why do Andy and Dave recommend keeping a physical Engineering Daybook?", "answer": "A paper notebook captures meeting notes, sketches, debugging trails, and fleeting ideas reliably without digital distractions—and lets you look back weeks later to remember *why* you made a decision.", "discussion": "Do you prefer paper notebooks or digital notes (Obsidian, Notion, plain Markdown) for daily dev logs?", "speakerNote": "Tip: Date every page and jot down hypotheses while debugging.", "sourceRef": "Ch 3", "tags": []}, {"id": "ch4-t36", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 36, "tipName": "You Can't Write Perfect Software", "question": "What is the foundational mindset of Pragmatic Paranoia?", "answer": "Accept that humans make mistakes—including you. Write code defensively so that when unexpected inputs, network failures, or bugs occur, your system handles them gracefully and safely.", "discussion": "Where do you draw the line between healthy defensive coding and paranoid clutter?", "speakerNote": "Defensive coding protects your system from both external chaos and your own future mistakes.", "sourceRef": "Ch 4, Tip 36", "tags": []}, {"id": "ch4-t37", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 37, "tipName": "Design with Contracts", "question": "What are the three pillars of Design by Contract (DbC)?", "answer": "1) Preconditions (what must be true *before* calling a function), 2) Postconditions (what the function guarantees *after* running), and 3) Class/Semantic Invariants (what must always remain true).", "discussion": "Think of a core API in your app—are its preconditions and postconditions explicitly enforced?", "speakerNote": "DbC makes responsibilities crystal clear: callers meet preconditions, providers meet postconditions.", "sourceRef": "Ch 4, Tip 37", "tags": []}, {"id": "ch4-t38", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 38, "tipName": "Crash Early", "question": "Why is crashing immediately often much safer than trying to limp along with corrupted state?", "answer": "'Dead programs tell no lies.' A crippled program silently corrupts databases, produces misleading errors, and hides the true root cause. Fail fast and loudly when an unrecoverable state occurs.", "discussion": "Have you ever seen a broad `catch (Exception e)` block hide a critical bug for days?", "speakerNote": "Crashing early gives you an accurate stack trace right where the invariant broke.", "sourceRef": "Ch 4, Tip 38", "tags": []}, {"id": "ch4-t39", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 39, "tipName": "Use Assertions to Prevent the Impossible", "question": "When should you use an assertion instead of normal error handling?", "answer": "Use assertions to check for things that *should never happen* (programmer bugs / violated internal invariants). Never use assertions for expected runtime failures like invalid user input or dropped network connections.", "discussion": "Why is leaving assertions enabled in production often argued for in this book?", "speakerNote": "Rule of thumb: 'It can't happen' is the exact moment to add an assertion.", "sourceRef": "Ch 4, Tip 39", "tags": []}, {"id": "ch4-t40", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 40, "tipName": "Finish What You Start", "question": "What does it mean to 'balance resources' in code?", "answer": "The routine or object that allocates a resource (files, DB connections, locks, memory, sockets) should be responsible for deallocating it—ideally using scoped constructs like `try/finally`, `with`, or `defer`.", "discussion": "How do modern languages in your stack help you automatically finish what you start?", "speakerNote": "Always close resources in reverse order of allocation when dealing with dependent resources.", "sourceRef": "Ch 4, Tip 40", "tags": []}, {"id": "ch4-t41", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 41, "tipName": "Act Locally", "question": "How does keeping variable scope small prevent subtle bugs?", "answer": "Declare variables right where they're needed and limit their lifetime and visibility. Local scope minimizes accidental mutation, reduces cognitive load, and makes refactoring safer.", "discussion": "Why do huge functions with variables declared at the top invite subtle state bugs?", "speakerNote": "Small scope = fewer interactions = Easier to Change.", "sourceRef": "Ch 4, Tip 41", "tags": []}, {"id": "ch4-t42", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 42, "tipName": "Take Small Steps—Always", "question": "What does 'Don't outrun your headlights' mean in software development?", "answer": "Never move faster than your ability to get feedback. Take small, verifiable steps, test immediately, and avoid speculative coding far ahead of what you actually know.", "discussion": "What happens when someone works on a massive branch for two weeks without integrating or getting feedback?", "speakerNote": "Book Analogy: Driving at night—don't drive faster than the distance illuminated by your headlights.", "sourceRef": "Ch 4, Tip 42", "tags": []}, {"id": "ch4-t43", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 43, "tipName": "Avoid Fortune-Telling", "question": "Why should you avoid over-designing for hypothetical future 'Black Swan' requirements?", "answer": "The future is famously unpredictable. Speculative abstractions add real complexity today for scenarios that often never arrive. Instead, keep today's code clean and Easy to Change (ETC).", "discussion": "What's a 'future-proofing' abstraction you built that ended up never being used?", "speakerNote": "Build cleanly for today's known requirements so you can adapt when tomorrow actually arrives.", "sourceRef": "Ch 4, Tip 43", "tags": []}, {"id": "ch5-t44", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 44, "tipName": "Decoupled Code Is Easier to Change", "question": "What is the symptom of overly coupled code?", "answer": "Changing one small detail triggers a chain reaction of edits across unrelated modules, files, and tests. Decoupled code lets you change or replace pieces independently.", "discussion": "What are the classic warning signs of tight coupling in your current stack?", "speakerNote": "Coupling is like concrete; decoupling is like LEGO bricks.", "sourceRef": "Ch 5, Tip 44", "tags": []}, {"id": "ch5-t45", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 45, "tipName": "Tell, Don't Ask", "question": "What does the 'Tell, Don't Ask' principle advise?", "answer": "Instead of pulling data out of an object to make decisions on its behalf, *tell* the object what you want done and let it manage its own internal state.", "discussion": "How does 'Tell, Don't Ask' naturally improve encapsulation?", "speakerNote": "Asking for internals leaks structure; telling keeps behavior next to the data it owns.", "sourceRef": "Ch 5, Tip 45", "tags": []}, {"id": "ch5-t46", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 46, "tipName": "Don't Chain Method Calls", "question": "Why are 'train wrecks' like `a.getB().getC().doSomething()` risky?", "answer": "Chaining violates the Law of Demeter: your code becomes coupled to the internal navigation structure of multiple objects. If `B` or `C` changes shape, all callers break.", "discussion": "Are fluent builder/pipeline APIs (like `.map().filter().reduce()`) an exception to this rule?", "speakerNote": "Yes! Pipelines transform the same conceptual data type; train wrecks dig across unrelated objects.", "sourceRef": "Ch 5, Tip 46", "tags": []}, {"id": "ch5-t47", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 47, "tipName": "Avoid Global Data", "question": "Why is global mutable data (including Singletons) dangerous?", "answer": "Every function can silently depend on or mutate it, creating invisible coupling across the whole codebase. It destroys test isolation and makes concurrency hazardous.", "discussion": "Where do Singletons hide in modern frameworks, and how can we keep them well-behaved?", "speakerNote": "A Singleton is often just a global variable wearing a tuxedo.", "sourceRef": "Ch 5, Tip 47", "tags": []}, {"id": "ch5-t48", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 48, "tipName": "If It's Important Enough to Be Global, Wrap It in an API", "question": "If a resource genuinely must be globally accessible, how do you contain the risk?", "answer": "Wrap it behind a clean, narrow API rather than exposing raw variables. That gives you a single place to enforce invariants, log access, mock in tests, or change the underlying implementation.", "discussion": "What global configuration or cache in your app would benefit from a cleaner wrapper API?", "speakerNote": "Control access points so you can evolve the internals safely.", "sourceRef": "Ch 5, Tip 48", "tags": []}, {"id": "ch5-concept1", "chapter": 5, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Juggling the Real World", "question": "Name the four event-driven tools Chapter 5 recommends for responsive, decoupled systems.", "answer": "1) Finite State Machines (FSMs) for explicit states/transitions, 2) Observer pattern for direct notifications, 3) Publish/Subscribe (Pub/Sub) for decoupled message buses, and 4) Reactive Streams for composing asynchronous event flows.", "discussion": "Which of these four patterns would simplify the messiest async workflow in your project?", "speakerNote": "Events reflect how the real world actually behaves—responsive and asynchronous.", "sourceRef": "Ch 5", "tags": []}, {"id": "ch5-t49", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 49, "tipName": "Programming Is About Code, But Programs Are About Data", "question": "How does thinking in data transformation pipelines change your design?", "answer": "Instead of tangling state mutations inside objects, model your program as a series of clear, composable steps: `Input -> Transform A -> Transform B -> Output`. Each stage stays focused and easy to test.", "discussion": "Which complex feature in your codebase could be refactored into a clean data pipeline?", "speakerNote": "Think Unix pipes: `grep | sort | uniq`. Clear data flow eliminates hidden side effects.", "sourceRef": "Ch 5, Tip 49", "tags": []}, {"id": "ch5-t50", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 50, "tipName": "Don't Hoard State; Pass It Around", "question": "Why should you pass state through pipelines instead of storing it in hidden instance fields?", "answer": "Hoarded state forces functions to execute in strict hidden order and makes testing difficult. Passing data explicitly keeps functions pure, predictable, and reusable.", "discussion": "How does reducing hidden state change the way you write unit tests?", "speakerNote": "Explicit inputs and outputs beat sneaky shared instance variables.", "sourceRef": "Ch 5, Tip 50", "tags": []}, {"id": "ch5-t51", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 51, "tipName": "Don't Pay Inheritance Tax", "question": "What is the 'Inheritance Tax' in Object-Oriented Programming?", "answer": "Deep class hierarchies tightly couple child classes to parent internals. When a parent changes, children break unexpectedly—you end up with the classic 'asked for a banana, got a gorilla holding the banana' problem.", "discussion": "Have you ever struggled to refactor a deeply nested inheritance hierarchy?", "speakerNote": "Inheritance is the strongest form of coupling in OOP—use it sparingly.", "sourceRef": "Ch 5, Tip 51", "tags": []}, {"id": "ch5-t52", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 52, "tipName": "Prefer Interfaces to Express Polymorphism", "question": "How do interfaces give you polymorphism without inheritance tax?", "answer": "Interfaces (or protocols/traits) define *what* something can do without dictating *how* it shares implementation—enabling flexible, swappable components with minimal coupling.", "discussion": "Why is 'programming to an interface' so helpful for mocking and swapping providers?", "speakerNote": "Interfaces express contracts without dragging along fragile parent state.", "sourceRef": "Ch 5, Tip 52", "tags": []}, {"id": "ch5-t53", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 53, "tipName": "Delegate to Services: Has-A Trumps Is-A", "question": "Why is composition/delegation ('Has-A') usually better than inheritance ('Is-A')?", "answer": "By holding a reference to a helper service and delegating work to it, you only expose the exact methods you want and can swap implementations cleanly at runtime.", "discussion": "Give an example where swapping an `extends` for a composed helper made code much simpler.", "speakerNote": "Delegation keeps APIs small and protects you from leaking unwanted parent methods.", "sourceRef": "Ch 5, Tip 53", "tags": []}, {"id": "ch5-t54", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 54, "tipName": "Use Mixins to Share Functionality", "question": "When you want to share reusable behavior across unrelated classes without deep inheritance, what works well?", "answer": "Mixins (or traits/default interface methods) let you compose small slices of focused functionality directly into classes cleanly.", "discussion": "How does your primary language support sharing behavior without inheritance (traits, mixins, hooks)?", "speakerNote": "Think of mixins as capability stickers: `Comparable`, `Serializable`, `Loggable`.", "sourceRef": "Ch 5, Tip 54", "tags": []}, {"id": "ch5-t55", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 55, "tipName": "Parameterize Your App Using External Configuration", "question": "What details should live in external configuration rather than hardcoded in source?", "answer": "Environment-specific settings, feature flags, API endpoints, timeouts, credentials (via secrets managers), and business thresholds that change more frequently than code.", "discussion": "What's the risk of turning *too* many things into configuration flags?", "speakerNote": "Dynamic configuration lets your app adapt without recompiling or redeploying.", "sourceRef": "Ch 5, Tip 55", "tags": []}, {"id": "ch6-concept1", "chapter": 6, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Concurrency vs. Parallelism", "question": "What is the classic distinction between Concurrency and Parallelism?", "answer": "Concurrency is about *dealing with* lots of things at once (structure/design). Parallelism is about *doing* lots of things at once (execution on multiple CPU cores).", "discussion": "Can a single-core machine run concurrent software? What about parallel software?", "speakerNote": "Concurrency is software architecture; parallelism is hardware execution.", "sourceRef": "Ch 6", "tags": []}, {"id": "ch6-t56", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 56, "tipName": "Analyze Workflow to Improve Concurrency", "question": "How do you uncover hidden opportunities for concurrency in a process?", "answer": "Draw the workflow as an activity diagram and look for *temporal coupling*—steps that are run sequentially only by habit, even though they have no real data dependency on each other.", "discussion": "Think of a morning routine or CI/CD pipeline: which sequential steps could safely run in parallel?", "speakerNote": "Breaking temporal coupling improves both speed and flexibility.", "sourceRef": "Ch 6, Tip 56", "tags": []}, {"id": "ch6-t57", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 57, "tipName": "Shared State Is Incorrect State", "question": "Why is mutable shared state the root of most painful concurrency bugs?", "answer": "When multiple threads or processes read and update the same data without strict coordination, race conditions and lost updates occur silently. Protect updates atomically or eliminate shared mutable state.", "discussion": "What's your team's favorite tool for eliminating shared state bugs (immutability, transactions, locks)?", "speakerNote": "Book Analogy: The Pie Case—two waiters check '1 slice left', both sell it to different customers!", "sourceRef": "Ch 6, Tip 57", "tags": []}, {"id": "ch6-t58", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 58, "tipName": "Random Failures Are Often Concurrency Issues", "question": "When a bug only happens 'once in a blue moon' and vanishes under a debugger, what should you suspect?", "answer": "A concurrency or timing issue (race condition, deadlock, or stale cache). Debuggers alter timing and can mask the bug ('Heisenbugs'). Look for shared state and timing dependencies.", "discussion": "What's the spookiest 'random' flaky test or production bug you've ever tracked down?", "speakerNote": "Never dismiss intermittent failures as 'cosmic rays'—they're usually real timing bugs.", "sourceRef": "Ch 6, Tip 58", "tags": []}, {"id": "ch6-t59", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 59, "tipName": "Use Actors For Concurrency Without Shared State", "question": "How does the Actor Model eliminate shared-state locks?", "answer": "Actors are independent processors with private state that communicate *exclusively* by sending asynchronous messages to each other's mailboxes—processing one message at a time.", "discussion": "How does thinking in actors resemble microservices communicating over message queues?", "speakerNote": "No shared state means no mutexes, no deadlocks from lock ordering, and clean horizontal scaling.", "sourceRef": "Ch 6, Tip 59", "tags": []}, {"id": "ch6-t60", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 60, "tipName": "Use Blackboards to Coordinate Workflow", "question": "How does the Blackboard pattern coordinate complex multi-step workflows?", "answer": "Independent specialists watch a shared workspace (the blackboard) for facts they care about, contribute new facts when ready, and trigger downstream work—without needing to know about each other.", "discussion": "Where do you see Blackboard-style architectures in modern systems (Kafka event logs, pub/sub)?", "speakerNote": "Book Analogy: Humpty Dumpty—detectives, doctors, and analysts all post clues on one shared board.", "sourceRef": "Ch 6, Tip 60", "tags": []}, {"id": "ch7-t61", "chapter": 7, "cardStyle": "concept", "type": "Tip", "tipNumber": 61, "tipName": "Listen to Your Inner Lizard", "question": "What should you do when you feel nagging unease, friction, or fear of a blank page while coding?", "answer": "Don't ignore your instincts! Your subconscious ('inner lizard') often detects subtle design flaws, brittle hacks, or missing edge cases before your conscious mind puts them into words. Pause, step back, and investigate the friction.", "discussion": "When has a 'gut feeling' while coding saved you from shipping a messy design?", "speakerNote": "Tip: If coding feels like fighting yourself, stop—something in the design wants to be simpler.", "sourceRef": "Ch 7, Tip 61", "tags": []}]};
+    const BOOK_SLUG = DECK_DATA.book || 'cabin-book';
+    const CHAPTER_NAMES = DECK_DATA.chapters || {};
+    const DEFAULT_CARDS = DECK_DATA.cards || [];
+
+    const STORAGE_KEYS = {
+      cards: `cabin_${BOOK_SLUG}_cards_v1`,
+      status: `cabin_${BOOK_SLUG}_status_v1`,
+      notes: `cabin_${BOOK_SLUG}_notes_v1`,
+      theme: 'cabin_hub_theme_v1'
+    };
+
+    let allCards = [];
+    let filteredCards = [];
+    let currentIndex = 0;
+    let isFlipped = false;
+    let cardStatus = {};
+    let cardNotes = {};
+    let activeTypeFilter = 'all';
+    let activeStyleFilter = 'all';
+
+    let timerDurationSec = 300;
+    let timerRemainingSec = 300;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let isMuted = false;
+
+    const el = {
+      cardInner: document.getElementById('cardInner'),
+      cardWrapper: document.getElementById('cardWrapper'),
+      emptyState: document.getElementById('emptyState'),
+      cardIndexBadge: document.getElementById('cardIndexBadge'),
+      currentStatusPill: document.getElementById('currentStatusPill'),
+      frontChapterBadge: document.getElementById('frontChapterBadge'),
+      frontTypeBadge: document.getElementById('frontTypeBadge'),
+      frontTipTag: document.getElementById('frontTipTag'),
+      frontQuestion: document.getElementById('frontQuestion'),
+      backTipTitle: document.getElementById('backTipTitle'),
+      backChapterTag: document.getElementById('backChapterTag'),
+      backAnswer: document.getElementById('backAnswer'),
+      backDiscussion: document.getElementById('backDiscussion'),
+      backSpeakerNote: document.getElementById('backSpeakerNote'),
+      speakerNoteBox: document.getElementById('speakerNoteBox'),
+      searchInput: document.getElementById('searchInput'),
+      chapterFilter: document.getElementById('chapterFilter'),
+      newChapter: document.getElementById('newChapter'),
+      onlyReviewCheckbox: document.getElementById('onlyReviewCheckbox'),
+      progressCountLabel: document.getElementById('progressCountLabel'),
+      barMastered: document.getElementById('barMastered'),
+      barDiscussed: document.getElementById('barDiscussed'),
+      barReview: document.getElementById('barReview'),
+      statReview: document.getElementById('statReview'),
+      statDiscussed: document.getElementById('statDiscussed'),
+      statMastered: document.getElementById('statMastered'),
+      notesDrawer: document.getElementById('notesDrawer'),
+      notesTextarea: document.getElementById('notesTextarea'),
+      notesCardLabel: document.getElementById('notesCardLabel'),
+      notesBadge: document.getElementById('notesBadge'),
+      notesSavedStatus: document.getElementById('notesSavedStatus'),
+      headerTimerDisplay: document.getElementById('headerTimerDisplay'),
+      timerProgressBar: document.getElementById('timerProgressBar'),
+      timerDot: document.getElementById('timerDot'),
+      timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function populateChapterSelects() {
+      const keys = Object.keys(CHAPTER_NAMES).sort((a, b) => Number(a) - Number(b));
+      el.chapterFilter.innerHTML = `<option value="all">All Chapters (${keys.length || 0})</option>` +
+        keys.map(k => `<option value="${k}">${CHAPTER_NAMES[k]}</option>`).join('');
+      el.newChapter.innerHTML = (keys.length ? keys : ['1']).map(k =>
+        `<option value="${k}">${CHAPTER_NAMES[k] || `Chapter ${k}`}</option>`
+      ).join('');
+    }
+
+    function loadState() {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEYS.cards);
+        if (savedRaw) {
+          const savedCards = JSON.parse(savedRaw);
+          const defaultIds = new Set(DEFAULT_CARDS.map(c => c.id));
+          const customCards = savedCards.filter(c => !defaultIds.has(c.id));
+          allCards = [...DEFAULT_CARDS, ...customCards];
+        } else {
+          allCards = [...DEFAULT_CARDS];
+        }
+        const savedStatus = localStorage.getItem(STORAGE_KEYS.status);
+        cardStatus = savedStatus ? JSON.parse(savedStatus) : {};
+        const savedNotes = localStorage.getItem(STORAGE_KEYS.notes);
+        cardNotes = savedNotes ? JSON.parse(savedNotes) : {};
+        applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
+      } catch (e) {
+        allCards = [...DEFAULT_CARDS];
+        cardStatus = {};
+        cardNotes = {};
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.cards, JSON.stringify(allCards));
+        localStorage.setItem(STORAGE_KEYS.status, JSON.stringify(cardStatus));
+        localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(cardNotes));
+      } catch (e) {
+        showToast('Could not save to localStorage');
+      }
+    }
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      localStorage.setItem(STORAGE_KEYS.theme, mode);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('opacity-0', 'pointer-events-none');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.toast.classList.add('opacity-0', 'pointer-events-none');
+        el.toast.classList.remove('opacity-100');
+      }, 2200);
+    }
+
+    function applyFilters(preserveCardId = null) {
+      const query = el.searchInput.value.trim().toLowerCase();
+      const chapter = el.chapterFilter.value;
+      const onlyReview = el.onlyReviewCheckbox.checked;
+
+      filteredCards = allCards.filter(card => {
+        if (chapter !== 'all' && String(card.chapter) !== chapter) return false;
+        if (activeTypeFilter !== 'all' && card.type !== activeTypeFilter) return false;
+        if (activeStyleFilter !== 'all' && (card.cardStyle || 'concept') !== activeStyleFilter) return false;
+        if (onlyReview && cardStatus[card.id] !== 'review') return false;
+        if (query) {
+          const hay = [
+            card.tipNumber ? `tip ${card.tipNumber}` : '',
+            card.tipName,
+            card.question,
+            card.answer,
+            card.discussion,
+            card.speakerNote,
+            (card.tags || []).join(' ')
+          ].join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (preserveCardId) {
+        const idx = filteredCards.findIndex(c => c.id === preserveCardId);
+        currentIndex = idx >= 0 ? idx : 0;
+      } else {
+        currentIndex = 0;
+      }
+
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      renderCurrentCard();
+      updateProgressUI();
+    }
+
+    function renderCurrentCard() {
+      if (filteredCards.length === 0) {
+        el.cardWrapper.classList.add('hidden');
+        el.emptyState.classList.remove('hidden');
+        el.cardIndexBadge.textContent = 'Card 0 / 0';
+        el.currentStatusPill.classList.add('hidden');
+        return;
+      }
+
+      el.cardWrapper.classList.remove('hidden');
+      el.emptyState.classList.add('hidden');
+
+      const card = filteredCards[currentIndex];
+      el.cardIndexBadge.textContent = `Card ${currentIndex + 1} / ${filteredCards.length}`;
+
+      el.frontChapterBadge.textContent = CHAPTER_NAMES[String(card.chapter)] || `Ch ${card.chapter}`;
+      const styleLabel = (card.cardStyle || 'concept').toUpperCase();
+      el.frontTypeBadge.textContent = `${styleLabel} · ${(card.type || 'Card').toUpperCase()}`;
+      if (card.tipNumber) {
+        el.frontTipTag.textContent = `TIP ${card.tipNumber}`;
+        el.frontTipTag.classList.remove('hidden');
+      } else {
+        el.frontTipTag.classList.add('hidden');
+      }
+      el.frontQuestion.textContent = card.question;
+
+      el.backTipTitle.textContent = card.tipNumber ? `Tip ${card.tipNumber}: ${card.tipName}` : card.tipName;
+      el.backChapterTag.textContent = CHAPTER_NAMES[String(card.chapter)] || `Chapter ${card.chapter}`;
+      el.backAnswer.textContent = card.answer;
+      el.backDiscussion.textContent = card.discussion || 'How does this principle apply to your current project?';
+
+      if (card.speakerNote) {
+        el.backSpeakerNote.textContent = card.speakerNote;
+        el.speakerNoteBox.classList.remove('hidden');
+      } else {
+        el.speakerNoteBox.classList.add('hidden');
+      }
+
+      const st = cardStatus[card.id];
+      el.currentStatusPill.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg';
+      if (st === 'review') {
+        el.currentStatusPill.textContent = 'Needs Review';
+        el.currentStatusPill.classList.add('bg-amber-500/15', 'text-jb-amber', 'border', 'border-amber-500/30');
+      } else if (st === 'discussed') {
+        el.currentStatusPill.textContent = 'Discussed';
+        el.currentStatusPill.classList.add('bg-teal-500/15', 'text-jb-teal', 'border', 'border-teal-500/30');
+      } else if (st === 'mastered') {
+        el.currentStatusPill.textContent = 'Mastered';
+        el.currentStatusPill.classList.add('bg-green-500/15', 'text-jb-green', 'border', 'border-green-500/30');
+      } else {
+        el.currentStatusPill.classList.add('hidden');
+      }
+
+      el.notesCardLabel.textContent = card.tipNumber ? `Tip ${card.tipNumber}: ${card.tipName}` : card.tipName;
+      const noteText = cardNotes[card.id] || '';
+      el.notesTextarea.value = noteText;
+      if (noteText.trim()) el.notesBadge.classList.remove('hidden');
+      else el.notesBadge.classList.add('hidden');
+    }
+
+    function updateProgressUI() {
+      const total = filteredCards.length;
+      let review = 0, discussed = 0, mastered = 0;
+      filteredCards.forEach(c => {
+        const s = cardStatus[c.id];
+        if (s === 'review') review++;
+        else if (s === 'discussed') discussed++;
+        else if (s === 'mastered') mastered++;
+      });
+      const done = review + discussed + mastered;
+      el.progressCountLabel.textContent = `${done} / ${total}`;
+      el.statReview.textContent = review;
+      el.statDiscussed.textContent = discussed;
+      el.statMastered.textContent = mastered;
+      el.barMastered.style.width = total ? `${(mastered / total) * 100}%` : '0%';
+      el.barDiscussed.style.width = total ? `${(discussed / total) * 100}%` : '0%';
+      el.barReview.style.width = total ? `${(review / total) * 100}%` : '0%';
+    }
+
+    function flipCard() {
+      if (!filteredCards.length) return;
+      isFlipped = !isFlipped;
+      el.cardInner.classList.toggle('is-flipped', isFlipped);
+    }
+
+    function nextCard() {
+      if (!filteredCards.length) return;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      currentIndex = (currentIndex + 1) % filteredCards.length;
+      renderCurrentCard();
+    }
+
+    function prevCard() {
+      if (!filteredCards.length) return;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      currentIndex = (currentIndex - 1 + filteredCards.length) % filteredCards.length;
+      renderCurrentCard();
+    }
+
+    function shuffleDeck() {
+      if (filteredCards.length <= 1) return;
+      for (let i = filteredCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+      }
+      currentIndex = 0;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      renderCurrentCard();
+      showToast('Deck shuffled');
+    }
+
+    function rateCurrentCard(rating) {
+      if (!filteredCards.length) return;
+      const card = filteredCards[currentIndex];
+      cardStatus[card.id] = rating;
+      saveState();
+      updateProgressUI();
+      renderCurrentCard();
+      const labels = { review: 'Needs Review', discussed: 'Discussed', mastered: 'Mastered' };
+      showToast(`Marked as "${labels[rating]}"`);
+    }
+
+    function resetProgress() {
+      cardStatus = {};
+      saveState();
+      updateProgressUI();
+      renderCurrentCard();
+      showToast('Session ratings reset');
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      el.headerTimerDisplay.textContent = formatTime(timerRemainingSec);
+      const pct = timerDurationSec ? ((timerDurationSec - timerRemainingSec) / timerDurationSec) * 100 : 0;
+      el.timerProgressBar.style.width = `${pct}%`;
+      if (isTimerRunning) {
+        el.timerDot.className = 'w-2 h-2 rounded-full bg-jb-teal animate-pulse';
+        el.timerStartPauseBtn.textContent = 'Pause Timer';
+      } else {
+        el.timerDot.className = 'w-2 h-2 rounded-full bg-jb-muted';
+        el.timerStartPauseBtn.textContent = 'Start Timer';
+      }
+    }
+
+    function playSoftChime() {
+      if (isMuted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.08, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.8);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.85);
+        });
+      } catch (e) {}
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+      } else {
+        if (timerRemainingSec <= 0) timerRemainingSec = timerDurationSec;
+        isTimerRunning = true;
+        timerInterval = setInterval(() => {
+          timerRemainingSec--;
+          if (timerRemainingSec <= 0) {
+            timerRemainingSec = 0;
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            playSoftChime();
+            showToast('⏰ Discussion time is up!');
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    function setTimerPreset(mins) {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timerDurationSec = mins * 60;
+      timerRemainingSec = timerDurationSec;
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        if (Number(btn.dataset.mins) === mins) {
+          btn.className = 'timer-preset py-1.5 rounded-lg text-xs font-mono border border-jb-teal bg-teal-500/15 text-jb-teal font-semibold';
+        } else {
+          btn.className = 'timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]';
+        }
+      });
+      updateTimerUI();
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMarkdown() {
+      const dateStr = new Date().toLocaleDateString();
+      let md = `# ${DECK_DATA.title} — Group Read-Aloud Takeaways\n_Exported on ${dateStr}_\n\n`;
+      const withNotesOrStatus = allCards.filter(c => (cardNotes[c.id] && cardNotes[c.id].trim()) || cardStatus[c.id]);
+      if (withNotesOrStatus.length === 0) {
+        showToast('No notes or ratings to export yet');
+        return;
+      }
+      withNotesOrStatus.forEach(c => {
+        const title = c.tipNumber ? `Tip ${c.tipNumber}: ${c.tipName}` : c.tipName;
+        const status = cardStatus[c.id] ? ` \`[${cardStatus[c.id].toUpperCase()}]\`` : '';
+        md += `## ${title}${status}\n`;
+        md += `*${CHAPTER_NAMES[String(c.chapter)] || `Chapter ${c.chapter}`}*\n\n`;
+        md += `> ${c.answer}\n\n`;
+        if (cardNotes[c.id] && cardNotes[c.id].trim()) {
+          md += `**Group Notes:**\n${cardNotes[c.id].trim()}\n\n`;
+        }
+        md += `---\n\n`;
+      });
+      downloadFile(`${BOOK_SLUG}-takeaways.md`, md, 'text/markdown');
+      showToast('Exported takeaways (.md)');
+    }
+
+    function exportJson() {
+      const payload = { exportedAt: new Date().toISOString(), book: BOOK_SLUG, cards: allCards, status: cardStatus, notes: cardNotes };
+      downloadFile(`${BOOK_SLUG}-deck.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Exported deck & notes (.json)');
+    }
+
+    function updateTypePills() {
+      document.querySelectorAll('.type-pill').forEach(p => {
+        if (p.dataset.type === activeTypeFilter) {
+          p.className = 'type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-amber text-[#1e1f22]';
+        } else {
+          p.className = 'type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]';
+        }
+      });
+    }
+
+    function updateStylePills() {
+      document.querySelectorAll('.style-pill').forEach(p => {
+        if (p.dataset.style === activeStyleFilter) {
+          p.className = 'style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-teal text-[#1e1f22]';
+        } else {
+          p.className = 'style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]';
+        }
+      });
+    }
+
+    function bindEvents() {
+      el.cardInner.addEventListener('click', flipCard);
+      document.getElementById('flipBtn').addEventListener('click', flipCard);
+      document.getElementById('nextBtn').addEventListener('click', nextCard);
+      document.getElementById('prevBtn').addEventListener('click', prevCard);
+      document.getElementById('shuffleBtn').addEventListener('click', shuffleDeck);
+
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.addEventListener('click', () => rateCurrentCard(btn.dataset.rate));
+      });
+
+      el.searchInput.addEventListener('input', () => applyFilters());
+      el.chapterFilter.addEventListener('change', () => applyFilters());
+      el.onlyReviewCheckbox.addEventListener('change', () => applyFilters());
+      document.getElementById('resetProgressBtn').addEventListener('click', resetProgress);
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        el.searchInput.value = '';
+        el.chapterFilter.value = 'all';
+        el.onlyReviewCheckbox.checked = false;
+        activeTypeFilter = 'all';
+        activeStyleFilter = 'all';
+        updateTypePills();
+        updateStylePills();
+        applyFilters();
+      });
+
+      document.querySelectorAll('.type-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeTypeFilter = pill.dataset.type;
+          updateTypePills();
+          applyFilters();
+        });
+      });
+
+      document.querySelectorAll('.style-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeStyleFilter = pill.dataset.style;
+          updateStylePills();
+          applyFilters();
+        });
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+
+      document.getElementById('presenterBtn').addEventListener('click', () => {
+        document.body.classList.toggle('presenter-mode');
+        const active = document.body.classList.contains('presenter-mode');
+        showToast(active ? 'Presenter Mode ON (press F to exit)' : 'Presenter Mode OFF');
+      });
+
+      const toggleNotes = (open) => {
+        if (open) el.notesDrawer.classList.remove('translate-x-full');
+        else el.notesDrawer.classList.add('translate-x-full');
+      };
+      document.getElementById('notesToggleBtn').addEventListener('click', () => {
+        toggleNotes(el.notesDrawer.classList.contains('translate-x-full'));
+      });
+      document.getElementById('closeNotesBtn').addEventListener('click', () => toggleNotes(false));
+
+      el.notesTextarea.addEventListener('input', () => {
+        if (!filteredCards.length) return;
+        const card = filteredCards[currentIndex];
+        cardNotes[card.id] = el.notesTextarea.value;
+        saveState();
+        el.notesSavedStatus.textContent = 'Saved just now';
+        if (el.notesTextarea.value.trim()) el.notesBadge.classList.remove('hidden');
+        else el.notesBadge.classList.add('hidden');
+      });
+
+      document.getElementById('toggleTimerBtn').addEventListener('click', toggleTimer);
+      document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        timerRemainingSec = timerDurationSec;
+        updateTimerUI();
+      });
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        btn.addEventListener('click', () => setTimerPreset(Number(btn.dataset.mins)));
+      });
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        isMuted = !isMuted;
+        document.getElementById('muteLabel').textContent = isMuted ? '🔕 Muted' : '🔔 Sound On';
+      });
+
+      document.getElementById('exportMdBtn').addEventListener('click', exportMarkdown);
+      document.getElementById('exportMdFromDrawerBtn').addEventListener('click', exportMarkdown);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.cards)) {
+              allCards = parsed.cards;
+              cardStatus = parsed.status || {};
+              cardNotes = parsed.notes || {};
+              saveState();
+              applyFilters();
+              showToast('Imported deck & notes!');
+            }
+          } catch {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      const modal = document.getElementById('addCardModal');
+      const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+      const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      document.getElementById('openAddCardBtn').addEventListener('click', openModal);
+      document.getElementById('mobileAddCardBtn').addEventListener('click', openModal);
+      document.getElementById('closeAddCardModal').addEventListener('click', closeModal);
+      document.getElementById('cancelAddCardBtn').addEventListener('click', closeModal);
+
+      document.getElementById('addCardForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const typeVal = document.getElementById('newType').value;
+        const newCard = {
+          id: `custom-${Date.now()}`,
+          chapter: Number(document.getElementById('newChapter').value),
+          cardStyle: typeVal === 'Discussion Prompt' ? 'scenario' : 'concept',
+          type: typeVal,
+          tipNumber: document.getElementById('newTipNum').value ? Number(document.getElementById('newTipNum').value) : null,
+          tipName: document.getElementById('newTipName').value.trim(),
+          question: document.getElementById('newQuestion').value.trim(),
+          answer: document.getElementById('newAnswer').value.trim(),
+          discussion: document.getElementById('newDiscussion').value.trim() || 'How does this apply to our team?',
+          speakerNote: document.getElementById('newNote').value.trim(),
+          tags: []
+        };
+        allCards.push(newCard);
+        saveState();
+        applyFilters(newCard.id);
+        e.target.reset();
+        closeModal();
+        showToast('Custom flashcard added!');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target.tagName.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); }
+        else if (e.key.toLowerCase() === 's') { shuffleDeck(); }
+        else if (e.key.toLowerCase() === 'f') {
+          document.body.classList.toggle('presenter-mode');
+          showToast(document.body.classList.contains('presenter-mode') ? 'Presenter Mode ON' : 'Presenter Mode OFF');
+        }
+        else if (e.key.toLowerCase() === 't') { toggleTimer(); }
+        else if (e.key.toLowerCase() === 'r') { resetProgress(); }
+        else if (e.key === '1') { rateCurrentCard('review'); }
+        else if (e.key === '2') { rateCurrentCard('discussed'); }
+        else if (e.key === '3') { rateCurrentCard('mastered'); }
+      });
+    }
+
+    populateChapterSelects();
+    loadState();
+    bindEvents();
+    applyFilters();
+    updateTimerUI();
+  </script>
+</body>
+</html>

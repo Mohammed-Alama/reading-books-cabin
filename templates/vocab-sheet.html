@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{BOOK_TITLE}} — English Vocabulary &amp; Speaking Sheet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            jb: {
+              bg: '#1e1f22',
+              surface: '#2b2d30',
+              elevated: '#313438',
+              border: '#3f4146',
+              text: '#bcbec4',
+              bright: '#f0f1f4',
+              muted: '#868a91',
+              amber: '#e5a93c',
+              teal: '#38b2ac',
+              rose: '#e06c75',
+              green: '#6aab73',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8f9fa;
+      --border-color: #e2e4e9;
+      --text-primary: #1f2328;
+      --text-secondary: #57606a;
+    }
+    html.dark {
+      --bg-app: #1e1f22;
+      --bg-surface: #2b2d30;
+      --bg-elevated: #313438;
+      --border-color: #3f4146;
+      --text-primary: #f0f1f4;
+      --text-secondary: #bcbec4;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="../../index.html" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
+          ← Hub
+        </a>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">{{BOOK_TITLE}} — English Vocab</h1>
+          <p class="text-[11px] sm:text-xs text-jb-muted truncate">{{BOOK_SUBTITLE}}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="./deck.html" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-xs font-bold transition">
+          Live Flashcards
+        </a>
+        <button id="themeToggleBtn" title="Switch Dark / Light Theme" class="p-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 transition text-[var(--text-primary)]">
+          <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+    <!-- Filter Bar -->
+    <section class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-jb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search English word, meaning, Arabic hint, tag..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-teal" />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="chapterFilter" class="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)]">
+          <option value="all">All Chapters</option>
+        </select>
+        <select id="sessionFilter" class="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)]">
+          <option value="all">All Sessions</option>
+        </select>
+        <span id="countBadge" class="font-mono text-xs px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">0 words</span>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-10 text-center space-y-2">
+      <h2 class="text-lg font-bold text-[var(--text-primary)]">No vocabulary words yet</h2>
+      <p class="text-sm text-jb-muted max-w-md mx-auto">
+        Highlight unfamiliar English words during live read-aloud sessions and run the <code class="font-mono text-jb-teal">cabin-vocab-curator</code> skill to publish pronunciation, examples, and speaking prompts here.
+      </p>
+    </section>
+
+    <!-- Word Cards Grid -->
+    <section id="vocabGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></section>
+  </main>
+
+  <script>
+    const VOCAB_DATA = {{VOCAB_DATA_JSON}};
+    const ENTRIES = VOCAB_DATA.entries || [];
+    const CAN_SPEAK = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      localStorage.setItem('cabin_hub_theme_v1', mode);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function speakTerm(term) {
+      if (!CAN_SPEAK) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(term);
+        utt.lang = 'en-US';
+        utt.rate = 0.92;
+        window.speechSynthesis.speak(utt);
+      } catch (e) {}
+    }
+
+    function populateFilters() {
+      const chapters = [...new Set(ENTRIES.map(e => e.chapter))].sort((a, b) => a - b);
+      const sessions = [...new Set(ENTRIES.map(e => e.sessionId))].sort();
+      const chSel = document.getElementById('chapterFilter');
+      const sessSel = document.getElementById('sessionFilter');
+      chapters.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = String(ch);
+        opt.textContent = `Chapter ${ch}`;
+        chSel.appendChild(opt);
+      });
+      sessions.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sessSel.appendChild(opt);
+      });
+    }
+
+    function renderVocab() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const ch = document.getElementById('chapterFilter').value;
+      const sess = document.getElementById('sessionFilter').value;
+
+      const filtered = ENTRIES.filter(e => {
+        if (ch !== 'all' && String(e.chapter) !== ch) return false;
+        if (sess !== 'all' && e.sessionId !== sess) return false;
+        if (q) {
+          const hay = [e.term, e.simpleMeaning, e.arabicHint, e.bookContext, e.workplaceExample, (e.tags || []).join(' ')].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('countBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'word' : 'words'}`;
+      const empty = document.getElementById('emptyState');
+      const grid = document.getElementById('vocabGrid');
+
+      if (!filtered.length) {
+        empty.classList.remove('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map((e, idx) => `
+        <article class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl font-extrabold text-[var(--text-primary)]">${escapeHtml(e.term)}</h2>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-teal-500/15 text-jb-teal border border-teal-500/30">${escapeHtml(e.partOfSpeech)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--bg-elevated)] border border-[var(--border-color)] text-jb-muted">Ch ${e.chapter} · p.${e.page}</span>
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-2 text-xs font-mono text-jb-teal">
+                <span>${escapeHtml(e.ipa)}</span>
+                <span class="text-jb-muted">·</span>
+                <span class="text-[var(--text-secondary)]">${escapeHtml(e.syllables)}</span>
+              </div>
+            </div>
+            ${CAN_SPEAK ? `<button data-speak-idx="${idx}" class="speak-btn shrink-0 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-jb-amber text-xs font-semibold transition">🔊 Listen</button>` : ''}
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] px-3.5 py-2.5">
+            <p class="text-sm font-medium text-[var(--text-primary)]">${escapeHtml(e.simpleMeaning)}</p>
+            <span dir="rtl" class="text-sm font-semibold text-jb-amber shrink-0">${escapeHtml(e.arabicHint)}</span>
+          </div>
+
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-jb-muted">In the Book:</span>
+              <p class="italic text-[var(--text-secondary)] mt-0.5">“${escapeHtml(e.bookContext)}”</p>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-jb-muted">At Work / Standup:</span>
+              <p class="text-[var(--text-primary)] mt-0.5">${escapeHtml(e.workplaceExample)}</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-teal-500/10 border border-teal-500/30 px-3.5 py-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-jb-teal">Speaking Prompt</span>
+            <p class="text-xs sm:text-sm text-[var(--text-primary)] mt-0.5">${escapeHtml(e.speakingPrompt)}</p>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('.speak-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.dataset.speakIdx)];
+          if (item) speakTerm(item.term);
+        });
+      });
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+    document.getElementById('searchInput').addEventListener('input', renderVocab);
+    document.getElementById('chapterFilter').addEventListener('change', renderVocab);
+    document.getElementById('sessionFilter').addEventListener('change', renderVocab);
+
+    applyTheme(localStorage.getItem('cabin_hub_theme_v1') || 'dark');
+    populateFilters();
+    renderVocab();
+  </script>
+</body>
+</html>

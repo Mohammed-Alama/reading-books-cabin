@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Designing Data-Intensive Applications — Live Read-Aloud Study Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            jb: {
+              bg: '#1e1f22',
+              surface: '#2b2d30',
+              elevated: '#313438',
+              border: '#3f4146',
+              text: '#bcbec4',
+              bright: '#f0f1f4',
+              muted: '#868a91',
+              amber: '#e5a93c',
+              teal: '#38b2ac',
+              rose: '#e06c75',
+              green: '#6aab73',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8f9fa;
+      --border-color: #e2e4e9;
+      --text-primary: #1f2328;
+      --text-secondary: #57606a;
+      --accent-amber: #d98a1c;
+      --accent-teal: #1d9a94;
+      --card-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.12), 0 0 0 1px #e2e4e9;
+    }
+
+    html.dark {
+      --bg-app: #1e1f22;
+      --bg-surface: #2b2d30;
+      --bg-elevated: #313438;
+      --border-color: #3f4146;
+      --text-primary: #f0f1f4;
+      --text-secondary: #bcbec4;
+      --accent-amber: #e5a93c;
+      --accent-teal: #38b2ac;
+      --card-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px #3f4146;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .perspective-1500 { perspective: 1500px; }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .card-inner.is-flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: var(--bg-surface);
+      box-shadow: var(--card-shadow);
+      border-radius: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+
+    body.presenter-mode .sidebar-panel,
+    body.presenter-mode .topbar-secondary { display: none !important; }
+    body.presenter-mode .stage-container { max-width: 1080px; margin: 0 auto; }
+    body.presenter-mode .flashcard-height { min-height: 540px !important; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(134, 138, 145, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(134, 138, 145, 0.6); }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.5rem;
+      padding: 0.1rem 0.35rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border-radius: 0.35rem;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="../../index.html" title="Back to Cabin Hub" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
+          ← Hub
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-jb-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h6"/><path d="M8 11h8"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate leading-tight">
+            Designing Data-Intensive Applications
+          </h1>
+          <p class="text-[11px] sm:text-xs text-jb-muted truncate">
+            Live Read-Aloud Study Deck
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <a href="./vocab.html" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition">
+          Vocab Sheet
+        </a>
+
+        <button id="toggleTimerBtn" title="Toggle Discussion Timer (T)" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-teal-500/60 transition text-xs sm:text-sm font-mono text-[var(--text-primary)]">
+          <span id="timerDot" class="w-2 h-2 rounded-full bg-jb-muted"></span>
+          <span id="headerTimerDisplay">05:00</span>
+        </button>
+
+        <button id="presenterBtn" title="Toggle Presenter / Read-Aloud Mode (F)" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/60 transition text-xs font-medium text-[var(--text-primary)]">
+          <svg class="w-4 h-4 text-jb-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <span class="hidden md:inline">Presenter</span>
+        </button>
+
+        <button id="notesToggleBtn" title="Open Live Group Notes" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-teal-500/60 transition text-xs font-medium text-[var(--text-primary)]">
+          <svg class="w-4 h-4 text-jb-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="hidden md:inline">Notes</span>
+          <span id="notesBadge" class="hidden w-2 h-2 rounded-full bg-jb-teal"></span>
+        </button>
+
+        <button id="themeToggleBtn" title="Switch Dark / Light Theme" class="p-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 transition text-[var(--text-primary)]">
+          <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
+        <button id="openAddCardBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1e1f22] font-semibold text-xs transition shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add Card</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="w-full h-1 bg-transparent overflow-hidden">
+      <div id="timerProgressBar" class="h-full bg-jb-teal transition-all duration-300" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-panel w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-5">
+      <div class="relative">
+        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-jb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search Tip #, topic, analogy..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-teal transition" />
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Deck Mastery</span>
+          <span id="progressCountLabel" class="text-xs font-mono text-[var(--text-primary)]">0 / 0</span>
+        </div>
+        <div class="h-2.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden flex">
+          <div id="barMastered" class="h-full bg-jb-green transition-all duration-300" style="width: 0%;"></div>
+          <div id="barDiscussed" class="h-full bg-jb-teal transition-all duration-300" style="width: 0%;"></div>
+          <div id="barReview" class="h-full bg-jb-amber transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-[11px]">
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-amber"></span><span id="statReview">0</span> Review</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-teal"></span><span id="statDiscussed">0</span> Discussed</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-jb-green"></span><span id="statMastered">0</span> Mastered</div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+            <input id="onlyReviewCheckbox" type="checkbox" class="rounded accent-amber-500" />
+            <span>Recap "Needs Review" only</span>
+          </label>
+          <button id="resetProgressBtn" title="Reset session ratings (R)" class="text-[11px] text-jb-muted hover:text-jb-rose transition">Reset</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Chapter Filter</span>
+        </div>
+        <select id="chapterFilter" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-jb-amber">
+          <option value="all">All Chapters</option>
+        </select>
+
+        <span class="block text-xs font-semibold uppercase tracking-wider text-jb-muted mt-4 mb-2">Card Style</span>
+        <div class="flex flex-wrap gap-1.5" id="styleFilterGroup">
+          <button data-style="all" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-teal text-[#1e1f22]">All</button>
+          <button data-style="concept" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Concept</button>
+          <button data-style="scenario" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Scenario</button>
+          <button data-style="vocab" class="style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Vocab</button>
+        </div>
+
+        <span class="block text-xs font-semibold uppercase tracking-wider text-jb-muted mt-4 mb-2">Card Type</span>
+        <div class="flex flex-wrap gap-1.5" id="typeFilterGroup">
+          <button data-type="all" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-amber text-[#1e1f22]">All</button>
+          <button data-type="Tip" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Tip</button>
+          <button data-type="Core Concept" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Concept</button>
+          <button data-type="Discussion Prompt" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]">Prompt</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted">Discussion Timer</span>
+          <button id="muteBtn" class="text-xs text-jb-muted hover:text-[var(--text-primary)] flex items-center gap-1" title="Mute/Unmute Chime">
+            <span id="muteLabel">🔔 Sound On</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-3">
+          <button data-mins="2" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]">2 min</button>
+          <button data-mins="5" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-jb-teal bg-teal-500/15 text-jb-teal font-semibold">5 min</button>
+          <button data-mins="10" class="timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]">10 min</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="timerStartPauseBtn" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition">Start Timer</button>
+          <button id="timerResetBtn" class="px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 text-xs text-[var(--text-primary)] transition">Reset</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-4 flex flex-col gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-jb-muted mb-1">Session Data</span>
+        <button id="exportMdBtn" class="w-full py-2 px-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-teal text-xs font-medium text-[var(--text-primary)] flex items-center justify-center gap-2 transition">
+          <span>Export Takeaways (.md)</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportJsonBtn" class="py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-xs text-[var(--text-primary)] transition">Export JSON</button>
+          <label class="py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-xs text-[var(--text-primary)] text-center cursor-pointer transition">
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN FLASHCARD STAGE -->
+    <main class="stage-container flex-1 flex flex-col items-center justify-start min-w-0">
+      <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span id="cardIndexBadge" class="font-mono text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-primary)]">
+            Card 0 / 0
+          </span>
+          <span id="currentStatusPill" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg"></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="shuffleBtn" title="Shuffle Deck (S)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span>Shuffle</span>
+          </button>
+          <button id="mobileAddCardBtn" class="sm:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 text-[#1e1f22] text-xs font-semibold">
+            + Card
+          </button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="hidden w-full max-w-4xl min-h-[420px] rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] flex flex-col items-center justify-center p-8 text-center">
+        <p class="text-lg font-bold text-[var(--text-primary)] mb-2">No flashcards match your filter</p>
+        <p class="text-sm text-jb-muted mb-5">Try clearing the search query or switching to "All Chapters".</p>
+        <button id="clearFiltersBtn" class="px-4 py-2 rounded-xl bg-amber-500 text-[#1e1f22] text-sm font-semibold">Clear Filters</button>
+      </div>
+
+      <div id="cardWrapper" class="perspective-1500 w-full max-w-4xl">
+        <div id="cardInner" class="card-inner flashcard-height min-h-[440px] sm:min-h-[490px]">
+          <div class="card-face p-6 sm:p-10 justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="frontChapterBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-jb-amber border border-amber-500/25"></span>
+              <span id="frontTypeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-semibold bg-teal-500/15 text-jb-teal border border-teal-500/25"></span>
+            </div>
+
+            <div class="my-auto py-8 text-center flex flex-col items-center">
+              <div id="frontTipTag" class="hidden mb-4 font-mono text-xs sm:text-sm font-semibold tracking-wide text-jb-amber uppercase"></div>
+              <h2 id="frontQuestion" class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--text-primary)] leading-snug tracking-tight max-w-2xl">
+                Loading flashcard...
+              </h2>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-jb-muted border-t border-[var(--border-color)] pt-4">
+              <span>Click card or press <span class="kbd">Space</span> to reveal answer</span>
+              <span class="font-mono opacity-80">Read-Aloud Front</span>
+            </div>
+          </div>
+
+          <div class="card-face card-back p-6 sm:p-9 justify-between overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-color)]">
+              <span id="backTipTitle" class="font-mono text-xs sm:text-sm font-bold text-jb-amber"></span>
+              <span id="backChapterTag" class="text-xs text-jb-muted"></span>
+            </div>
+
+            <div class="my-4 space-y-4">
+              <div>
+                <p id="backAnswer" class="text-base sm:text-xl font-medium text-[var(--text-primary)] leading-relaxed"></p>
+              </div>
+              <div class="rounded-xl bg-teal-500/10 border border-teal-500/30 p-4">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-jb-teal mb-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span>Read-Aloud / Group Discussion Prompt</span>
+                </div>
+                <p id="backDiscussion" class="text-sm sm:text-base text-[var(--text-primary)] leading-relaxed"></p>
+              </div>
+              <div id="speakerNoteBox" class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] px-4 py-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-jb-amber">Speaker Note · Book Analogy:</span>
+                <p id="backSpeakerNote" class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-jb-muted border-t border-[var(--border-color)] pt-3">
+              <span>Press <span class="kbd">Space</span> to flip back</span>
+              <span>Rate below: <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-4xl mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-center">
+          <button id="prevBtn" class="px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-sm font-semibold text-[var(--text-primary)] transition flex items-center gap-1.5">
+            <span>←</span><span>Prev</span>
+          </button>
+          <button id="flipBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-sm font-bold transition shadow-sm">
+            Flip Card
+          </button>
+          <button id="nextBtn" class="px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-sm font-semibold text-[var(--text-primary)] transition flex items-center gap-1.5">
+            <span>Next</span><span>→</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+          <button data-rate="review" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-jb-amber text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">1</span><span>Needs Review</span>
+          </button>
+          <button data-rate="discussed" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">2</span><span>Discussed</span>
+          </button>
+          <button data-rate="mastered" class="rate-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl border border-green-500/40 bg-green-500/10 hover:bg-green-500/20 text-jb-green text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span class="kbd">3</span><span>Mastered</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-secondary w-full max-w-4xl mt-6 pt-4 border-t border-[var(--border-color)] flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-jb-muted">
+        <span><span class="kbd">Space</span> Flip</span>
+        <span><span class="kbd">←</span> <span class="kbd">→</span> Prev / Next</span>
+        <span><span class="kbd">S</span> Shuffle</span>
+        <span><span class="kbd">F</span> Presenter Mode</span>
+        <span><span class="kbd">T</span> Timer</span>
+        <span><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> Rate</span>
+        <span><span class="kbd">R</span> Reset Ratings</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- SLIDE-OUT LIVE GROUP NOTES DRAWER -->
+  <div id="notesDrawer" class="fixed top-0 right-0 h-full w-full sm:w-96 z-40 bg-[var(--bg-surface)] border-l border-[var(--border-color)] shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-[var(--text-primary)]">Live Group Notes</h3>
+        <p id="notesCardLabel" class="text-[11px] text-jb-muted font-mono truncate max-w-[260px]">Card #1</p>
+      </div>
+      <button id="closeNotesBtn" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-jb-muted hover:text-[var(--text-primary)]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 p-4 flex flex-col gap-3">
+      <p class="text-xs text-jb-muted leading-relaxed">
+        Jot down takeaways, real-world team examples, or follow-up actions from your read-aloud session. Automatically saved to <code class="font-mono text-jb-teal">localStorage</code>.
+      </p>
+      <textarea id="notesTextarea" placeholder="- What resonated with the team?&#10;- Where do we see this in our codebase?&#10;- Action item for next sprint..." class="flex-1 w-full p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-teal resize-none leading-relaxed"></textarea>
+      <div class="flex items-center justify-between text-[11px] text-jb-muted">
+        <span id="notesSavedStatus">Saved locally</span>
+        <button id="exportMdFromDrawerBtn" class="text-jb-teal hover:underline font-medium">Export all notes (.md)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM CARD MODAL -->
+  <div id="addCardModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-[var(--text-primary)]">Add Custom Flashcard</h3>
+        <button id="closeAddCardModal" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-jb-muted">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="addCardForm" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Chapter</label>
+            <select id="newChapter" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Card Type</label>
+            <select id="newType" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+              <option value="Tip">Tip</option>
+              <option value="Core Concept">Core Concept</option>
+              <option value="Discussion Prompt">Discussion Prompt</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Tip # (optional)</label>
+            <input id="newTipNum" type="number" placeholder="e.g. 62" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-jb-muted mb-1">Tip / Concept Name</label>
+            <input id="newTipName" type="text" required placeholder="e.g. Programming by Coincidence" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Front Question / Prompt</label>
+          <textarea id="newQuestion" required rows="2" placeholder="What question should the group see first?" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Back Answer / Explanation</label>
+          <textarea id="newAnswer" required rows="3" placeholder="Concise summary from the book..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Read-Aloud / Discussion Prompt</label>
+          <textarea id="newDiscussion" rows="2" placeholder="Question to spark group conversation..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-jb-muted mb-1">Speaker Note / Analogy (optional)</label>
+          <input id="newNote" type="text" placeholder="e.g. Broken Windows, Rubber Ducking..." class="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddCardBtn" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm text-[var(--text-primary)]">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-sm font-bold">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shadow-xl text-xs sm:text-sm font-medium text-[var(--text-primary)] opacity-0 pointer-events-none transition-all duration-300">
+    Notification
+  </div>
+
+  <script>
+    const DECK_DATA = {"book": "designing-data-intensive-applications", "title": "Designing Data-Intensive Applications", "subtitle": "Live Read-Aloud Study Deck", "chapters": {"1": "Ch 1: Reliable, Scalable, and Maintainable Applications", "2": "Ch 2: Data Models and Query Languages", "3": "Ch 3: Storage and Retrieval", "4": "Ch 4: Encoding and Evolution", "5": "Ch 5: Replication", "6": "Ch 6: Partitioning", "7": "Ch 7: Transactions", "8": "Ch 8: The Trouble with Distributed Systems", "9": "Ch 9: Consistency and Consensus", "10": "Ch 10: Batch Processing", "11": "Ch 11: Stream Processing", "12": "Ch 12: The Future of Data Systems"}, "cards": []};
+    const BOOK_SLUG = DECK_DATA.book || 'cabin-book';
+    const CHAPTER_NAMES = DECK_DATA.chapters || {};
+    const DEFAULT_CARDS = DECK_DATA.cards || [];
+
+    const STORAGE_KEYS = {
+      cards: `cabin_${BOOK_SLUG}_cards_v1`,
+      status: `cabin_${BOOK_SLUG}_status_v1`,
+      notes: `cabin_${BOOK_SLUG}_notes_v1`,
+      theme: 'cabin_hub_theme_v1'
+    };
+
+    let allCards = [];
+    let filteredCards = [];
+    let currentIndex = 0;
+    let isFlipped = false;
+    let cardStatus = {};
+    let cardNotes = {};
+    let activeTypeFilter = 'all';
+    let activeStyleFilter = 'all';
+
+    let timerDurationSec = 300;
+    let timerRemainingSec = 300;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let isMuted = false;
+
+    const el = {
+      cardInner: document.getElementById('cardInner'),
+      cardWrapper: document.getElementById('cardWrapper'),
+      emptyState: document.getElementById('emptyState'),
+      cardIndexBadge: document.getElementById('cardIndexBadge'),
+      currentStatusPill: document.getElementById('currentStatusPill'),
+      frontChapterBadge: document.getElementById('frontChapterBadge'),
+      frontTypeBadge: document.getElementById('frontTypeBadge'),
+      frontTipTag: document.getElementById('frontTipTag'),
+      frontQuestion: document.getElementById('frontQuestion'),
+      backTipTitle: document.getElementById('backTipTitle'),
+      backChapterTag: document.getElementById('backChapterTag'),
+      backAnswer: document.getElementById('backAnswer'),
+      backDiscussion: document.getElementById('backDiscussion'),
+      backSpeakerNote: document.getElementById('backSpeakerNote'),
+      speakerNoteBox: document.getElementById('speakerNoteBox'),
+      searchInput: document.getElementById('searchInput'),
+      chapterFilter: document.getElementById('chapterFilter'),
+      newChapter: document.getElementById('newChapter'),
+      onlyReviewCheckbox: document.getElementById('onlyReviewCheckbox'),
+      progressCountLabel: document.getElementById('progressCountLabel'),
+      barMastered: document.getElementById('barMastered'),
+      barDiscussed: document.getElementById('barDiscussed'),
+      barReview: document.getElementById('barReview'),
+      statReview: document.getElementById('statReview'),
+      statDiscussed: document.getElementById('statDiscussed'),
+      statMastered: document.getElementById('statMastered'),
+      notesDrawer: document.getElementById('notesDrawer'),
+      notesTextarea: document.getElementById('notesTextarea'),
+      notesCardLabel: document.getElementById('notesCardLabel'),
+      notesBadge: document.getElementById('notesBadge'),
+      notesSavedStatus: document.getElementById('notesSavedStatus'),
+      headerTimerDisplay: document.getElementById('headerTimerDisplay'),
+      timerProgressBar: document.getElementById('timerProgressBar'),
+      timerDot: document.getElementById('timerDot'),
+      timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function populateChapterSelects() {
+      const keys = Object.keys(CHAPTER_NAMES).sort((a, b) => Number(a) - Number(b));
+      el.chapterFilter.innerHTML = `<option value="all">All Chapters (${keys.length || 0})</option>` +
+        keys.map(k => `<option value="${k}">${CHAPTER_NAMES[k]}</option>`).join('');
+      el.newChapter.innerHTML = (keys.length ? keys : ['1']).map(k =>
+        `<option value="${k}">${CHAPTER_NAMES[k] || `Chapter ${k}`}</option>`
+      ).join('');
+    }
+
+    function loadState() {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEYS.cards);
+        if (savedRaw) {
+          const savedCards = JSON.parse(savedRaw);
+          const defaultIds = new Set(DEFAULT_CARDS.map(c => c.id));
+          const customCards = savedCards.filter(c => !defaultIds.has(c.id));
+          allCards = [...DEFAULT_CARDS, ...customCards];
+        } else {
+          allCards = [...DEFAULT_CARDS];
+        }
+        const savedStatus = localStorage.getItem(STORAGE_KEYS.status);
+        cardStatus = savedStatus ? JSON.parse(savedStatus) : {};
+        const savedNotes = localStorage.getItem(STORAGE_KEYS.notes);
+        cardNotes = savedNotes ? JSON.parse(savedNotes) : {};
+        applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
+      } catch (e) {
+        allCards = [...DEFAULT_CARDS];
+        cardStatus = {};
+        cardNotes = {};
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.cards, JSON.stringify(allCards));
+        localStorage.setItem(STORAGE_KEYS.status, JSON.stringify(cardStatus));
+        localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(cardNotes));
+      } catch (e) {
+        showToast('Could not save to localStorage');
+      }
+    }
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      localStorage.setItem(STORAGE_KEYS.theme, mode);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('opacity-0', 'pointer-events-none');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.toast.classList.add('opacity-0', 'pointer-events-none');
+        el.toast.classList.remove('opacity-100');
+      }, 2200);
+    }
+
+    function applyFilters(preserveCardId = null) {
+      const query = el.searchInput.value.trim().toLowerCase();
+      const chapter = el.chapterFilter.value;
+      const onlyReview = el.onlyReviewCheckbox.checked;
+
+      filteredCards = allCards.filter(card => {
+        if (chapter !== 'all' && String(card.chapter) !== chapter) return false;
+        if (activeTypeFilter !== 'all' && card.type !== activeTypeFilter) return false;
+        if (activeStyleFilter !== 'all' && (card.cardStyle || 'concept') !== activeStyleFilter) return false;
+        if (onlyReview && cardStatus[card.id] !== 'review') return false;
+        if (query) {
+          const hay = [
+            card.tipNumber ? `tip ${card.tipNumber}` : '',
+            card.tipName,
+            card.question,
+            card.answer,
+            card.discussion,
+            card.speakerNote,
+            (card.tags || []).join(' ')
+          ].join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (preserveCardId) {
+        const idx = filteredCards.findIndex(c => c.id === preserveCardId);
+        currentIndex = idx >= 0 ? idx : 0;
+      } else {
+        currentIndex = 0;
+      }
+
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      renderCurrentCard();
+      updateProgressUI();
+    }
+
+    function renderCurrentCard() {
+      if (filteredCards.length === 0) {
+        el.cardWrapper.classList.add('hidden');
+        el.emptyState.classList.remove('hidden');
+        el.cardIndexBadge.textContent = 'Card 0 / 0';
+        el.currentStatusPill.classList.add('hidden');
+        return;
+      }
+
+      el.cardWrapper.classList.remove('hidden');
+      el.emptyState.classList.add('hidden');
+
+      const card = filteredCards[currentIndex];
+      el.cardIndexBadge.textContent = `Card ${currentIndex + 1} / ${filteredCards.length}`;
+
+      el.frontChapterBadge.textContent = CHAPTER_NAMES[String(card.chapter)] || `Ch ${card.chapter}`;
+      const styleLabel = (card.cardStyle || 'concept').toUpperCase();
+      el.frontTypeBadge.textContent = `${styleLabel} · ${(card.type || 'Card').toUpperCase()}`;
+      if (card.tipNumber) {
+        el.frontTipTag.textContent = `TIP ${card.tipNumber}`;
+        el.frontTipTag.classList.remove('hidden');
+      } else {
+        el.frontTipTag.classList.add('hidden');
+      }
+      el.frontQuestion.textContent = card.question;
+
+      el.backTipTitle.textContent = card.tipNumber ? `Tip ${card.tipNumber}: ${card.tipName}` : card.tipName;
+      el.backChapterTag.textContent = CHAPTER_NAMES[String(card.chapter)] || `Chapter ${card.chapter}`;
+      el.backAnswer.textContent = card.answer;
+      el.backDiscussion.textContent = card.discussion || 'How does this principle apply to your current project?';
+
+      if (card.speakerNote) {
+        el.backSpeakerNote.textContent = card.speakerNote;
+        el.speakerNoteBox.classList.remove('hidden');
+      } else {
+        el.speakerNoteBox.classList.add('hidden');
+      }
+
+      const st = cardStatus[card.id];
+      el.currentStatusPill.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg';
+      if (st === 'review') {
+        el.currentStatusPill.textContent = 'Needs Review';
+        el.currentStatusPill.classList.add('bg-amber-500/15', 'text-jb-amber', 'border', 'border-amber-500/30');
+      } else if (st === 'discussed') {
+        el.currentStatusPill.textContent = 'Discussed';
+        el.currentStatusPill.classList.add('bg-teal-500/15', 'text-jb-teal', 'border', 'border-teal-500/30');
+      } else if (st === 'mastered') {
+        el.currentStatusPill.textContent = 'Mastered';
+        el.currentStatusPill.classList.add('bg-green-500/15', 'text-jb-green', 'border', 'border-green-500/30');
+      } else {
+        el.currentStatusPill.classList.add('hidden');
+      }
+
+      el.notesCardLabel.textContent = card.tipNumber ? `Tip ${card.tipNumber}: ${card.tipName}` : card.tipName;
+      const noteText = cardNotes[card.id] || '';
+      el.notesTextarea.value = noteText;
+      if (noteText.trim()) el.notesBadge.classList.remove('hidden');
+      else el.notesBadge.classList.add('hidden');
+    }
+
+    function updateProgressUI() {
+      const total = filteredCards.length;
+      let review = 0, discussed = 0, mastered = 0;
+      filteredCards.forEach(c => {
+        const s = cardStatus[c.id];
+        if (s === 'review') review++;
+        else if (s === 'discussed') discussed++;
+        else if (s === 'mastered') mastered++;
+      });
+      const done = review + discussed + mastered;
+      el.progressCountLabel.textContent = `${done} / ${total}`;
+      el.statReview.textContent = review;
+      el.statDiscussed.textContent = discussed;
+      el.statMastered.textContent = mastered;
+      el.barMastered.style.width = total ? `${(mastered / total) * 100}%` : '0%';
+      el.barDiscussed.style.width = total ? `${(discussed / total) * 100}%` : '0%';
+      el.barReview.style.width = total ? `${(review / total) * 100}%` : '0%';
+    }
+
+    function flipCard() {
+      if (!filteredCards.length) return;
+      isFlipped = !isFlipped;
+      el.cardInner.classList.toggle('is-flipped', isFlipped);
+    }
+
+    function nextCard() {
+      if (!filteredCards.length) return;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      currentIndex = (currentIndex + 1) % filteredCards.length;
+      renderCurrentCard();
+    }
+
+    function prevCard() {
+      if (!filteredCards.length) return;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      currentIndex = (currentIndex - 1 + filteredCards.length) % filteredCards.length;
+      renderCurrentCard();
+    }
+
+    function shuffleDeck() {
+      if (filteredCards.length <= 1) return;
+      for (let i = filteredCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+      }
+      currentIndex = 0;
+      isFlipped = false;
+      el.cardInner.classList.remove('is-flipped');
+      renderCurrentCard();
+      showToast('Deck shuffled');
+    }
+
+    function rateCurrentCard(rating) {
+      if (!filteredCards.length) return;
+      const card = filteredCards[currentIndex];
+      cardStatus[card.id] = rating;
+      saveState();
+      updateProgressUI();
+      renderCurrentCard();
+      const labels = { review: 'Needs Review', discussed: 'Discussed', mastered: 'Mastered' };
+      showToast(`Marked as "${labels[rating]}"`);
+    }
+
+    function resetProgress() {
+      cardStatus = {};
+      saveState();
+      updateProgressUI();
+      renderCurrentCard();
+      showToast('Session ratings reset');
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      el.headerTimerDisplay.textContent = formatTime(timerRemainingSec);
+      const pct = timerDurationSec ? ((timerDurationSec - timerRemainingSec) / timerDurationSec) * 100 : 0;
+      el.timerProgressBar.style.width = `${pct}%`;
+      if (isTimerRunning) {
+        el.timerDot.className = 'w-2 h-2 rounded-full bg-jb-teal animate-pulse';
+        el.timerStartPauseBtn.textContent = 'Pause Timer';
+      } else {
+        el.timerDot.className = 'w-2 h-2 rounded-full bg-jb-muted';
+        el.timerStartPauseBtn.textContent = 'Start Timer';
+      }
+    }
+
+    function playSoftChime() {
+      if (isMuted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.08, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.8);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.85);
+        });
+      } catch (e) {}
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+      } else {
+        if (timerRemainingSec <= 0) timerRemainingSec = timerDurationSec;
+        isTimerRunning = true;
+        timerInterval = setInterval(() => {
+          timerRemainingSec--;
+          if (timerRemainingSec <= 0) {
+            timerRemainingSec = 0;
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            playSoftChime();
+            showToast('⏰ Discussion time is up!');
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    function setTimerPreset(mins) {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timerDurationSec = mins * 60;
+      timerRemainingSec = timerDurationSec;
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        if (Number(btn.dataset.mins) === mins) {
+          btn.className = 'timer-preset py-1.5 rounded-lg text-xs font-mono border border-jb-teal bg-teal-500/15 text-jb-teal font-semibold';
+        } else {
+          btn.className = 'timer-preset py-1.5 rounded-lg text-xs font-mono border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-teal text-[var(--text-primary)]';
+        }
+      });
+      updateTimerUI();
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMarkdown() {
+      const dateStr = new Date().toLocaleDateString();
+      let md = `# ${DECK_DATA.title} — Group Read-Aloud Takeaways\n_Exported on ${dateStr}_\n\n`;
+      const withNotesOrStatus = allCards.filter(c => (cardNotes[c.id] && cardNotes[c.id].trim()) || cardStatus[c.id]);
+      if (withNotesOrStatus.length === 0) {
+        showToast('No notes or ratings to export yet');
+        return;
+      }
+      withNotesOrStatus.forEach(c => {
+        const title = c.tipNumber ? `Tip ${c.tipNumber}: ${c.tipName}` : c.tipName;
+        const status = cardStatus[c.id] ? ` \`[${cardStatus[c.id].toUpperCase()}]\`` : '';
+        md += `## ${title}${status}\n`;
+        md += `*${CHAPTER_NAMES[String(c.chapter)] || `Chapter ${c.chapter}`}*\n\n`;
+        md += `> ${c.answer}\n\n`;
+        if (cardNotes[c.id] && cardNotes[c.id].trim()) {
+          md += `**Group Notes:**\n${cardNotes[c.id].trim()}\n\n`;
+        }
+        md += `---\n\n`;
+      });
+      downloadFile(`${BOOK_SLUG}-takeaways.md`, md, 'text/markdown');
+      showToast('Exported takeaways (.md)');
+    }
+
+    function exportJson() {
+      const payload = { exportedAt: new Date().toISOString(), book: BOOK_SLUG, cards: allCards, status: cardStatus, notes: cardNotes };
+      downloadFile(`${BOOK_SLUG}-deck.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Exported deck & notes (.json)');
+    }
+
+    function updateTypePills() {
+      document.querySelectorAll('.type-pill').forEach(p => {
+        if (p.dataset.type === activeTypeFilter) {
+          p.className = 'type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-amber text-[#1e1f22]';
+        } else {
+          p.className = 'type-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]';
+        }
+      });
+    }
+
+    function updateStylePills() {
+      document.querySelectorAll('.style-pill').forEach(p => {
+        if (p.dataset.style === activeStyleFilter) {
+          p.className = 'style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-jb-teal text-[#1e1f22]';
+        } else {
+          p.className = 'style-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)]';
+        }
+      });
+    }
+
+    function bindEvents() {
+      el.cardInner.addEventListener('click', flipCard);
+      document.getElementById('flipBtn').addEventListener('click', flipCard);
+      document.getElementById('nextBtn').addEventListener('click', nextCard);
+      document.getElementById('prevBtn').addEventListener('click', prevCard);
+      document.getElementById('shuffleBtn').addEventListener('click', shuffleDeck);
+
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.addEventListener('click', () => rateCurrentCard(btn.dataset.rate));
+      });
+
+      el.searchInput.addEventListener('input', () => applyFilters());
+      el.chapterFilter.addEventListener('change', () => applyFilters());
+      el.onlyReviewCheckbox.addEventListener('change', () => applyFilters());
+      document.getElementById('resetProgressBtn').addEventListener('click', resetProgress);
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        el.searchInput.value = '';
+        el.chapterFilter.value = 'all';
+        el.onlyReviewCheckbox.checked = false;
+        activeTypeFilter = 'all';
+        activeStyleFilter = 'all';
+        updateTypePills();
+        updateStylePills();
+        applyFilters();
+      });
+
+      document.querySelectorAll('.type-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeTypeFilter = pill.dataset.type;
+          updateTypePills();
+          applyFilters();
+        });
+      });
+
+      document.querySelectorAll('.style-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeStyleFilter = pill.dataset.style;
+          updateStylePills();
+          applyFilters();
+        });
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+
+      document.getElementById('presenterBtn').addEventListener('click', () => {
+        document.body.classList.toggle('presenter-mode');
+        const active = document.body.classList.contains('presenter-mode');
+        showToast(active ? 'Presenter Mode ON (press F to exit)' : 'Presenter Mode OFF');
+      });
+
+      const toggleNotes = (open) => {
+        if (open) el.notesDrawer.classList.remove('translate-x-full');
+        else el.notesDrawer.classList.add('translate-x-full');
+      };
+      document.getElementById('notesToggleBtn').addEventListener('click', () => {
+        toggleNotes(el.notesDrawer.classList.contains('translate-x-full'));
+      });
+      document.getElementById('closeNotesBtn').addEventListener('click', () => toggleNotes(false));
+
+      el.notesTextarea.addEventListener('input', () => {
+        if (!filteredCards.length) return;
+        const card = filteredCards[currentIndex];
+        cardNotes[card.id] = el.notesTextarea.value;
+        saveState();
+        el.notesSavedStatus.textContent = 'Saved just now';
+        if (el.notesTextarea.value.trim()) el.notesBadge.classList.remove('hidden');
+        else el.notesBadge.classList.add('hidden');
+      });
+
+      document.getElementById('toggleTimerBtn').addEventListener('click', toggleTimer);
+      document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        timerRemainingSec = timerDurationSec;
+        updateTimerUI();
+      });
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        btn.addEventListener('click', () => setTimerPreset(Number(btn.dataset.mins)));
+      });
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        isMuted = !isMuted;
+        document.getElementById('muteLabel').textContent = isMuted ? '🔕 Muted' : '🔔 Sound On';
+      });
+
+      document.getElementById('exportMdBtn').addEventListener('click', exportMarkdown);
+      document.getElementById('exportMdFromDrawerBtn').addEventListener('click', exportMarkdown);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.cards)) {
+              allCards = parsed.cards;
+              cardStatus = parsed.status || {};
+              cardNotes = parsed.notes || {};
+              saveState();
+              applyFilters();
+              showToast('Imported deck & notes!');
+            }
+          } catch {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      const modal = document.getElementById('addCardModal');
+      const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+      const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      document.getElementById('openAddCardBtn').addEventListener('click', openModal);
+      document.getElementById('mobileAddCardBtn').addEventListener('click', openModal);
+      document.getElementById('closeAddCardModal').addEventListener('click', closeModal);
+      document.getElementById('cancelAddCardBtn').addEventListener('click', closeModal);
+
+      document.getElementById('addCardForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const typeVal = document.getElementById('newType').value;
+        const newCard = {
+          id: `custom-${Date.now()}`,
+          chapter: Number(document.getElementById('newChapter').value),
+          cardStyle: typeVal === 'Discussion Prompt' ? 'scenario' : 'concept',
+          type: typeVal,
+          tipNumber: document.getElementById('newTipNum').value ? Number(document.getElementById('newTipNum').value) : null,
+          tipName: document.getElementById('newTipName').value.trim(),
+          question: document.getElementById('newQuestion').value.trim(),
+          answer: document.getElementById('newAnswer').value.trim(),
+          discussion: document.getElementById('newDiscussion').value.trim() || 'How does this apply to our team?',
+          speakerNote: document.getElementById('newNote').value.trim(),
+          tags: []
+        };
+        allCards.push(newCard);
+        saveState();
+        applyFilters(newCard.id);
+        e.target.reset();
+        closeModal();
+        showToast('Custom flashcard added!');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target.tagName.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); }
+        else if (e.key.toLowerCase() === 's') { shuffleDeck(); }
+        else if (e.key.toLowerCase() === 'f') {
+          document.body.classList.toggle('presenter-mode');
+          showToast(document.body.classList.contains('presenter-mode') ? 'Presenter Mode ON' : 'Presenter Mode OFF');
+        }
+        else if (e.key.toLowerCase() === 't') { toggleTimer(); }
+        else if (e.key.toLowerCase() === 'r') { resetProgress(); }
+        else if (e.key === '1') { rateCurrentCard('review'); }
+        else if (e.key === '2') { rateCurrentCard('discussed'); }
+        else if (e.key === '3') { rateCurrentCard('mastered'); }
+      });
+    }
+
+    populateChapterSelects();
+    loadState();
+    bindEvents();
+    applyFilters();
+    updateTimerUI();
+  </script>
+</body>
+</html>
