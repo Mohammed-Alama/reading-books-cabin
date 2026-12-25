@@ -593,13 +593,18 @@ export class PdfViewer {
 
   setHintLevel(level = 'b1') {
     const normalized = level === 'a1' || level === 'c1' ? level : 'b1';
-    if (this.hintLevel === normalized) return;
     this.hintLevel = normalized;
     for (const [pageNum, slot] of this.slots.entries()) {
       if (slot.renderedScale !== null) {
         this._renderWordHintsForSlot(pageNum, slot);
       }
     }
+    return this.getWordHintCount(this.currentPage);
+  }
+
+  getWordHintCount(pageNum = this.currentPage) {
+    const slot = this.slots.get(Number(pageNum));
+    return slot && Array.isArray(slot.wordHints) ? slot.wordHints.length : 0;
   }
 
   getVisibleSnippet(pageNum = this.currentPage) {
@@ -785,14 +790,14 @@ export class PdfViewer {
 
     if (!candidates.length) return;
 
-    // Prioritize seen-before recall, idioms, curated glossary & tricky words; density scales with CEFR hintLevel
+    // Prioritize seen-before recall, idioms, curated glossary & tricky words; density scales sharply with CEFR hintLevel
     candidates.sort((a, b) => b.priority - a.priority || a.y - b.y);
-    const maxHints = this.hintLevel === 'a1' ? 26 : this.hintLevel === 'c1' ? 14 : 18;
+    const maxHints = this.hintLevel === 'a1' ? 40 : this.hintLevel === 'c1' ? 6 : 14;
     const chosen = candidates.slice(0, maxHints);
     slot.wordHints = chosen;
 
     const placedRubies = [];
-    const MAX_RUBIES = this.hintLevel === 'a1' ? 10 : this.hintLevel === 'c1' ? 6 : 7;
+    const MAX_RUBIES = this.hintLevel === 'a1' ? 12 : this.hintLevel === 'c1' ? 4 : 6;
     const frag = document.createDocumentFragment();
 
     // Compute actual right edge of body text on this page so margin pills stay strictly in empty margin

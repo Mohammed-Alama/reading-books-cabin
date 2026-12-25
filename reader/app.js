@@ -997,7 +997,13 @@ function toggleHintsVisibility() {
 function setHintLevel(level, announce = true) {
   const normalized = level === 'a1' || level === 'c1' ? level : 'b1';
   appState.hintLevel = normalized;
-  viewer.setHintLevel(normalized);
+  if (announce && !appState.hintsVisible) {
+    appState.hintsVisible = true;
+    document.body.classList.remove('hints-hidden');
+    el.hintsToggleBtn.classList.add('border-jb-teal', 'text-jb-teal');
+    el.hintsToggleBtn.classList.remove('border-jb-border', 'text-jb-muted');
+  }
+  const count = viewer.setHintLevel(normalized);
   document.querySelectorAll('.hint-level-btn').forEach((btn) => {
     const active = btn.dataset.hintLevel === normalized;
     btn.className = active
@@ -1007,11 +1013,11 @@ function setHintLevel(level, announce = true) {
   scheduleStateSave();
   if (announce) {
     const labels = {
-      a1: 'Word Hints: A1/A2 Assist (more syllable guides)',
-      b1: 'Word Hints: B1/B2 Balanced',
-      c1: 'Word Hints: C1 Focus (idioms, traps & software terms)',
+      a1: `A1/A2 Assist — ${count} highlights on p.${appState.page}`,
+      b1: `B1/B2 Balanced — ${count} highlights on p.${appState.page}`,
+      c1: `C1 Focus (traps & idioms only) — ${count} highlights on p.${appState.page}`,
     };
-    showToast(labels[normalized]);
+    showToast(`Word Hints: ${labels[normalized]}`);
   }
 }
 

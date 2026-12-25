@@ -550,6 +550,10 @@ export function getWordReadingHint(rawWord, glossaryMap = null, hintLevel = 'b1'
     (lower.endsWith('ed') && TRICKY_WORDS[lower.slice(0, -2)]);
 
   if (hit) {
+    // In C1 Focus mode, skip everyday priority <= 2 words; keep only genuine pronunciation traps (priority 3)
+    if (level === 'c1' && (hit.priority || 0) < 3) {
+      return null;
+    }
     return {
       kind: 'word',
       word: cleaned,
@@ -564,8 +568,8 @@ export function getWordReadingHint(rawWord, glossaryMap = null, hintLevel = 'b1'
     };
   }
 
-  // 3. Commonly confused sound-alikes or key software-meaning words (even if short!)
-  if (confusionTip || techMeaning) {
+  // 3. Commonly confused sound-alikes or key software-meaning words
+  if (confusionTip) {
     const syl = splitSyllables(cleaned);
     return {
       kind: 'word',
@@ -575,17 +579,33 @@ export function getWordReadingHint(rawWord, glossaryMap = null, hintLevel = 'b1'
       arabicHint: '',
       techMeaning,
       confusionTip,
-      tip: confusionTip ? 'Watch out for this commonly confused pair' : 'Software engineering term',
+      tip: 'Watch out for this commonly confused pair',
       tier: 'syllable',
-      priority: confusionTip ? 2.5 : 2.2,
+      priority: 2.5,
     };
   }
 
-  // 4. In C1 Focus mode, stop here (only idioms, seen-before, glossary, tricky traps, confusion & software terms)
+  // In C1 Focus mode, stop here (only idioms, seen-before, glossary, priority-3 traps & sound-alikes)
   if (level === 'c1') return null;
 
-  // 5. Auto-detect multi-syllable words (A1/A2 assists >= 6 letters / 2+ syllables; B1/B2 assists >= 9 letters / 3+ syllables)
-  const minLen = level === 'a1' ? 6 : 9;
+  if (techMeaning) {
+    const syl = splitSyllables(cleaned);
+    return {
+      kind: 'word',
+      word: cleaned,
+      guide: syl.length > 1 ? syl.join('·') : cleaned.toLowerCase(),
+      ipa: '',
+      arabicHint: '',
+      techMeaning,
+      confusionTip: '',
+      tip: 'Software engineering term',
+      tier: 'syllable',
+      priority: 2.2,
+    };
+  }
+
+  // 4. Auto-detect multi-syllable words (A1/A2 assists >= 6 letters / 2+ syllables; B1/B2 assists >= 10 letters / 3+ syllables)
+  const minLen = level === 'a1' ? 6 : 10;
   const minSyl = level === 'a1' ? 2 : 3;
   if (cleaned.length < minLen || COMMON_LONG_SKIP.has(lower)) return null;
   if (cleaned === cleaned.toUpperCase()) return null;
