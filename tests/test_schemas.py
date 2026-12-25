@@ -183,3 +183,30 @@ def test_validate_repo_walks_temp_structure(tmp_path: Path):
 
     checked = validate_repo(tmp_path)
     assert len(checked) == 4
+
+
+def test_validate_captures_json_accepts_valid_rects_and_rejects_out_of_bounds():
+    valid = {
+        "book": "the-pragmatic-programmer",
+        "sessionId": "02-chapter-2",
+        "captures": [
+            {
+                "id": "the-pragmatic-programmer:p92:orthogonality",
+                "term": "orthogonality",
+                "chapter": 2,
+                "page": 92,
+                "contextSentence": "Orthogonality means decoupling.",
+                "note": "",
+                "capturedAt": "2026-12-25T16:35:00+02:00",
+                "source": "live-app",
+                "status": "new",
+                "rects": [{"x": 0.2, "y": 0.4, "w": 0.15, "h": 0.02}],
+            }
+        ],
+    }
+    validate_captures_json(valid, "captures.json")
+
+    bad = json.loads(json.dumps(valid))
+    bad["captures"][0]["rects"] = [{"x": 1.2, "y": 0.4, "w": 0.1, "h": 0.02}]
+    with pytest.raises(SchemaError, match="rects"):
+        validate_captures_json(bad, "captures.json")

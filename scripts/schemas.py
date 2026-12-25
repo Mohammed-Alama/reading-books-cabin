@@ -113,6 +113,20 @@ def validate_captures_json(data: Any, path: str = "captures.json") -> None:
         _require_str(c, "capturedAt", path, f"captures[{idx}]")
         _require_enum(c, "source", VALID_CAPTURE_SOURCES, path, f"captures[{idx}]")
         _require_enum(c, "status", VALID_CAPTURE_STATUSES, path, f"captures[{idx}]")
+        if "rects" in c and c["rects"] is not None:
+            rects = c["rects"]
+            if not isinstance(rects, list):
+                raise SchemaError(f"{path}: captures[{idx}].rects must be a list")
+            for r_idx, rect in enumerate(rects):
+                r = _require_dict(rect, path, f"captures[{idx}].rects[{r_idx}]")
+                for coord in ("x", "y", "w", "h"):
+                    val = r.get(coord)
+                    if isinstance(val, bool) or not isinstance(val, (int, float)):
+                        raise SchemaError(f"{path}: captures[{idx}].rects[{r_idx}].{coord} must be a number")
+                    if not (0.0 <= float(val) <= 1.0):
+                        raise SchemaError(
+                            f"{path}: captures[{idx}].rects[{r_idx}].{coord} must be in [0.0, 1.0], got {val!r}"
+                        )
 
 
 def validate_glossary_json(data: Any, path: str = "glossary.json") -> None:
