@@ -476,24 +476,26 @@
 
   <!-- FLOATING WORD-CAPTURE & INSTANT LOOKUP POPOVER (100% KEYBOARD LABELED) -->
   <div id="capturePopover" class="hidden rounded-2xl bg-jb-surface border border-jb-border p-4 space-y-3 select-text">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h3 id="popTerm" class="text-base font-extrabold text-jb-bright truncate">word</h3>
-          <span id="popPos" class="hidden px-1.5 py-0.5 rounded text-[10px] font-mono bg-teal-500/15 text-jb-teal border border-teal-500/30"></span>
+    <div class="space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center flex-wrap gap-2 min-w-0 flex-1">
+          <h3 id="popTerm" class="text-base font-extrabold text-jb-bright break-words leading-snug">word</h3>
+          <span id="popPos" class="hidden px-1.5 py-0.5 rounded text-[10px] font-mono bg-teal-500/15 text-jb-teal border border-teal-500/30 shrink-0"></span>
         </div>
-        <div id="popIpa" class="text-xs font-mono text-jb-teal mt-0.5"></div>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="popListenBtn" title="Pronounce with Google Voice (P)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-jb-amber text-xs font-semibold transition">
-          <span>🔊 Listen</span><span class="kbd">P</span>
-        </button>
-        <button id="popSlowBtn" title="Slow 0.75x Syllable Pronunciation (S)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition">
-          <span>🐢 Slow</span><span class="kbd">S</span>
-        </button>
-        <button id="popCloseBtn" title="Close (Esc)" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg hover:bg-jb-elevated text-jb-muted hover:text-jb-bright text-xs transition">
+        <button id="popCloseBtn" title="Close (Esc)" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg hover:bg-jb-elevated text-jb-muted hover:text-jb-bright text-xs shrink-0 transition">
           <span class="kbd">Esc</span>
         </button>
+      </div>
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div id="popIpa" class="text-xs font-mono text-jb-teal break-words"></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="popListenBtn" title="Pronounce with Google Voice (P)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-jb-amber text-xs font-semibold transition">
+            <span>🔊 Listen</span><span class="kbd">P</span>
+          </button>
+          <button id="popSlowBtn" title="Slow 0.75x Syllable Pronunciation (S)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-jb-teal text-xs font-semibold transition">
+            <span>🐢 Slow</span><span class="kbd">S</span>
+          </button>
+        </div>
       </div>
     </div>
 
