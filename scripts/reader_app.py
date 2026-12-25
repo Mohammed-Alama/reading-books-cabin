@@ -364,7 +364,18 @@ def main() -> int:
     parser.add_argument("--quiet", action="store_true", help="Suppress HTTP access logs")
     args = parser.parse_args()
 
-    server = create_server(args.root, host="127.0.0.1", port=args.port, quiet=args.quiet)
+    try:
+        server = create_server(args.root, host="127.0.0.1", port=args.port, quiet=args.quiet)
+    except OSError as exc:
+        if getattr(exc, "errno", None) in (48, 98):  # EADDRINUSE (macOS=48, Linux=98)
+            url = f"http://127.0.0.1:{args.port}"
+            if args.open:
+                print(f"Port {args.port} is already in use — opening {url} (or pass --port <N> for another instance).")
+                webbrowser.open(url)
+                return 0
+            print(f"Error: Port {args.port} is already in use. Stop the existing server or pass --port <N>.", file=sys.stderr)
+            return 1
+        raise
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"Cabin Live Reader running at {url} (Ctrl+C to stop)")
     if args.open:
