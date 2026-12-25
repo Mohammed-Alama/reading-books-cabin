@@ -66,7 +66,8 @@
         <button id="prevPageBtn" title="Previous Page (←)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-amber text-xs font-semibold text-jb-bright transition">
           <span>◀</span><span class="kbd">←</span>
         </button>
-        <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-jb-elevated border border-jb-border text-xs font-mono">
+        <div title="Jump to Page (Press P, type page, press Enter)" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-jb-elevated border border-jb-border focus-within:border-jb-amber text-xs font-mono transition">
+          <span class="kbd text-jb-amber">P</span>
           <input id="pageInput" type="number" min="1" value="1" class="w-11 bg-transparent text-center text-jb-bright focus:outline-none" />
           <span class="text-jb-muted">/</span>
           <span id="pageCountLabel" class="text-jb-muted">0</span>

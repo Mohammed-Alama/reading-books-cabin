@@ -732,12 +732,24 @@ function bindEvents() {
 
   el.prevPageBtn.addEventListener('click', () => goToPage(appState.page - 1, 'smooth'));
   el.nextPageBtn.addEventListener('click', () => goToPage(appState.page + 1, 'smooth'));
-  el.pageInput.addEventListener('change', () => {
+  const commitPageInput = () => {
     const target = Number(el.pageInput.value);
     if (target >= 1 && target <= viewer.numPages) {
       goToPage(target, 'auto');
     } else {
       el.pageInput.value = String(appState.page);
+    }
+    el.pageInput.blur();
+  };
+  el.pageInput.addEventListener('change', commitPageInput);
+  el.pageInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      commitPageInput();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      el.pageInput.value = String(appState.page);
+      el.pageInput.blur();
     }
   });
 
@@ -946,6 +958,10 @@ function bindEvents() {
       ev.preventDefault();
       const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
       applyZoom(fit);
+    } else if (key === 'p') {
+      ev.preventDefault();
+      el.pageInput.focus();
+      el.pageInput.select();
     } else if (key === 'l') {
       ev.preventDefault();
       toggleSpotlight();
