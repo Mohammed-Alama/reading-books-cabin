@@ -180,10 +180,25 @@ body.sidebar-collapsed #sessionSidebar {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid rgba(229, 169, 60, 0.45);
-  border-bottom: 1px solid rgba(229, 169, 60, 0.45);
-  box-shadow: 0 0 24px rgba(229, 169, 60, 0.12);
-  transition: top 0.06s linear;
+  border-top: 1px solid rgba(229, 169, 60, 0.5);
+  border-bottom: 1px solid rgba(229, 169, 60, 0.5);
+  box-shadow: 0 0 24px rgba(229, 169, 60, 0.14);
+}
+
+#spotlightBand.is-playing {
+  border-top-color: rgba(56, 178, 172, 0.7);
+  border-bottom-color: rgba(56, 178, 172, 0.7);
+  box-shadow: 0 0 28px rgba(56, 178, 172, 0.18);
+}
+
+#spotlightHud {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  pointer-events: auto;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-color);
 }
 
 /* Floating Capture Popover */

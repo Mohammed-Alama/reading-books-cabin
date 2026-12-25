@@ -18,6 +18,13 @@ const el = {
   spotlightTopMask: document.getElementById('spotlightTopMask'),
   spotlightBand: document.getElementById('spotlightBand'),
   spotlightBottomMask: document.getElementById('spotlightBottomMask'),
+  spotlightHud: document.getElementById('spotlightHud'),
+  spotlightPlayPauseBtn: document.getElementById('spotlightPlayPauseBtn'),
+  spotlightPlayPauseLabel: document.getElementById('spotlightPlayPauseLabel'),
+  spotlightSlowerBtn: document.getElementById('spotlightSlowerBtn'),
+  spotlightFasterBtn: document.getElementById('spotlightFasterBtn'),
+  spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
+  spotlightCloseBtn: document.getElementById('spotlightCloseBtn'),
   activeReaderPill: document.getElementById('activeReaderPill'),
   activeReaderName: document.getElementById('activeReaderName'),
   headerTimerBtn: document.getElementById('headerTimerBtn'),
@@ -92,7 +99,10 @@ const appState = {
   cardIndex: 0,
   cardFlipped: false,
   spotlightOn: false,
-  spotlightY: 260,
+  spotlightPlaying: false,
+  spotlightSpeed: 2,
+  spotlightFollowMouse: false,
+  spotlightY: 220,
   readers: [],
   activeReaderIdx: 0,
   popoverPayload: null,
@@ -100,6 +110,18 @@ const appState = {
 
 let activeAudio = null;
 let cachedVoices = [];
+let spotlightRaf = null;
+let spotlightLastTs = null;
+let spotlightScrollCarry = 0;
+
+// 5 speed levels in pixels per second (tuned for live English read-aloud pacing)
+const SPOTLIGHT_SPEEDS = {
+  1: { pxPerSec: 12, label: 'Slow' },
+  2: { pxPerSec: 22, label: 'Steady' },
+  3: { pxPerSec: 36, label: 'Normal' },
+  4: { pxPerSec: 54, label: 'Brisk' },
+  5: { pxPerSec: 80, label: 'Fast' },
+};
 let timerDuration = 300;
 let timerRemaining = 300;
 let timerInterval = null;
@@ -171,6 +193,7 @@ function scheduleStateSave() {
         page: appState.page,
         zoom: appState.scale,
         pdfTheme: appState.pdfTheme,
+        spotlightSpeed: appState.spotlightSpeed,
         readers: appState.readers,
         activeReaderIdx: appState.activeReaderIdx,
       }),
@@ -250,7 +273,7 @@ function applyPdfTheme(theme) {
 
 function updateSpotlightPosition(centerY) {
   const bandHeight = 92;
-  const clampedY = Math.max(64, Math.min(window.innerHeight - 40, centerY));
+  const clampedY = Math.max(88, Math.min(window.innerHeight - 96, centerY));
   appState.spotlightY = clampedY;
   const top = Math.max(0, clampedY - bandHeight / 2);
   el.spotlightTopMask.style.height = `${top}px`;
@@ -259,15 +282,120 @@ function updateSpotlightPosition(centerY) {
   el.spotlightBottomMask.style.top = `${top + bandHeight}px`;
 }
 
-function toggleSpotlight() {
-  appState.spotlightOn = !appState.spotlightOn;
+function updateSpotlightHudUI() {
   el.spotlightOverlay.classList.toggle('hidden', !appState.spotlightOn);
+  el.spotlightHud.classList.toggle('hidden', !appState.spotlightOn);
   el.spotlightBtn.classList.toggle('border-jb-amber', appState.spotlightOn);
   el.spotlightBtn.classList.toggle('text-jb-amber', appState.spotlightOn);
-  if (appState.spotlightOn) {
-    updateSpotlightPosition(appState.spotlightY);
-    showToast('Reading Spotlight ON (move cursor or Shift+↑/↓)');
+  el.spotlightBand.classList.toggle('is-playing', appState.spotlightPlaying);
+
+  if (appState.spotlightPlaying) {
+    el.spotlightPlayPauseLabel.textContent = '⏸ Pause';
+    el.spotlightPlayPauseBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#16171a] font-bold transition';
+  } else {
+    el.spotlightPlayPauseLabel.textContent = '▶ Auto';
+    el.spotlightPlayPauseBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold transition';
   }
+
+  document.querySelectorAll('.spot-speed-btn').forEach((btn) => {
+    const active = Number(btn.dataset.spotSpeed) === appState.spotlightSpeed;
+    btn.className = active
+      ? 'spot-speed-btn px-2 py-0.5 rounded font-mono font-bold bg-jb-amber text-[#16171a] transition'
+      : 'spot-speed-btn px-2 py-0.5 rounded font-mono font-bold text-jb-muted hover:text-jb-bright transition';
+  });
+
+  el.spotlightMouseBtn.classList.toggle('border-jb-teal', appState.spotlightFollowMouse);
+  el.spotlightMouseBtn.classList.toggle('text-jb-teal', appState.spotlightFollowMouse);
+}
+
+function stopSpotlightAuto(silent = false) {
+  if (!appState.spotlightPlaying) return;
+  appState.spotlightPlaying = false;
+  if (spotlightRaf) {
+    cancelAnimationFrame(spotlightRaf);
+    spotlightRaf = null;
+  }
+  spotlightLastTs = null;
+  spotlightScrollCarry = 0;
+  updateSpotlightHudUI();
+  if (!silent) showToast('Spotlight paused — select any word freely (Space to resume)');
+}
+
+function stepSpotlightAuto(ts) {
+  if (!appState.spotlightOn || !appState.spotlightPlaying) return;
+  if (spotlightLastTs === null) spotlightLastTs = ts;
+  const dt = Math.min(0.1, (ts - spotlightLastTs) / 1000);
+  spotlightLastTs = ts;
+
+  const speedCfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
+  const deltaPx = speedCfg.pxPerSec * dt;
+  const stage = el.pdfStage;
+  const scrollZoneY = Math.round(window.innerHeight * 0.58);
+  const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
+
+  if (appState.spotlightY < scrollZoneY || stage.scrollTop >= maxScroll - 2) {
+    const nextY = appState.spotlightY + deltaPx;
+    if (nextY >= window.innerHeight - 96 && stage.scrollTop >= maxScroll - 2) {
+      updateSpotlightPosition(window.innerHeight - 96);
+      stopSpotlightAuto(true);
+      showToast('Reached end of book');
+      return;
+    }
+    updateSpotlightPosition(nextY);
+  } else {
+    // Accumulate sub-pixel deltas so slow speeds glide smoothly without stalling on integer scrollTop
+    spotlightScrollCarry += deltaPx;
+    const wholePx = Math.floor(spotlightScrollCarry);
+    if (wholePx >= 1) {
+      stage.scrollTop = Math.min(maxScroll, stage.scrollTop + wholePx);
+      spotlightScrollCarry -= wholePx;
+    }
+  }
+
+  spotlightRaf = requestAnimationFrame(stepSpotlightAuto);
+}
+
+function startSpotlightAuto() {
+  if (!appState.spotlightOn) {
+    appState.spotlightOn = true;
+    updateSpotlightPosition(appState.spotlightY);
+  }
+  if (appState.spotlightPlaying) return;
+  appState.spotlightPlaying = true;
+  appState.spotlightFollowMouse = false;
+  spotlightLastTs = null;
+  spotlightScrollCarry = 0;
+  updateSpotlightHudUI();
+  spotlightRaf = requestAnimationFrame(stepSpotlightAuto);
+  const cfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
+  showToast(`Spotlight auto-moving · Speed ${appState.spotlightSpeed} (${cfg.label})`);
+}
+
+function toggleSpotlightAuto() {
+  if (appState.spotlightPlaying) stopSpotlightAuto();
+  else startSpotlightAuto();
+}
+
+function setSpotlightSpeed(level) {
+  const clamped = Math.max(1, Math.min(5, Number(level) || 2));
+  appState.spotlightSpeed = clamped;
+  updateSpotlightHudUI();
+  scheduleStateSave();
+  const cfg = SPOTLIGHT_SPEEDS[clamped];
+  showToast(`Spotlight Speed ${clamped} (${cfg.label})`);
+}
+
+function toggleSpotlight() {
+  appState.spotlightOn = !appState.spotlightOn;
+  if (!appState.spotlightOn) {
+    stopSpotlightAuto(true);
+    updateSpotlightHudUI();
+    showToast('Spotlight OFF');
+    return;
+  }
+  updateSpotlightPosition(appState.spotlightY);
+  updateSpotlightHudUI();
+  showToast('Spotlight ON — press Space to auto-move, or Shift+↑/↓');
 }
 
 // =========================================================================
@@ -434,6 +562,7 @@ function closePopover() {
 }
 
 async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
+  if (appState.spotlightPlaying) stopSpotlightAuto(true);
   const capturePage = page || appState.page;
   appState.popoverPayload = { term, page: capturePage, rects, fallbackContext, existingCapture };
 
@@ -768,8 +897,31 @@ function bindEvents() {
   });
 
   el.spotlightBtn.addEventListener('click', toggleSpotlight);
+  el.spotlightCloseBtn.addEventListener('click', toggleSpotlight);
+  el.spotlightPlayPauseBtn.addEventListener('click', toggleSpotlightAuto);
+  el.spotlightSlowerBtn.addEventListener('click', () => setSpotlightSpeed(appState.spotlightSpeed - 1));
+  el.spotlightFasterBtn.addEventListener('click', () => setSpotlightSpeed(appState.spotlightSpeed + 1));
+  document.querySelectorAll('.spot-speed-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setSpotlightSpeed(Number(btn.dataset.spotSpeed)));
+  });
+  el.spotlightMouseBtn.addEventListener('click', () => {
+    appState.spotlightFollowMouse = !appState.spotlightFollowMouse;
+    if (appState.spotlightFollowMouse && appState.spotlightPlaying) stopSpotlightAuto(true);
+    updateSpotlightHudUI();
+    showToast(appState.spotlightFollowMouse ? 'Spotlight follows mouse' : 'Spotlight locked in place');
+  });
+
   el.pdfStage.addEventListener('mousemove', (ev) => {
-    if (appState.spotlightOn) updateSpotlightPosition(ev.clientY);
+    if (appState.spotlightOn && appState.spotlightFollowMouse && !appState.spotlightPlaying) {
+      updateSpotlightPosition(ev.clientY);
+    }
+  });
+
+  // Auto-pause moving Spotlight the instant user starts selecting text on the PDF
+  el.pdfPagesContainer.addEventListener('mousedown', (ev) => {
+    if (appState.spotlightPlaying && ev.target.closest('.textLayer')) {
+      stopSpotlightAuto(false);
+    }
   });
 
   el.zenBtn.addEventListener('click', () => {
@@ -961,6 +1113,21 @@ function bindEvents() {
       ev.preventDefault();
       const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
       applyZoom(fit);
+    } else if (ev.code === 'Space' && appState.spotlightOn) {
+      ev.preventDefault();
+      toggleSpotlightAuto();
+    } else if (ev.key === ',' && appState.spotlightOn) {
+      ev.preventDefault();
+      setSpotlightSpeed(appState.spotlightSpeed - 1);
+    } else if (ev.key === '.' && appState.spotlightOn) {
+      ev.preventDefault();
+      setSpotlightSpeed(appState.spotlightSpeed + 1);
+    } else if (key === 'm' && appState.spotlightOn) {
+      ev.preventDefault();
+      appState.spotlightFollowMouse = !appState.spotlightFollowMouse;
+      if (appState.spotlightFollowMouse && appState.spotlightPlaying) stopSpotlightAuto(true);
+      updateSpotlightHudUI();
+      showToast(appState.spotlightFollowMouse ? 'Spotlight follows mouse' : 'Spotlight locked in place');
     } else if (key === 'p') {
       ev.preventDefault();
       el.pageInput.focus();
@@ -1042,7 +1209,11 @@ async function boot() {
       appState.activeReaderIdx = Number(saved.activeReaderIdx || 0);
       el.readersInput.value = appState.readers.join('\n');
     }
+    if (saved.spotlightSpeed) {
+      appState.spotlightSpeed = Math.max(1, Math.min(5, Number(saved.spotlightSpeed) || 2));
+    }
     renderReadersUI();
+    updateSpotlightHudUI();
     applyPdfTheme(saved.pdfTheme || 'dark');
 
     const requestedBook = new URLSearchParams(window.location.search).get('book');
