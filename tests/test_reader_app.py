@@ -159,3 +159,23 @@ def test_serves_google_tts_and_attached_full_deck_site(live_server):
     with pytest.raises(urllib.error.HTTPError) as exc:
         _request(f"{base}/site/..%2Fcabin/config.yaml")
     assert exc.value.code in (400, 404)
+
+
+def test_reader_frontend_dom_bindings_are_complete():
+    import re
+
+    repo_root = Path(__file__).resolve().parent.parent
+    js_text = (repo_root / "reader" / "app.js").read_text(encoding="utf-8")
+    html_text = (repo_root / "reader" / "index.html").read_text(encoding="utf-8")
+
+    match = re.search(r"const el = \{([\s\S]*?)\};", js_text)
+    assert match, "Could not locate `const el = { ... };` in reader/app.js"
+    el_block = match.group(1)
+
+    defined = set(re.findall(r"^\s*(\w+):", el_block, flags=re.MULTILINE))
+    used = set(re.findall(r"\bel\.(\w+)\b", js_text))
+    assert used - defined == set(), f"Missing keys in reader/app.js `el`: {sorted(used - defined)}"
+
+    dom_ids = re.findall(r"getElementById\('([^']+)'\)", el_block)
+    missing_html = [dom_id for dom_id in dom_ids if f'id="{dom_id}"' not in html_text]
+    assert missing_html == [], f"Missing DOM IDs in reader/index.html: {missing_html}"
