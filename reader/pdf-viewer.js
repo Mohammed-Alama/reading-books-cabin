@@ -39,6 +39,7 @@ export class PdfViewer {
     this.hintsByPage = new Map();
     this.activeCardId = null;
     this.pulsingCardId = null;
+    this.previewSelection = null; // { page, rects }
     this.observer = null;
     this.scrollRaf = null;
     this.loadGeneration = 0;
@@ -468,6 +469,133 @@ export class PdfViewer {
         slot.highlightLayer.appendChild(box);
       }
     }
+    if (this.previewSelection && this.previewSelection.page === pageNum) {
+      for (const rect of this.previewSelection.rects) {
+        const box = document.createElement('div');
+        box.className = 'preview-selection-highlight';
+        box.style.left = `${rect.x * 100}%`;
+        box.style.top = `${rect.y * 100}%`;
+        box.style.width = `${rect.w * 100}%`;
+        box.style.height = `${rect.h * 100}%`;
+        slot.highlightLayer.appendChild(box);
+      }
+    }
+  }
+
+  setPreviewSelection(pageNum, rects) {
+    const prevPage = this.previewSelection ? this.previewSelection.page : null;
+    this.previewSelection = pageNum && Array.isArray(rects) && rects.length ? { page: pageNum, rects } : null;
+    if (prevPage && prevPage !== pageNum) {
+      const oldSlot = this.slots.get(prevPage);
+      if (oldSlot && oldSlot.renderedScale !== null) this._renderHighlightsForSlot(prevPage, oldSlot);
+    }
+    if (pageNum) {
+      const slot = this.slots.get(pageNum);
+      if (slot && slot.renderedScale !== null) this._renderHighlightsForSlot(pageNum, slot);
+    }
+  }
+
+  clearPreviewSelection() {
+    this.setPreviewSelection(null, []);
+  }
+
+  getCaretPoint(clientX, clientY) {
+    let node = null;
+    let offset = 0;
+    if (typeof document.caretRangeFromPoint === 'function') {
+      const r = document.caretRangeFromPoint(clientX, clientY);
+      if (r) {
+        node = r.startContainer;
+        offset = r.startOffset;
+      }
+    } else if (typeof document.caretPositionFromPoint === 'function') {
+      const pos = document.caretPositionFromPoint(clientX, clientY);
+      if (pos) {
+        node = pos.offsetNode;
+        offset = pos.offset;
+      }
+    }
+    if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+    const parentEl = node.parentElement;
+    if (!parentEl || !parentEl.closest('.textLayer')) return null;
+    const slotEl = parentEl.closest('.pdf-page-slot');
+    if (!slotEl || !this.pagesContainerEl.contains(slotEl)) return null;
+    return { node, offset, slotEl, page: Number(slotEl.dataset.page) || this.currentPage };
+  }
+
+  _wordBounds(text, offset) {
+    const isWordChar = (ch) => /[A-Za-z0-9'\u2019-]/.test(ch);
+    const len = text.length;
+    if (!len) return null;
+    let idx = Math.max(0, Math.min(len - 1, offset));
+    if (!isWordChar(text[idx]) && idx > 0 && isWordChar(text[idx - 1])) {
+      idx -= 1;
+    }
+    if (!isWordChar(text[idx])) return null;
+    let start = idx;
+    let end = idx + 1;
+    while (start > 0 && isWordChar(text[start - 1])) start--;
+    while (end < len && isWordChar(text[end])) end++;
+    // Trim leading/trailing punctuation hyphens/apostrophes
+    while (start < end && /['\u2019-]/.test(text[start])) start++;
+    while (end > start && /['\u2019-]/.test(text[end - 1])) end--;
+    return end > start ? { start, end } : null;
+  }
+
+  buildRangePayload(startPt, endPt) {
+    if (!startPt) return null;
+    const targetEnd = endPt && endPt.slotEl === startPt.slotEl ? endPt : startPt;
+    const slotEl = startPt.slotEl;
+    const range = document.createRange();
+
+    const sameSpot = startPt.node === targetEnd.node && Math.abs(startPt.offset - targetEnd.offset) <= 1;
+    if (sameSpot) {
+      const bounds = this._wordBounds(startPt.node.textContent || '', startPt.offset);
+      if (!bounds) return null;
+      range.setStart(startPt.node, bounds.start);
+      range.setEnd(startPt.node, bounds.end);
+    } else {
+      const probeA = document.createRange();
+      probeA.setStart(startPt.node, startPt.offset);
+      probeA.collapse(true);
+      const probeB = document.createRange();
+      probeB.setStart(targetEnd.node, targetEnd.offset);
+      probeB.collapse(true);
+
+      const forward = probeA.compareBoundaryPoints(Range.START_TO_START, probeB) <= 0;
+      const first = forward ? startPt : targetEnd;
+      const second = forward ? targetEnd : startPt;
+
+      const firstBounds = this._wordBounds(first.node.textContent || '', first.offset);
+      const secondBounds = this._wordBounds(second.node.textContent || '', second.offset);
+      const sOff = firstBounds ? firstBounds.start : Math.min(first.offset, (first.node.textContent || '').length);
+      const eOff = secondBounds ? secondBounds.end : Math.min(second.offset, (second.node.textContent || '').length);
+      range.setStart(first.node, sOff);
+      range.setEnd(second.node, eOff);
+    }
+
+    const raw = range.toString().replace(/\s+/g, ' ').trim().replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+    if (!raw || raw.length > 80) return null;
+
+    const hostRect = slotEl.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) return null;
+
+    const rects = [];
+    for (const r of Array.from(range.getClientRects())) {
+      if (r.width < 2 || r.height < 2) continue;
+      const x = Math.max(0, Math.min(1, (r.left - hostRect.left) / hostRect.width));
+      const y = Math.max(0, Math.min(1, (r.top - hostRect.top) / hostRect.height));
+      const w = Math.max(0, Math.min(1 - x, r.width / hostRect.width));
+      const h = Math.max(0, Math.min(1 - y, r.height / hostRect.height));
+      if (w > 0 && h > 0) {
+        rects.push({ x: Number(x.toFixed(4)), y: Number(y.toFixed(4)), w: Number(w.toFixed(4)), h: Number(h.toFixed(4)) });
+      }
+    }
+    if (!rects.length) return null;
+
+    const clientRect = range.getBoundingClientRect();
+    const fallbackContext = (startPt.node.textContent || '').trim();
+    return { term: raw, page: startPt.page, rects, clientRect, fallbackContext };
   }
 
   getSelectionPayload() {

@@ -726,6 +726,7 @@ function positionPopover(anchorRect) {
 function closePopover() {
   el.capturePopover.classList.add('hidden');
   appState.popoverPayload = null;
+  viewer.clearPreviewSelection();
 }
 
 async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
@@ -1172,11 +1173,55 @@ function bindEvents() {
     }
   });
 
-  // Auto-pause moving Spotlight the instant user starts selecting text on the PDF
+  // PopClip-proof PDF word click & multi-word drag capture (zero native OS text selection!)
+  let dragStartPt = null;
+  let dragLastPayload = null;
+
   el.pdfPagesContainer.addEventListener('mousedown', (ev) => {
-    if (appState.spotlightPlaying && ev.target.closest('.textLayer')) {
-      stopSpotlightAuto(false);
+    if (ev.button !== 0) return;
+    if (!ev.target.closest('.textLayer')) return;
+    if (ev.target.closest('.capture-highlight, .card-anchor-highlight, .card-anchor-pin, .reading-hint-pill')) return;
+
+    // Prevent native browser selection so macOS PopClip never pops up!
+    ev.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    if (appState.spotlightPlaying) stopSpotlightAuto(false);
+
+    dragStartPt = viewer.getCaretPoint(ev.clientX, ev.clientY);
+    dragLastPayload = null;
+    if (dragStartPt) {
+      const preview = viewer.buildRangePayload(dragStartPt, dragStartPt);
+      if (preview) {
+        dragLastPayload = preview;
+        viewer.setPreviewSelection(preview.page, preview.rects);
+      }
     }
+  });
+
+  window.addEventListener('mousemove', (ev) => {
+    if (!dragStartPt) return;
+    const currPt = viewer.getCaretPoint(ev.clientX, ev.clientY);
+    if (!currPt || currPt.slotEl !== dragStartPt.slotEl) return;
+    const preview = viewer.buildRangePayload(dragStartPt, currPt);
+    if (preview) {
+      dragLastPayload = preview;
+      viewer.setPreviewSelection(preview.page, preview.rects);
+    }
+  });
+
+  window.addEventListener('mouseup', (ev) => {
+    if (!dragStartPt) return;
+    const endPt = viewer.getCaretPoint(ev.clientX, ev.clientY) || dragStartPt;
+    const payload = viewer.buildRangePayload(dragStartPt, endPt) || dragLastPayload;
+    dragStartPt = null;
+    dragLastPayload = null;
+    window.getSelection()?.removeAllRanges();
+    if (!payload) {
+      viewer.clearPreviewSelection();
+      return;
+    }
+    viewer.setPreviewSelection(payload.page, payload.rects);
+    openCapturePopover(payload);
   });
 
   el.zenBtn.addEventListener('click', () => {
@@ -1191,18 +1236,6 @@ function bindEvents() {
   document.querySelectorAll('.sidebar-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchSidebarTab(btn.dataset.tab));
   });
-
-  // PDF text selection on ANY scrolled page -> floating capture popover
-  const handleTextSelection = (ev) => {
-    if (!ev.target.closest('.textLayer')) return;
-    setTimeout(() => {
-      const selPayload = viewer.getSelectionPayload();
-      if (!selPayload) return;
-      openCapturePopover(selPayload);
-    }, 20);
-  };
-  el.pdfPagesContainer.addEventListener('mouseup', handleTextSelection);
-  el.pdfPagesContainer.addEventListener('dblclick', handleTextSelection);
 
   el.manualAddWordBtn.addEventListener('click', promptManualAddWord);
 

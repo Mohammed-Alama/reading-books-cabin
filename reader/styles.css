@@ -56,7 +56,8 @@ body.sidebar-collapsed #sessionSidebar {
   border-radius: 8px;
   overflow: hidden;
   background: #232528;
-  user-select: text;
+  user-select: none;
+  -webkit-user-select: none;
   flex-shrink: 0;
 }
 
@@ -108,13 +109,15 @@ body.sidebar-collapsed #sessionSidebar {
   filter: invert(0.88) hue-rotate(180deg) contrast(0.96);
 }
 
-/* PDF.js Text Layer Alignment */
+/* PDF.js Text Layer Alignment (PopClip-safe: no native OS selection) */
 .pdf-page-slot .textLayer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   line-height: 1;
   text-size-adjust: none;
+  user-select: none;
+  -webkit-user-select: none;
   z-index: 2;
   opacity: 1;
 }
@@ -124,12 +127,18 @@ body.sidebar-collapsed #sessionSidebar {
   color: transparent;
   position: absolute;
   white-space: pre;
-  cursor: text;
+  cursor: pointer;
   transform-origin: 0% 0%;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.pdf-page-slot .textLayer ::selection {
-  background: rgba(229, 169, 60, 0.38);
+.preview-selection-highlight {
+  position: absolute;
+  border-radius: 3px;
+  background: rgba(229, 169, 60, 0.42);
+  box-shadow: 0 0 0 1px rgba(229, 169, 60, 0.85);
+  pointer-events: none;
 }
 
 /* Persistent Highlight Overlays */
