@@ -646,8 +646,12 @@ async function loadTrackCards() {
 
 async function loadTrackHints() {
   if (!appState.activeTrack) return;
-  const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/hints`);
-  appState.readingHints = data.hints || [];
+  try {
+    const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/hints`);
+    appState.readingHints = data.hints || [];
+  } catch (_) {
+    appState.readingHints = [];
+  }
   viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
 }
 
