@@ -78,13 +78,18 @@
 
         <div class="w-px h-5 bg-jb-border mx-1 hidden sm:block"></div>
 
-        <button id="zoomOutBtn" title="Zoom Out (-)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+        <button id="zoomOutBtn" title="Zoom Out (- or Cmd/Ctrl + -)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
           <span class="kbd">-</span>
         </button>
-        <button id="zoomResetBtn" title="Fit Width (0)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
-          <span id="zoomPercentText">125%</span><span class="kbd">0</span>
+        <div title="Type Zoom % (Press Z, type %, press Enter)" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-jb-elevated border border-jb-border focus-within:border-jb-teal text-xs font-mono transition">
+          <span class="kbd text-jb-teal">Z</span>
+          <input id="zoomInput" type="number" min="75" max="250" step="5" value="125" class="w-10 bg-transparent text-center text-jb-bright focus:outline-none" />
+          <span class="text-jb-muted">%</span>
+        </div>
+        <button id="zoomResetBtn" title="Fit Width (0 or Cmd/Ctrl + 0)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+          <span>Fit</span><span class="kbd">0</span>
         </button>
-        <button id="zoomInBtn" title="Zoom In (+)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+        <button id="zoomInBtn" title="Zoom In (+ or Cmd/Ctrl + +)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
           <span class="kbd">+</span>
         </button>
       </div>

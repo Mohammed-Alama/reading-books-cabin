@@ -245,7 +245,7 @@ export class PdfViewer {
   async setScale(newScale) {
     if (!this.pdfDoc) return;
     const anchorPage = this.currentPage;
-    this.scale = Math.max(0.75, Math.min(2.25, Number(newScale.toFixed(2))));
+    this.scale = Math.max(0.75, Math.min(2.5, Number(newScale.toFixed(2))));
 
     const w = Math.floor(this.baseWidth * this.scale);
     const h = Math.floor(this.baseHeight * this.scale);
@@ -277,7 +277,7 @@ export class PdfViewer {
     const page = await this.pdfDoc.getPage(Math.min(Math.max(1, pageNum), this.pdfDoc.numPages));
     const baseViewport = page.getViewport({ scale: 1.0 });
     const target = Math.max(360, availableWidth - 56);
-    return Math.max(0.75, Math.min(2.25, Number((target / baseViewport.width).toFixed(2))));
+    return Math.max(0.75, Math.min(2.5, Number((target / baseViewport.width).toFixed(2))));
   }
 
   scrollToPage(pageNum, behavior = 'smooth') {

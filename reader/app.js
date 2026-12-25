@@ -11,8 +11,8 @@ const el = {
   pageInput: document.getElementById('pageInput'),
   pageCountLabel: document.getElementById('pageCountLabel'),
   zoomOutBtn: document.getElementById('zoomOutBtn'),
+  zoomInput: document.getElementById('zoomInput'),
   zoomResetBtn: document.getElementById('zoomResetBtn'),
-  zoomPercentText: document.getElementById('zoomPercentText'),
   zoomInBtn: document.getElementById('zoomInBtn'),
   spotlightBtn: document.getElementById('spotlightBtn'),
   spotlightOverlay: document.getElementById('spotlightOverlay'),
@@ -666,7 +666,7 @@ function updateAttachedSiteLinks(slug) {
 
 function syncPageIndicators(pageNum) {
   el.pageInput.value = String(pageNum);
-  el.zoomPercentText.textContent = `${Math.round(appState.scale * 100)}%`;
+  el.zoomInput.value = String(Math.round(appState.scale * 100));
   if (!appState.activeTrack) return;
 
   const chNum = inferChapterForPage(appState.activeTrack, pageNum);
@@ -755,12 +755,14 @@ function goToPage(pageNum, behavior = 'smooth') {
   scheduleStateSave();
 }
 
-async function applyZoom(nextScale) {
+async function applyZoom(nextScale, announce = false) {
   if (!viewer.numPages) return;
-  appState.scale = Math.max(0.75, Math.min(2.25, Number(nextScale.toFixed(2))));
-  el.zoomPercentText.textContent = `${Math.round(appState.scale * 100)}%`;
+  appState.scale = Math.max(0.75, Math.min(2.5, Number(nextScale.toFixed(2))));
+  const pct = Math.round(appState.scale * 100);
+  el.zoomInput.value = String(pct);
   await viewer.setScale(appState.scale);
   scheduleStateSave();
+  if (announce) showToast(`Zoom: ${pct}%`);
 }
 
 async function loadSessionCaptures() {
@@ -1456,7 +1458,10 @@ function promptManualAddWord() {
 // EVENT BINDINGS & FULL KEYBOARD CONTROL
 // =========================================================================
 function bindEvents() {
-  el.bookSelect.addEventListener('change', () => selectTrack(el.bookSelect.value));
+  el.bookSelect.addEventListener('change', () => {
+    selectTrack(el.bookSelect.value);
+    el.bookSelect.blur();
+  });
 
   const syncSessionInputWidth = () => {
     el.sessionInput.style.width = `${Math.max(14, (el.sessionInput.value || '').length + 3)}ch`;
@@ -1469,11 +1474,14 @@ function bindEvents() {
     loadSessionCaptures();
     scheduleStateSave();
     showToast(`Active session: ${appState.sessionId}`);
+    el.sessionInput.blur();
   });
 
   el.chapterSelect.addEventListener('change', () => {
     goToPage(Number(el.chapterSelect.value) || 1, 'auto');
+    el.chapterSelect.blur();
   });
+  el.exportScopeSelect.addEventListener('change', () => el.exportScopeSelect.blur());
 
   el.prevPageBtn.addEventListener('click', () => goToPage(appState.page - 1, 'smooth'));
   el.nextPageBtn.addEventListener('click', () => goToPage(appState.page + 1, 'smooth'));
@@ -1498,11 +1506,40 @@ function bindEvents() {
     }
   });
 
-  el.zoomOutBtn.addEventListener('click', () => applyZoom(appState.scale - 0.15));
-  el.zoomInBtn.addEventListener('click', () => applyZoom(appState.scale + 0.15));
+  const commitZoomInput = () => {
+    const pct = Number(el.zoomInput.value);
+    if (!Number.isFinite(pct) || pct <= 0) {
+      el.zoomInput.value = String(Math.round(appState.scale * 100));
+      return;
+    }
+    const clampedPct = Math.max(75, Math.min(250, Math.round(pct)));
+    applyZoom(clampedPct / 100, true);
+  };
+  el.zoomInput.addEventListener('change', commitZoomInput);
+  el.zoomInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      commitZoomInput();
+      el.zoomInput.blur();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      el.zoomInput.value = String(Math.round(appState.scale * 100));
+      el.zoomInput.blur();
+    }
+  });
+
+  el.zoomOutBtn.addEventListener('click', () => {
+    applyZoom(appState.scale - 0.15, true);
+    el.zoomOutBtn.blur();
+  });
+  el.zoomInBtn.addEventListener('click', () => {
+    applyZoom(appState.scale + 0.15, true);
+    el.zoomInBtn.blur();
+  });
   el.zoomResetBtn.addEventListener('click', async () => {
     const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
-    applyZoom(fit);
+    applyZoom(fit, true);
+    el.zoomResetBtn.blur();
   });
 
   document.querySelectorAll('.pdf-theme-btn').forEach((btn) => {
@@ -1746,9 +1783,30 @@ function bindEvents() {
 
   // Keyboard-driven shortcuts (every single one labeled on screen!)
   document.addEventListener('keydown', async (ev) => {
-    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const tag = (ev.target && ev.target.tagName ? ev.target.tagName : '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+    // Intercept Cmd/Ctrl + (+ / = / - / 0) to zoom the crisp PDF canvas instead of distorting UI chrome
+    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey) {
+      if (ev.key === '+' || ev.key === '=' || ev.code === 'Equal' || ev.code === 'NumpadAdd') {
+        ev.preventDefault();
+        applyZoom(appState.scale + 0.15, true);
+        return;
+      }
+      if (ev.key === '-' || ev.key === '_' || ev.code === 'Minus' || ev.code === 'NumpadSubtract') {
+        ev.preventDefault();
+        applyZoom(appState.scale - 0.15, true);
+        return;
+      }
+      if (ev.key === '0' || ev.code === 'Digit0' || ev.code === 'Numpad0') {
+        ev.preventDefault();
+        const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
+        applyZoom(fit, true);
+        return;
+      }
+      return;
+    }
+    if (ev.altKey) return;
     const popoverOpen = !el.capturePopover.classList.contains('hidden');
 
     if (popoverOpen) {
@@ -1809,16 +1867,21 @@ function bindEvents() {
     } else if (key === 'k') {
       ev.preventDefault();
       el.pdfStage.scrollBy({ top: -180, behavior: 'smooth' });
-    } else if (ev.key === '+' || ev.key === '=') {
+    } else if (ev.key === '+' || ev.key === '=' || ev.code === 'Equal' || ev.code === 'NumpadAdd') {
       ev.preventDefault();
-      applyZoom(appState.scale + 0.15);
-    } else if (ev.key === '-') {
+      applyZoom(appState.scale + 0.15, true);
+    } else if (ev.key === '-' || ev.key === '_' || ev.code === 'Minus' || ev.code === 'NumpadSubtract') {
       ev.preventDefault();
-      applyZoom(appState.scale - 0.15);
-    } else if (key === '0') {
+      applyZoom(appState.scale - 0.15, true);
+    } else if (key === '0' || ev.code === 'Digit0' || ev.code === 'Numpad0') {
       ev.preventDefault();
       const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
-      applyZoom(fit);
+      applyZoom(fit, true);
+    } else if (key === 'z' || ev.code === 'KeyZ') {
+      ev.preventDefault();
+      el.zoomInput.focus();
+      el.zoomInput.select();
+      showToast('Type zoom % (75–250) and press Enter');
     } else if (ev.code === 'Space' && appState.spotlightOn) {
       ev.preventDefault();
       toggleSpotlightAuto();
