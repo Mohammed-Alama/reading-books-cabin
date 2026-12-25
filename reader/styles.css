@@ -1,4 +1,5 @@
 :root {
+  --ui-scale: 1;
   --bg-app: #16171a;
   --bg-surface: #232528;
   --bg-elevated: #2d3035;

@@ -340,6 +340,8 @@ function showWordHintTooltip(hint, anchorRect, meta = {}) {
 
   const tip = el.wordHintTooltip;
   tip.classList.remove('hidden');
+  tip.style.transformOrigin = 'top left';
+  tip.style.transform = `scale(${appState.uiScale})`;
   const tipRect = tip.getBoundingClientRect();
   const margin = 10;
   let left = anchorRect.left + anchorRect.width / 2 - tipRect.width / 2;
@@ -348,7 +350,7 @@ function showWordHintTooltip(hint, anchorRect, meta = {}) {
   // If another hinted word sits right above this one, place the tooltip BELOW so moving
   // the mouse into the tooltip never crosses the upper word!
   const canPlaceBelow = anchorRect.bottom + 8 + tipRect.height <= window.innerHeight - margin;
-  const canPlaceAbove = anchorRect.top - tipRect.height - 8 >= 64;
+  const canPlaceAbove = anchorRect.top - tipRect.height - 8 >= 56;
   let top;
   if (meta.hasHintAbove && canPlaceBelow) {
     top = anchorRect.bottom + 6;
@@ -909,9 +911,22 @@ async function applyZoom(nextScale, announce = false) {
 }
 
 function applyUiZoom(nextUiScale, announce = false) {
-  const clamped = Math.max(0.7, Math.min(1.3, Number(Number(nextUiScale).toFixed(2)) || 1.0));
+  const clamped = Math.max(0.5, Math.min(1.3, Number(Number(nextUiScale).toFixed(2)) || 1.0));
   appState.uiScale = clamped;
-  document.documentElement.style.fontSize = `${(16 * clamped).toFixed(2)}px`;
+  document.documentElement.style.fontSize = '16px';
+  document.documentElement.style.setProperty('--ui-scale', String(clamped));
+  const zoomStr = String(clamped);
+  const headerEl = document.querySelector('header');
+  const sidebarEl = document.getElementById('sessionSidebar');
+  for (const target of [headerEl, el.resumeBookmarkBanner, sidebarEl, el.spotlightHud, el.wrapUpModal, el.toast]) {
+    if (target) target.style.zoom = zoomStr;
+  }
+  for (const floating of [el.capturePopover, el.wordHintTooltip]) {
+    if (floating) {
+      floating.style.transformOrigin = 'top left';
+      floating.style.transform = `scale(${clamped})`;
+    }
+  }
   const pct = Math.round(clamped * 100);
   el.uiZoomResetBtn.textContent = `${pct}%`;
   scheduleStateSave();
@@ -1998,7 +2013,7 @@ function bindEvents() {
 
   // Independent App UI Zoom controls (header & sidebar only; PDF canvas stays untouched)
   el.uiZoomOutBtn.addEventListener('click', () => {
-    applyUiZoom(appState.uiScale - 0.1, true);
+    applyUiZoom(appState.uiScale - 0.05, true);
     el.uiZoomOutBtn.blur();
   });
   el.uiZoomResetBtn.addEventListener('click', () => {
@@ -2006,7 +2021,7 @@ function bindEvents() {
     el.uiZoomResetBtn.blur();
   });
   el.uiZoomInBtn.addEventListener('click', () => {
-    applyUiZoom(appState.uiScale + 0.1, true);
+    applyUiZoom(appState.uiScale + 0.05, true);
     el.uiZoomInBtn.blur();
   });
 
@@ -2329,12 +2344,12 @@ function bindEvents() {
     if ((ev.metaKey || ev.ctrlKey) && !ev.altKey) {
       if (ev.key === '+' || ev.key === '=' || ev.code === 'Equal' || ev.code === 'NumpadAdd') {
         ev.preventDefault();
-        applyUiZoom(appState.uiScale + 0.1, true);
+        applyUiZoom(appState.uiScale + 0.05, true);
         return;
       }
       if (ev.key === '-' || ev.key === '_' || ev.code === 'Minus' || ev.code === 'NumpadSubtract') {
         ev.preventDefault();
-        applyUiZoom(appState.uiScale - 0.1, true);
+        applyUiZoom(appState.uiScale - 0.05, true);
         return;
       }
       if (ev.key === '0' || ev.code === 'Digit0' || ev.code === 'Numpad0') {
