@@ -1,0 +1,130 @@
+import json
+from pathlib import Path
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import pytest
+
+from scripts.reader_app import create_server
+from tests.test_reader_store import _seed_reader_repo
+
+
+@pytest.fixture()
+def live_server(tmp_path: Path):
+    repo = _seed_reader_repo(tmp_path)
+    reader_dir = tmp_path / "reader"
+    reader_dir.mkdir()
+    (reader_dir / "index.html").write_text("<!doctype html><html><body>Reader OK</body></html>", encoding="utf-8")
+    (reader_dir / "styles.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    def stub_fetcher(_word: str):
+        return None
+
+    server = create_server(repo_root=repo, host="127.0.0.1", port=0, reader_dir=reader_dir, dictionary_fetcher=stub_fetcher)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{port}", repo
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _request(url: str, method: str = "GET", payload: dict | None = None, headers: dict | None = None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req_headers = dict(headers or {})
+    if data is not None:
+        req_headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, method=method, headers=req_headers)
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        return resp.status, dict(resp.headers), resp.read()
+
+
+def test_serves_static_index_tracks_and_range_pdf(live_server):
+    base, _ = live_server
+
+    status, headers, body = _request(f"{base}/")
+    assert status == 200
+    assert b"Reader OK" in body
+
+    status, _, body = _request(f"{base}/api/tracks")
+    assert status == 200
+    data = json.loads(body)
+    assert data["tracks"][0]["slug"] == "demo-book"
+    assert data["tracks"][0]["pdfAvailable"] is True
+
+    # Full PDF
+    status, headers, pdf_bytes = _request(f"{base}/api/tracks/demo-book/pdf")
+    assert status == 200
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert headers.get("Accept-Ranges") == "bytes"
+
+    # Partial Range PDF
+    status, headers, chunk = _request(f"{base}/api/tracks/demo-book/pdf", headers={"Range": "bytes=0-99"})
+    assert status == 206
+    assert len(chunk) == 100
+    assert chunk == pdf_bytes[:100]
+    assert headers.get("Content-Range", "").startswith("bytes 0-99/")
+
+
+def test_capture_crud_lookup_state_and_safety(live_server):
+    base, repo = live_server
+
+    # Create capture
+    status, _, body = _request(
+        f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures",
+        method="POST",
+        payload={
+            "term": "orthogonality",
+            "page": 2,
+            "note": "first note",
+            "rects": [{"x": 0.1, "y": 0.2, "w": 0.15, "h": 0.02}],
+        },
+    )
+    assert status == 201
+    created = json.loads(body)["capture"]
+    cid = created["id"]
+    assert cid == "demo-book:p2:orthogonality"
+    assert "Good systems embrace orthogonality" in created["contextSentence"]
+
+    # Read back
+    status, _, body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures")
+    assert status == 200
+    assert len(json.loads(body)["captures"]) == 1
+
+    # Patch note
+    encoded_id = urllib.parse.quote(cid, safe="")
+    status, _, body = _request(
+        f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures/{encoded_id}",
+        method="PATCH",
+        payload={"note": "updated note"},
+    )
+    assert status == 200
+    assert json.loads(body)["capture"]["note"] == "updated note"
+
+    # Lookup local glossary
+    status, _, body = _request(f"{base}/api/lookup?book=demo-book&word=agency")
+    assert status == 200
+    assert json.loads(body)["source"] == "glossary"
+
+    # Save host state
+    status, _, body = _request(f"{base}/api/state", method="POST", payload={"book": "demo-book", "page": 2, "pdfTheme": "dark"})
+    assert status == 200
+    assert (repo / "cabin" / "logs" / "private" / "reader-state.json").exists()
+
+    # Delete capture
+    status, _, _ = _request(
+        f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures/{encoded_id}",
+        method="DELETE",
+    )
+    assert status == 200
+    status, _, body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures")
+    assert json.loads(body)["captures"] == []
+
+    # Reject path traversal
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        _request(f"{base}/api/tracks/..%2Fetc/pdf")
+    assert exc.value.code == 400

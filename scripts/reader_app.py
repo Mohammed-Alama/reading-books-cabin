@@ -1,0 +1,303 @@
+from __future__ import annotations
+
+import argparse
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any, Callable
+import urllib.parse
+import webbrowser
+
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts.reader_store import InvalidIdentifierError, ReaderStore
+from scripts.schemas import SchemaError
+
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+}
+
+RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+
+
+class CabinReaderServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        handler_class: type[BaseHTTPRequestHandler],
+        store: ReaderStore,
+        reader_dir: Path,
+        quiet: bool = False,
+    ) -> None:
+        self.store = store
+        self.reader_dir = reader_dir.resolve()
+        self.quiet = quiet
+        super().__init__(server_address, handler_class)
+
+
+class ReaderRequestHandler(BaseHTTPRequestHandler):
+    server: CabinReaderServer
+
+    def log_message(self, format: str, *args: Any) -> None:
+        if not self.server.quiet:
+            super().log_message(format, *args)
+
+    def _send_json(self, status: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _read_json_body(self) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length") or "0")
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Request body must be a JSON object")
+        return data
+
+    def _serve_static(self, rel_name: str) -> None:
+        target = (self.server.reader_dir / rel_name).resolve()
+        if not target.is_relative_to(self.server.reader_dir) or not target.is_file():
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Asset not found"})
+            return
+        data = target.read_bytes()
+        ctype = CONTENT_TYPES.get(target.suffix.lower(), "application/octet-stream")
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def _serve_pdf(self, slug: str) -> None:
+        pdf_path = self.server.store.get_pdf_path(slug)
+        total_size = pdf_path.stat().st_size
+        range_header = self.headers.get("Range")
+
+        if range_header:
+            match = RANGE_RE.match(range_header.strip())
+            if not match:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{total_size}")
+                self.end_headers()
+                return
+            start_str, end_str = match.groups()
+            if start_str == "" and end_str == "":
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.end_headers()
+                return
+            if start_str == "":
+                suffix = int(end_str)
+                start = max(0, total_size - suffix)
+                end = total_size - 1
+            else:
+                start = int(start_str)
+                end = int(end_str) if end_str else total_size - 1
+            if start >= total_size or end < start:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{total_size}")
+                self.end_headers()
+                return
+            end = min(end, total_size - 1)
+            chunk_len = end - start + 1
+
+            self.send_response(HTTPStatus.PARTIAL_CONTENT)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{total_size}")
+            self.send_header("Content-Length", str(chunk_len))
+            self.end_headers()
+            if self.command != "HEAD":
+                with pdf_path.open("rb") as fh:
+                    fh.seek(start)
+                    remaining = chunk_len
+                    while remaining > 0:
+                        buf = fh.read(min(65536, remaining))
+                        if not buf:
+                            break
+                        self.wfile.write(buf)
+                        remaining -= len(buf)
+            return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(total_size))
+        self.end_headers()
+        if self.command != "HEAD":
+            with pdf_path.open("rb") as fh:
+                while True:
+                    buf = fh.read(65536)
+                    if not buf:
+                        break
+                    self.wfile.write(buf)
+
+    def _dispatch(self, method: str) -> None:
+        parsed = urllib.parse.urlsplit(self.path)
+        raw_segments = [urllib.parse.unquote(seg) for seg in parsed.path.split("/") if seg]
+        query = urllib.parse.parse_qs(parsed.query)
+
+        try:
+            # Static assets
+            if method in ("GET", "HEAD") and parsed.path in ("/", "/index.html"):
+                self._serve_static("index.html")
+                return
+            if method in ("GET", "HEAD") and len(raw_segments) == 2 and raw_segments[0] == "assets":
+                self._serve_static(raw_segments[1])
+                return
+
+            # API routes
+            if method == "GET" and raw_segments == ["api", "tracks"]:
+                self._send_json(HTTPStatus.OK, self.server.store.list_tracks())
+                return
+
+            if method in ("GET", "HEAD") and len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "pdf":
+                self._serve_pdf(raw_segments[2])
+                return
+
+            if method == "GET" and len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "cards":
+                self._send_json(HTTPStatus.OK, self.server.store.get_cards(raw_segments[2]))
+                return
+
+            if (
+                len(raw_segments) == 6
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "captures"
+            ):
+                slug, session_id = raw_segments[2], raw_segments[4]
+                if method == "GET":
+                    self._send_json(HTTPStatus.OK, self.server.store.get_captures(slug, session_id))
+                    return
+                if method == "POST":
+                    body = self._read_json_body()
+                    item = self.server.store.upsert_capture(
+                        slug=slug,
+                        session_id=session_id,
+                        term=body.get("term", ""),
+                        page=body.get("page"),
+                        context_sentence=body.get("contextSentence", ""),
+                        note=body.get("note", ""),
+                        rects=body.get("rects"),
+                    )
+                    self._send_json(HTTPStatus.CREATED, {"capture": item})
+                    return
+
+            if (
+                len(raw_segments) == 7
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "captures"
+            ):
+                slug, session_id, cid = raw_segments[2], raw_segments[4], raw_segments[6]
+                if method == "PATCH":
+                    body = self._read_json_body()
+                    updated = self.server.store.patch_capture(
+                        slug=slug,
+                        session_id=session_id,
+                        capture_id=cid,
+                        note=body.get("note"),
+                        status=body.get("status"),
+                    )
+                    self._send_json(HTTPStatus.OK, {"capture": updated})
+                    return
+                if method == "DELETE":
+                    removed = self.server.store.delete_capture(slug, session_id, cid)
+                    if not removed:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Capture not found"})
+                        return
+                    self._send_json(HTTPStatus.OK, {"deleted": True, "id": cid})
+                    return
+
+            if method == "POST" and raw_segments == ["api", "state"]:
+                body = self._read_json_body()
+                saved = self.server.store.save_state(body)
+                self._send_json(HTTPStatus.OK, {"state": saved})
+                return
+
+            if method == "GET" and raw_segments == ["api", "lookup"]:
+                slug = (query.get("book") or [""])[0]
+                word = (query.get("word") or [""])[0]
+                self._send_json(HTTPStatus.OK, self.server.store.lookup_word(slug, word))
+                return
+
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown route: {parsed.path}"})
+        except (InvalidIdentifierError, SchemaError, ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except FileNotFoundError as exc:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+        except BrokenPipeError:
+            pass
+
+    def do_GET(self) -> None:
+        self._dispatch("GET")
+
+    def do_HEAD(self) -> None:
+        self._dispatch("HEAD")
+
+    def do_POST(self) -> None:
+        self._dispatch("POST")
+
+    def do_PATCH(self) -> None:
+        self._dispatch("PATCH")
+
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
+
+
+def create_server(
+    repo_root: Path,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    reader_dir: Path | None = None,
+    dictionary_fetcher: Callable[[str], dict[str, str] | None] | None = None,
+    quiet: bool = False,
+) -> CabinReaderServer:
+    root = repo_root.resolve()
+    assets_dir = (reader_dir or (root / "reader")).resolve()
+    store = ReaderStore(root, dictionary_fetcher=dictionary_fetcher)
+    return CabinReaderServer((host, port), ReaderRequestHandler, store=store, reader_dir=assets_dir, quiet=quiet)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Launch the Cabin OS Live PDF Reading & Word-Capture App.")
+    parser.add_argument("--root", type=Path, default=Path("."), help="Repository root path")
+    parser.add_argument("--port", type=int, default=8765, help="Localhost port (default: 8765)")
+    parser.add_argument("--open", action="store_true", help="Open the reader in your default browser")
+    parser.add_argument("--quiet", action="store_true", help="Suppress HTTP access logs")
+    args = parser.parse_args()
+
+    server = create_server(args.root, host="127.0.0.1", port=args.port, quiet=args.quiet)
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    print(f"Cabin Live Reader running at {url} (Ctrl+C to stop)")
+    if args.open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down Cabin Live Reader.")
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
