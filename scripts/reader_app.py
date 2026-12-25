@@ -199,6 +199,10 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, self.server.store.get_glossary(raw_segments[2]))
                 return
 
+            if method == "GET" and len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "captures":
+                self._send_json(HTTPStatus.OK, self.server.store.get_all_captures(raw_segments[2]))
+                return
+
             if len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "hints":
                 slug = raw_segments[2]
                 if method == "GET":
@@ -253,6 +257,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                         ipa=body.get("ipa"),
                         part_of_speech=body.get("partOfSpeech"),
                         meaning=body.get("meaning"),
+                        tech_meaning=body.get("techMeaning"),
                         arabic_hint=body.get("arabicHint"),
                         syllables=body.get("syllables"),
                         lookup_source=body.get("lookupSource"),
@@ -341,6 +346,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                         ipa=body.get("ipa"),
                         part_of_speech=body.get("partOfSpeech"),
                         meaning=body.get("meaning"),
+                        tech_meaning=body.get("techMeaning"),
                         arabic_hint=body.get("arabicHint"),
                         syllables=body.get("syllables"),
                         lookup_source=body.get("lookupSource"),

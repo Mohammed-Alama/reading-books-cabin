@@ -129,7 +129,7 @@ def validate_captures_json(data: Any, path: str = "captures.json") -> None:
         _require_enum(c, "status", VALID_CAPTURE_STATUSES, path, f"captures[{idx}]")
         if "rects" in c and c["rects"] is not None:
             _validate_rects_list(c["rects"], path, f"captures[{idx}]")
-        for opt_field in ("ipa", "partOfSpeech", "meaning", "arabicHint", "syllables", "lookupSource"):
+        for opt_field in ("ipa", "partOfSpeech", "meaning", "techMeaning", "arabicHint", "syllables", "lookupSource"):
             if opt_field in c and c[opt_field] is not None:
                 _require_str(c, opt_field, path, f"captures[{idx}]", allow_empty=True)
 

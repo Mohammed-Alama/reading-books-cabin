@@ -288,6 +288,227 @@ export function splitSyllables(word) {
   return parts.filter(Boolean);
 }
 
+export const CONFUSION_PAIRS = {
+  affect: 'affect (verb: to influence) vs effect (noun: the result)',
+  effect: 'effect (noun: the result) vs affect (verb: to influence)',
+  principle: 'principle (a rule/truth) vs principal (main/head)',
+  principal: 'principal (main/most important) vs principle (a core rule)',
+  ensure: 'ensure (make certain) vs insure (financial insurance) vs assure (reassure a person)',
+  insure: 'insure (buy insurance) vs ensure (make certain)',
+  assure: 'assure (promise/reassure someone) vs ensure (guarantee an outcome)',
+  loose: 'loose (not tight, /luːs/) vs lose (fail to keep, /luːz/)',
+  lose: 'lose (misplace/fail, /luːz/) vs loose (not tight, /luːs/)',
+  complement: 'complement (completes/enhances) vs compliment (praise)',
+  compliment: 'compliment (praise) vs complement (pairs well with)',
+  precede: 'precede (come before) vs proceed (continue forward)',
+  proceed: 'proceed (move forward) vs precede (come before)',
+  imply: 'imply (speaker hints it) vs infer (listener concludes it)',
+  infer: 'infer (deduce from clues) vs imply (suggest indirectly)',
+  discrete: 'discrete (separate/distinct units) vs discreet (careful/private)',
+  discreet: 'discreet (tactful/quiet) vs discrete (distinct/separate)',
+  advice: 'advice (noun: guidance, /s/) vs advise (verb: to recommend, /z/)',
+  advise: 'advise (verb: recommend, /z/) vs advice (noun: guidance, /s/)',
+  adapt: 'adapt (adjust to change) vs adopt (choose & take on)',
+  adopt: 'adopt (take on/use) vs adapt (modify to fit)',
+  allude: 'allude (refer indirectly) vs elude (escape/evade)',
+  elude: 'elude (evade/escape) vs allude (hint at)',
+  elicit: 'elicit (draw out a response) vs illicit (illegal)',
+  eminent: 'eminent (respected/famous) vs imminent (about to happen)',
+  imminent: 'imminent (happening very soon) vs eminent (distinguished)',
+  farther: 'farther (physical distance) vs further (abstract degree/more)',
+  further: 'further (additional/abstract) vs farther (physical distance)',
+  stationary: 'stationary (not moving) vs stationery (paper/pens)',
+  wary: 'wary (cautious) vs weary (exhausted/tired)',
+  weary: 'weary (tired) vs wary (cautious/alert)',
+  flout: 'flout (openly disobey a rule) vs flaunt (show off)',
+  flaunt: 'flaunt (show off) vs flout (ignore/break a rule)',
+  cache: 'cache (/kæʃ/ temporary fast store) vs cash (money)',
+  queue: 'queue (/kjuː/ waiting line) vs cue (signal/prompt)',
+  cite: 'cite (quote/reference) vs site (location/website) vs sight (vision)',
+  peak: 'peak (highest point) vs peek (quick glance) vs pique (spark interest)',
+  waive: 'waive (give up a right/rule) vs wave (hand gesture/ocean)',
+  prescribe: 'prescribe (recommend a rule/fix) vs proscribe (forbid)',
+  proscribe: 'proscribe (ban/forbid) vs prescribe (recommend)',
+  perspective: 'perspective (point of view) vs prospective (future/potential)',
+  prospective: 'prospective (potential/upcoming) vs perspective (viewpoint)',
+  historic: 'historic (famous/momentous) vs historical (related to history)',
+  tortuous: 'tortuous (full of twists/complex) vs torturous (painful)',
+};
+
+export const SOFTWARE_MEANINGS = {
+  abstraction: 'Hiding low-level details behind a simpler interface.',
+  artifact: 'A concrete build output (binary, bundle, container image) from CI/build.',
+  assertion: 'A runtime check stating a condition that must be true; fails loudly if broken.',
+  backpressure: 'Flow control where a slow consumer signals a producer to slow down.',
+  boilerplate: 'Repetitive setup code required by a tool/framework with little business logic.',
+  bottleneck: 'The single slowest stage or resource capping overall system throughput.',
+  brittle: 'Code or tests that break easily when unrelated or minor changes happen.',
+  broker: 'A messaging intermediary (Kafka/RabbitMQ) routing events between services.',
+  cache: 'A fast temporary store holding results to avoid repeating expensive work.',
+  cohesion: 'How closely related the responsibilities inside one module are.',
+  contract: 'Explicit preconditions, postconditions, and invariants between caller and provider.',
+  coupling: 'How tightly modules depend on each other; low coupling keeps changes isolated.',
+  daemon: 'A long-running background service process without direct user interaction.',
+  deadlock: 'A standstill where tasks wait forever on locks held by each other.',
+  decoupling: 'Separating modules behind clean boundaries so changes do not ripple.',
+  deprecated: 'Still works for now, but discouraged and scheduled for future removal.',
+  deterministic: 'Always yields the exact same output for the same input.',
+  encapsulation: 'Bundling data and behavior while restricting outside access to internal state.',
+  entropy: 'Software rot — gradual buildup of disorder and debt when small bugs go unfixed.',
+  ephemeral: 'Short-lived by design (temporary containers/tokens) and safe to recreate.',
+  facade: 'A simplified front-door API hiding a complex subsystem behind it.',
+  fixture: 'A repeatable baseline dataset or state prepared before tests run.',
+  garbage: 'Allocated memory no longer reachable and ready for automatic reclamation.',
+  harness: 'Scaffolding code/tools built to run, test, or benchmark a module in isolation.',
+  heuristic: 'A practical shortcut rule giving a good-enough answer fast.',
+  idempotent: 'Safe to retry — running the request twice has the same effect as once.',
+  idempotency: 'Repeating the exact same operation produces the same final state as once.',
+  immutable: 'State that cannot be changed in place; updates create a new copy.',
+  invariant: 'A condition that must always hold true before and after every operation.',
+  latency: 'Time a single request waits before receiving a response.',
+  marshalling: 'Converting in-memory structures into a wire/storage format and back.',
+  middleware: 'Request/response interceptors handling cross-cutting tasks (auth, logging).',
+  mock: 'A test double verifying that a unit called a collaborator as expected.',
+  monolith: 'An application built and deployed as a single unified unit.',
+  observability: 'Diagnosing internal system health purely from logs, metrics, and traces.',
+  opaque: 'Intentionally hidden internals (e.g., opaque token) so implementation can change.',
+  orthogonal: 'Independent — changing one piece has zero side effects on unrelated pieces.',
+  orthogonality: 'Component independence so changes stay localized and low-risk.',
+  payload: 'The actual business data carried inside a request or event.',
+  polymorphism: 'Using different concrete types interchangeably through one shared interface.',
+  prototype: 'A quick, disposable experiment built to test an assumption, then discarded.',
+  queue: 'A FIFO buffer decoupling producers from consumers to smooth spikes.',
+  refactor: 'Restructuring code for clarity without changing observable behavior.',
+  refactoring: 'Improving internal structure step by step while preserving behavior.',
+  regression: 'A previously working feature breaking after a new change.',
+  reversibility: 'Keeping architecture choices behind abstractions so you can swap tools later.',
+  sandbox: 'A restricted environment isolating untrusted or experimental code.',
+  schema: 'The formal contract defining tables, field types, and constraints.',
+  serialization: 'Encoding structured objects into bytes/JSON for storage or network transport.',
+  shard: 'A horizontal slice of a database stored on a separate machine to scale.',
+  stale: 'Cached or replicated data that no longer reflects the latest write.',
+  stub: 'A minimal test double returning canned data in place of a real dependency.',
+  throughput: 'Total volume of requests, bytes, or jobs processed per unit of time.',
+  tracer: 'A thin working end-to-end slice proving architecture across all layers early.',
+};
+
+// Common English idioms & phrasal verbs in technical books with plain + Egyptian/Arabic glosses
+export const IDIOMS_LIST = [
+  { phrase: 'rule of thumb', meaning: 'A practical rough guideline based on experience, not an exact formula.', arabic: 'قاعدة تقريبية / بالتقريب من الخبرة' },
+  { phrase: 'silver bullet', meaning: 'A magical one-size-fits-all fix (usually doesn’t exist in software).', arabic: 'حل سحري لكل المشاكل' },
+  { phrase: 'boils down to', meaning: 'Reduces to the single most important point.', arabic: 'الخلاصة في النهاية / يتلخص في' },
+  { phrase: 'boil down to', meaning: 'Reduce to the single most important point.', arabic: 'يتلخص في / الخلاصة' },
+  { phrase: 'at odds with', meaning: 'In conflict or disagreement with something.', arabic: 'على خلاف مع / متعارض مع' },
+  { phrase: 'cut corners', meaning: 'Take shortcuts that sacrifice quality to save time or effort.', arabic: 'يستسهل / يختصر على حساب الجودة' },
+  { phrase: 'cutting corners', meaning: 'Taking shortcuts that sacrifice quality to save time.', arabic: 'الاستسهال على حساب الجودة' },
+  { phrase: 'in the long run', meaning: 'Over a long period of time; eventually.', arabic: 'على المدى الطويل' },
+  { phrase: 'take for granted', meaning: 'Assume something will always work without appreciating or checking it.', arabic: 'يعتبره أمر مُسلَّم به' },
+  { phrase: 'taken for granted', meaning: 'Assumed to be true or guaranteed without questioning.', arabic: 'مُسلَّم به بدون مراجعة' },
+  { phrase: 'bite the bullet', meaning: 'Accept and do a painful, unavoidable task right away.', arabic: 'يواجه الصعب ويخلّصه' },
+  { phrase: 'out of the box', meaning: 'Ready to work immediately with default setup, no extra config.', arabic: 'جاهز للعمل مباشرة بدون إعدادات' },
+  { phrase: 'under the hood', meaning: 'Inside the hidden internal implementation.', arabic: 'من جوه / في التفاصيل الداخلية' },
+  { phrase: 'edge case', meaning: 'An unusual boundary condition that happens at extreme inputs.', arabic: 'حالة طرفية / استثنائية' },
+  { phrase: 'edge cases', meaning: 'Unusual boundary conditions at extreme or rare inputs.', arabic: 'حالات طرفية / استثنائية' },
+  { phrase: 'sanity check', meaning: 'A quick basic test to confirm an idea or result isn’t obviously wrong.', arabic: 'فحص سريع للتأكد إن المنطق سليم' },
+  { phrase: 'on the fly', meaning: 'Dynamically while running, without stopping or pre-computing.', arabic: 'أثناء التشغيل / لحظيًا' },
+  { phrase: 'from scratch', meaning: 'Starting completely from zero with nothing prebuilt.', arabic: 'من الصفر' },
+  { phrase: 'back of the envelope', meaning: 'A rough, quick calculation done in minutes.', arabic: 'حسبة سريعة وتقريبية' },
+  { phrase: 'in a nutshell', meaning: 'Summarized briefly in just a few words.', arabic: 'باختصار شديد / في كلمتين' },
+  { phrase: 'grain of salt', meaning: 'With healthy skepticism — don’t accept it blindly.', arabic: 'بشيء من الشك / متصدّقش عمياني' },
+  { phrase: 'double-edged sword', meaning: 'Something with both strong benefits and serious downsides.', arabic: 'سلاح ذو حدين' },
+  { phrase: 'low-hanging fruit', meaning: 'The easiest wins you can achieve quickly with little effort.', arabic: 'مكاسب سريعة وسهلة' },
+  { phrase: 'reinvent the wheel', meaning: 'Waste time rebuilding something that already exists and works well.', arabic: 'يعيد اختراع العجلة' },
+  { phrase: 'slippery slope', meaning: 'A small bad step that triggers a chain of worse consequences.', arabic: 'منحدر خطر / أول الغيث السيء' },
+  { phrase: 'red herring', meaning: 'A misleading clue that distracts you from the real root cause.', arabic: 'تشتيت / دليل مضلل' },
+  { phrase: 'rabbit hole', meaning: 'A deep tangent that eats hours away from the original task.', arabic: 'دوامة تفاصيل تضيّع الوقت' },
+  { phrase: 'broken window', meaning: 'A small left-unfixed flaw that signals neglect and invites more rot.', arabic: 'شباك مكسور (إهمال بسيط يجرّ إهمال أكبر)' },
+  { phrase: 'broken windows', meaning: 'Small unfixed flaws that breed carelessness across a codebase.', arabic: 'النوافذ المكسورة (تراكم الإهمال)' },
+  { phrase: 'boiling frog', meaning: 'Gradual decay you fail to notice until it is too late.', arabic: 'تدهور تدريجي لا نلاحظه إلا متأخرًا' },
+  { phrase: 'stone soup', meaning: 'Starting with a small working catalyst so others join and build together.', arabic: 'بداية بسيطة تشجّع الكل يشارك' },
+  { phrase: 'tracer bullet', meaning: 'A thin working end-to-end code slice giving fast real feedback.', arabic: 'نموذج حي كامل من أول خطوة لآخرها' },
+  { phrase: 'tracer bullets', meaning: 'Working end-to-end vertical slices built early for real feedback.', arabic: 'شرائح عمل كاملة للتجربة المبكرة' },
+  { phrase: 'rubber duck', meaning: 'Explaining a bug step by step aloud until you spot the answer yourself.', arabic: 'شرح المشكلة بصوت عالٍ لاكتشاف الحل' },
+  { phrase: 'technical debt', meaning: 'Future rework cost created by shipping a quick-and-dirty shortcut now.', arabic: 'ديون تقنية (تكلفة اختصارات مؤقتة)' },
+  { phrase: 'scope creep', meaning: 'Requirements slowly expanding beyond the agreed plan.', arabic: 'توسّع المتطلبات بشكل غير منضبط' },
+  { phrase: 'happy path', meaning: 'The ideal default scenario where nothing fails or throws errors.', arabic: 'المسار المثالي بدون أخطاء' },
+  { phrase: 'fail fast', meaning: 'Detect and report errors immediately instead of hiding bad state.', arabic: 'اكتشف الفشل فورًا ولا تخفيه' },
+  { phrase: 'the bottom line', meaning: 'The final, decisive takeaway or outcome.', arabic: 'الخلاصة / بيت القصيد' },
+  { phrase: 'at the end of the day', meaning: 'Ultimately, when everything is considered.', arabic: 'في نهاية المطاف' },
+  { phrase: 'by and large', meaning: 'Generally speaking; on the whole.', arabic: 'بشكل عام / على وجه العموم' },
+  { phrase: 'for the sake of', meaning: 'For the purpose or benefit of.', arabic: 'من أجل / حفاظًا على' },
+  { phrase: 'in light of', meaning: 'Taking this new fact or context into consideration.', arabic: 'في ضوء / بناءً على' },
+  { phrase: 'in the wake of', meaning: 'Immediately following (usually a major event or change).', arabic: 'في أعقاب / بعد حدوث' },
+  { phrase: 'as a matter of fact', meaning: 'Actually; in reality (often adding emphasis).', arabic: 'في الواقع / في الحقيقة' },
+  { phrase: 'first and foremost', meaning: 'Most importantly, before anything else.', arabic: 'أولًا وقبل كل شيء' },
+  { phrase: 'more often than not', meaning: 'Usually; in most cases.', arabic: 'في أغلب الأحيان' },
+  { phrase: 'sooner or later', meaning: 'Eventually; inevitably at some point.', arabic: 'عاجلًا أم آجلًا' },
+  { phrase: 'time and again', meaning: 'Repeatedly; over and over.', arabic: 'مرارًا وتكرارًا' },
+  { phrase: 'up and running', meaning: 'Installed, configured, and actively working.', arabic: 'شغّال وجاهز تمامًا' },
+  { phrase: 'trial and error', meaning: 'Testing approaches and learning from mistakes until one works.', arabic: 'بالتجربة والخطأ' },
+  { phrase: 'wear and tear', meaning: 'Gradual damage from normal everyday use.', arabic: 'الاستهلاك والتآكل الطبيعي' },
+  { phrase: 'hand in hand', meaning: 'Closely connected and happening together.', arabic: 'يدًا بيد / متلازمان' },
+  { phrase: 'state of the art', meaning: 'The most modern and advanced level currently available.', arabic: 'أحدث ما توصل إليه العلم/التقنية' },
+  { phrase: 'second nature', meaning: 'A habit so well practiced that you do it automatically.', arabic: 'عادة تلقائية / طبع ثانٍ' },
+  { phrase: 'turn a blind eye', meaning: 'Deliberately ignore a known problem.', arabic: 'يغض الطرف / يتجاهل المشكلة عمدًا' },
+  { phrase: 'trade-off', meaning: 'A balance where gaining one quality means giving up some of another.', arabic: 'مقايضة / موازنة بين المزايا والعيوب' },
+  { phrase: 'trade-offs', meaning: 'Balances where improving one property costs another.', arabic: 'مقايضات / موازنات تصميمية' },
+  { phrase: 'trade off', meaning: 'Give up one benefit in exchange for another.', arabic: 'يوازن / يقايض بين خيارين' },
+  { phrase: 'get rid of', meaning: 'Remove or eliminate something unwanted.', arabic: 'يتخلص من' },
+  { phrase: 'come up with', meaning: 'Invent, propose, or discover an idea or solution.', arabic: 'يبتكر / يتوصل إلى فكرة' },
+  { phrase: 'figure out', meaning: 'Work through a problem until you understand or solve it.', arabic: 'يفهم / يستنتج الحل' },
+  { phrase: 'iron out', meaning: 'Smooth away small remaining bugs or disagreements.', arabic: 'يحل المشاكل البسيطة المتبقية' },
+  { phrase: 'fall back on', meaning: 'Rely on a backup plan when the primary option fails.', arabic: 'يلجأ للخطة البديلة' },
+  { phrase: 'pay off', meaning: 'Deliver worthwhile results later for effort invested now.', arabic: 'يؤتي ثماره' },
+  { phrase: 'rule out', meaning: 'Eliminate as a possibility.', arabic: 'يستبعد تمامًا' },
+  { phrase: 'pin down', meaning: 'Identify or define something precisely.', arabic: 'يحدد بدقة' },
+  { phrase: 'zero in on', meaning: 'Focus tightly on the exact cause or target.', arabic: 'يركّز بدقة على' },
+];
+
+const IDIOM_REGEX = new RegExp(
+  `\\b(${IDIOMS_LIST.map((i) => i.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})\\b`,
+  'gi'
+);
+const IDIOM_MAP = new Map(IDIOMS_LIST.map((i) => [i.phrase.toLowerCase(), i]));
+
+export function findIdiomsInText(text) {
+  if (!text || text.length < 6) return [];
+  const hits = [];
+  IDIOM_REGEX.lastIndex = 0;
+  let m;
+  while ((m = IDIOM_REGEX.exec(text)) !== null) {
+    const entry = IDIOM_MAP.get(m[0].toLowerCase());
+    if (!entry) continue;
+    hits.push({
+      phrase: m[0],
+      start: m.index,
+      end: m.index + m[0].length,
+      meaning: entry.meaning,
+      arabic: entry.arabic,
+    });
+  }
+  return hits;
+}
+
+export function lookupClientSoftwareMeaning(rawWord) {
+  const lower = String(rawWord || '').trim().toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+  if (!lower) return '';
+  if (SOFTWARE_MEANINGS[lower]) return SOFTWARE_MEANINGS[lower];
+  for (const suf of ['s', 'es', 'ed', 'ing']) {
+    if (lower.endsWith(suf) && lower.length > suf.length + 3) {
+      const stem = lower.slice(0, -suf.length);
+      if (SOFTWARE_MEANINGS[stem]) return SOFTWARE_MEANINGS[stem];
+      if (SOFTWARE_MEANINGS[`${stem}e`]) return SOFTWARE_MEANINGS[`${stem}e`];
+    }
+  }
+  return '';
+}
+
+export function lookupConfusionTip(rawWord) {
+  const lower = String(rawWord || '').trim().toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+  if (!lower) return '';
+  return CONFUSION_PAIRS[lower] || '';
+}
+
 /**
  * Analyze an English word and return a read-aloud hint object, or null if it's an everyday word.
  */
@@ -295,18 +516,23 @@ export function getWordReadingHint(rawWord, glossaryMap = null) {
   const cleaned = String(rawWord || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
   if (cleaned.length < 4 || /[^A-Za-z]/.test(cleaned)) return null;
   const lower = cleaned.toLowerCase();
+  const techMeaning = lookupClientSoftwareMeaning(cleaned);
+  const confusionTip = lookupConfusionTip(cleaned);
 
   // 1. Track's curated glossary.json takes top priority
   if (glossaryMap && glossaryMap.has(lower)) {
     const g = glossaryMap.get(lower);
     const guide = g.syllables || splitSyllables(cleaned).join('·');
     return {
+      kind: 'word',
       word: cleaned,
       guide,
       ipa: g.ipa || '',
       arabicHint: g.arabicHint || '',
+      techMeaning,
+      confusionTip,
       tip: g.simpleMeaning || 'Curated cabin vocabulary',
-      tier: 'tricky', // shows inline ruby pronunciation pill
+      tier: 'tricky',
       priority: 4,
     };
   }
@@ -321,19 +547,38 @@ export function getWordReadingHint(rawWord, glossaryMap = null) {
 
   if (hit) {
     return {
+      kind: 'word',
       word: cleaned,
       guide: hit.guide,
       ipa: '',
       arabicHint: '',
+      techMeaning,
+      confusionTip,
       tip: hit.tip,
       tier: hit.priority >= 3 ? 'tricky' : 'syllable',
       priority: hit.priority,
     };
   }
 
-  // 3. Auto-detect long multi-syllable or tricky-pattern words (>= 9 letters)
+  // 3. Commonly confused sound-alikes or key software-meaning words (even if short!)
+  if (confusionTip || techMeaning) {
+    const syl = splitSyllables(cleaned);
+    return {
+      kind: 'word',
+      word: cleaned,
+      guide: syl.length > 1 ? syl.join('·') : cleaned.toLowerCase(),
+      ipa: '',
+      arabicHint: '',
+      techMeaning,
+      confusionTip,
+      tip: confusionTip ? 'Watch out for this commonly confused pair' : 'Software engineering term',
+      tier: 'syllable',
+      priority: confusionTip ? 2.5 : 2.2,
+    };
+  }
+
+  // 4. Auto-detect long multi-syllable or tricky-pattern words (>= 9 letters)
   if (cleaned.length < 9 || COMMON_LONG_SKIP.has(lower)) return null;
-  // Ignore ALL-CAPS acronyms or URLs
   if (cleaned === cleaned.toUpperCase()) return null;
 
   const syl = splitSyllables(cleaned);
@@ -341,10 +586,13 @@ export function getWordReadingHint(rawWord, glossaryMap = null) {
 
   const matchedPattern = PATTERN_TIPS.find((p) => p.re.test(lower));
   return {
+    kind: 'word',
     word: cleaned,
     guide: syl.join('·'),
     ipa: '',
     arabicHint: '',
+    techMeaning: '',
+    confusionTip: '',
     tip: matchedPattern
       ? `${syl.length} syllables · ${matchedPattern.tip}`
       : `${syl.length} syllables — pace slowly by chunk`,

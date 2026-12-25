@@ -128,6 +128,10 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     assert status == 200
     assert json.loads(body)["entries"][0]["term"] == "agency"
 
+    status, _, body = _request(f"{base}/api/tracks/demo-book/captures")
+    assert status == 200
+    assert isinstance(json.loads(body)["captures"], list)
+
     # Save host state
     status, _, body = _request(f"{base}/api/state", method="POST", payload={"book": "demo-book", "page": 2, "pdfTheme": "dark"})
     assert status == 200

@@ -54,7 +54,8 @@ def test_export_captures_csv_includes_utf8_bom_and_all_dictionary_fields():
     assert rows[1][1] == "noun"
     assert rows[1][2] == "/ˈeɪ.dʒən.si/"
     assert rows[1][4] == "Ability to act and make independent choices."
-    assert rows[1][5] == "القدرة على أخذ زمام المبادرة"
+    assert rows[1][5] == ""
+    assert rows[1][6] == "القدرة على أخذ زمام المبادرة"
     assert rows[2][0] == "certain"
     assert rows[2][2] == "/ˈsɝtņ/"
 
@@ -113,11 +114,12 @@ def test_upsert_capture_auto_enriches_dictionary_metadata_and_exports(tmp_path: 
     assert saved_glossary["arabicHint"] == "القدرة على أخذ زمام المبادرة"
     assert saved_glossary["lookupSource"] == "glossary"
 
-    # 2. Auto-enriches from online dictionary when not in glossary
+    # 2. Auto-enriches from online dictionary AND software engineering glossary
     saved_dict = store.upsert_capture(slug="demo-book", session_id="02-chapter-2", term="orthogonality", page=2)
     assert saved_dict["ipa"] == "/ɔːˌθɒɡ.əˈnæl.ə.ti/"
     assert saved_dict["partOfSpeech"] == "noun"
     assert "Independence between components" in saved_dict["meaning"]
+    assert "independence" in saved_dict["techMeaning"].lower()
     assert saved_dict["lookupSource"] == "dictionary"
 
     # 3. Verify persisted in captures.json and exported across all sessions
@@ -187,6 +189,7 @@ def test_export_captures_pdf_with_flashcards_study_pack(tmp_path: Path):
         assert "Reader One" in full_text
         assert "Reader Three" in full_text
         assert "Captured Vocabulary (1)" in full_text
+        assert "In Software Engineering:" in full_text
         assert "Flashcards & Teach-Back Prompts (1)" in full_text
         assert "Why does orthogonality reduce risk when changing code?" in full_text
         assert "Share a time a tiny change broke an unrelated feature." in full_text

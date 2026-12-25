@@ -25,6 +25,7 @@ from scripts.export_words import (
 )
 from scripts.extract_pdf_highlights import _find_surrounding_sentence, _normalize_slug
 from scripts.schemas import load_json, load_yaml, validate_captures_json, validate_reading_hints_json
+from scripts.tech_terms import lookup_tech_meaning
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
@@ -356,6 +357,11 @@ class ReaderStore:
             return {"book": slug, "sessionId": session_id, "captures": []}
         return load_json(cap_path)
 
+    def get_all_captures(self, slug: str) -> dict[str, Any]:
+        track_dir = self._track_dir(slug)
+        _, captures, _ = collect_track_captures(track_dir, session_id=None)
+        return {"book": slug, "captures": captures}
+
     def _infer_chapter(self, book: dict[str, Any], page: int) -> int:
         chapters = book.get("chapters") or []
         for ch in chapters:
@@ -414,6 +420,7 @@ class ReaderStore:
         ipa: str | None = None,
         part_of_speech: str | None = None,
         meaning: str | None = None,
+        tech_meaning: str | None = None,
         arabic_hint: str | None = None,
         syllables: str | None = None,
         lookup_source: str | None = None,
@@ -438,6 +445,7 @@ class ReaderStore:
         resolved_ipa = (ipa or "").strip()
         resolved_pos = (part_of_speech or "").strip()
         resolved_meaning = (meaning or "").strip()
+        resolved_tech = (tech_meaning or "").strip() or lookup_tech_meaning(cleaned_term)
         resolved_arabic = (arabic_hint or "").strip()
         resolved_syllables = (syllables or "").strip()
         resolved_source = (lookup_source or "").strip()
@@ -446,6 +454,7 @@ class ReaderStore:
             resolved_ipa = (looked.get("ipa") or "").strip()
             resolved_pos = (looked.get("partOfSpeech") or "").strip()
             resolved_meaning = (looked.get("meaning") or "").strip()
+            resolved_tech = resolved_tech or (looked.get("techMeaning") or "").strip()
             resolved_arabic = (looked.get("arabicHint") or "").strip()
             resolved_syllables = (looked.get("syllables") or "").strip()
             resolved_source = (looked.get("source") or "").strip()
@@ -455,6 +464,7 @@ class ReaderStore:
                 ("ipa", resolved_ipa),
                 ("partOfSpeech", resolved_pos),
                 ("meaning", resolved_meaning),
+                ("techMeaning", resolved_tech),
                 ("arabicHint", resolved_arabic),
                 ("syllables", resolved_syllables),
                 ("lookupSource", resolved_source),
@@ -513,6 +523,7 @@ class ReaderStore:
         ipa: str | None = None,
         part_of_speech: str | None = None,
         meaning: str | None = None,
+        tech_meaning: str | None = None,
         arabic_hint: str | None = None,
         syllables: str | None = None,
         lookup_source: str | None = None,
@@ -532,6 +543,7 @@ class ReaderStore:
                 ("ipa", ipa),
                 ("partOfSpeech", part_of_speech),
                 ("meaning", meaning),
+                ("techMeaning", tech_meaning),
                 ("arabicHint", arabic_hint),
                 ("syllables", syllables),
                 ("lookupSource", lookup_source),
@@ -581,13 +593,17 @@ class ReaderStore:
                 seen_r.add(name.lower())
                 clean_readers.append(name)
 
-        # Lazily enrich any older captures missing dictionary or Arabic fields before exporting
+        # Lazily enrich any older captures missing dictionary, techMeaning, or Arabic fields before exporting
         enriched: list[dict[str, Any]] = []
         for item in captures:
             entry = dict(item)
+            if entry.get("term") and not entry.get("techMeaning"):
+                tm = lookup_tech_meaning(str(entry["term"]))
+                if tm:
+                    entry["techMeaning"] = tm
             if (not entry.get("meaning") or not entry.get("arabicHint")) and entry.get("term"):
                 info = self.lookup_word(slug, str(entry["term"]))
-                for k in ("ipa", "partOfSpeech", "meaning", "arabicHint", "syllables"):
+                for k in ("ipa", "partOfSpeech", "meaning", "techMeaning", "arabicHint", "syllables"):
                     if info.get(k) and not entry.get(k):
                         entry[k] = info[k]
             enriched.append(entry)
@@ -624,7 +640,9 @@ class ReaderStore:
     def lookup_word(self, slug: str, word: str) -> dict[str, Any]:
         cleaned = re.sub(r"\s+", " ", (word or "")).strip(" \t\r\n.,;:!?\"'()[]{}")
         if not cleaned:
-            return {"source": "offline", "term": "", "ipa": "", "partOfSpeech": "", "meaning": "", "arabicHint": "", "audioUrl": ""}
+            return {"source": "offline", "term": "", "ipa": "", "partOfSpeech": "", "meaning": "", "techMeaning": "", "arabicHint": "", "audioUrl": ""}
+
+        tech_meaning = lookup_tech_meaning(cleaned)
 
         # 1. Check track glossary.json first
         try:
@@ -642,6 +660,7 @@ class ReaderStore:
                             "syllables": entry.get("syllables", ""),
                             "partOfSpeech": entry.get("partOfSpeech", ""),
                             "meaning": entry.get("simpleMeaning", ""),
+                            "techMeaning": tech_meaning,
                             "arabicHint": entry.get("arabicHint", ""),
                             "workplaceExample": entry.get("workplaceExample", ""),
                             "audioUrl": "",
@@ -679,6 +698,7 @@ class ReaderStore:
                 "ipa": (fetched or {}).get("ipa", ""),
                 "partOfSpeech": (fetched or {}).get("partOfSpeech", ""),
                 "meaning": (fetched or {}).get("meaning", ""),
+                "techMeaning": tech_meaning,
                 "arabicHint": arabic_hint,
                 "audioUrl": (fetched or {}).get("audioUrl", ""),
             }
@@ -691,6 +711,7 @@ class ReaderStore:
             "ipa": "",
             "partOfSpeech": "",
             "meaning": "",
+            "techMeaning": tech_meaning,
             "arabicHint": "",
             "audioUrl": "",
         }

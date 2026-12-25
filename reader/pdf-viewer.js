@@ -1,4 +1,4 @@
-import { getWordReadingHint } from '/assets/word-hints.js';
+import { findIdiomsInText, getWordReadingHint } from '/assets/word-hints.js';
 
 const PDFJS_VERSION = '4.10.38';
 const PDFJS_CDN = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
@@ -44,6 +44,7 @@ export class PdfViewer {
     this.cardAnchorsByPage = new Map();
     this.hintsByPage = new Map();
     this.glossaryMap = new Map();
+    this.seenWordsMap = new Map(); // lowerTerm -> earliest capture across book sessions
     this.activeCardId = null;
     this.pulsingCardId = null;
     this.previewSelection = null; // { page, rects }
@@ -515,13 +516,34 @@ export class PdfViewer {
     }
   }
 
+  setAllTrackCaptures(captures = []) {
+    this.seenWordsMap.clear();
+    for (const cap of captures) {
+      const key = String(cap.term || '').trim().toLowerCase();
+      if (!key || key.includes(' ')) continue;
+      const existing = this.seenWordsMap.get(key);
+      if (!existing || (Number(cap.page) || 99999) < (Number(existing.page) || 99999)) {
+        this.seenWordsMap.set(key, cap);
+      }
+    }
+    for (const [p, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null) {
+        this._renderWordHintsForSlot(p, slot);
+      }
+    }
+  }
+
   _renderWordHintsForSlot(pageNum, slot) {
     slot.wordHintsLayer.innerHTML = '';
     slot.wordHints = [];
     const hostRect = slot.el.getBoundingClientRect();
     if (!hostRect.width || !hostRect.height) return;
 
+    const currentPageCapturedTerms = new Set(
+      (this.capturesByPage.get(pageNum) || []).map((c) => String(c.term || '').trim().toLowerCase())
+    );
     const seenOnPage = new Set();
+    const seenIdiomsOnPage = new Set();
     const candidates = [];
     const wordRe = /[A-Za-z]{4,}/g;
 
@@ -531,6 +553,37 @@ export class PdfViewer {
       const text = node.textContent || '';
       if (text.length < 4) continue;
 
+      // 1. Scan for English Idioms & Phrasal Verbs
+      for (const idiom of findIdiomsInText(text)) {
+        const ikey = idiom.phrase.toLowerCase();
+        if (seenIdiomsOnPage.has(ikey)) continue;
+        const range = document.createRange();
+        range.setStart(node, idiom.start);
+        range.setEnd(node, idiom.end);
+        const r = range.getBoundingClientRect();
+        if (r.width < 18 || r.height < 6 || r.height > 44) continue;
+        const x = (r.left - hostRect.left) / hostRect.width;
+        const y = (r.top - hostRect.top) / hostRect.height;
+        const w = r.width / hostRect.width;
+        const h = r.height / hostRect.height;
+        if (x < 0.03 || x + w > 0.97 || y < 0.05 || y + h > 0.95) continue;
+        seenIdiomsOnPage.add(ikey);
+        candidates.push({
+          kind: 'idiom',
+          word: idiom.phrase,
+          guide: 'Idiom / Phrase',
+          ipa: '',
+          arabicHint: idiom.arabic,
+          techMeaning: '',
+          confusionTip: '',
+          tip: idiom.meaning,
+          tier: 'idiom',
+          priority: 4.5,
+          x, y, w, h,
+        });
+      }
+
+      // 2. Scan individual words for Seen-Before Recall, Glossary, Tricky Pronunciation, Confusion Pairs & Tech Terms
       wordRe.lastIndex = 0;
       let match;
       while ((match = wordRe.exec(text)) !== null) {
@@ -538,8 +591,14 @@ export class PdfViewer {
         const lower = raw.toLowerCase();
         if (seenOnPage.has(lower)) continue;
 
-        const hint = getWordReadingHint(raw, this.glossaryMap);
-        if (!hint) continue;
+        const seenCap = this.seenWordsMap.get(lower);
+        const isCrossPageSeen =
+          seenCap &&
+          Number(seenCap.page) !== Number(pageNum) &&
+          !currentPageCapturedTerms.has(lower);
+
+        const baseHint = getWordReadingHint(raw, this.glossaryMap);
+        if (!baseHint && !isCrossPageSeen) continue;
 
         const range = document.createRange();
         range.setStart(node, match.index);
@@ -551,37 +610,64 @@ export class PdfViewer {
         const y = (r.top - hostRect.top) / hostRect.height;
         const w = r.width / hostRect.width;
         const h = r.height / hostRect.height;
-        // Skip header/footer margins and off-page artifacts
         if (x < 0.03 || x + w > 0.97 || y < 0.05 || y + h > 0.95) continue;
 
         seenOnPage.add(lower);
-        candidates.push({ ...hint, x, y, w, h });
+        if (isCrossPageSeen) {
+          const seenLabel = seenCap.chapter ? `Ch ${seenCap.chapter}` : `p.${seenCap.page}`;
+          candidates.push({
+            kind: 'seen',
+            word: raw,
+            guide: (baseHint && baseHint.guide) || seenCap.syllables || raw,
+            ipa: seenCap.ipa || (baseHint && baseHint.ipa) || '',
+            arabicHint: seenCap.arabicHint || (baseHint && baseHint.arabicHint) || '',
+            techMeaning: seenCap.techMeaning || (baseHint && baseHint.techMeaning) || '',
+            confusionTip: (baseHint && baseHint.confusionTip) || '',
+            tip: seenCap.meaning || (baseHint && baseHint.tip) || `Captured earlier in ${seenLabel} (p.${seenCap.page})`,
+            seenMeta: `Seen in ${seenLabel} · p.${seenCap.page}`,
+            seenChip: `↻ ${seenLabel}`,
+            tier: 'seen',
+            priority: 5,
+            x, y, w, h,
+          });
+        } else {
+          candidates.push({ ...baseHint, x, y, w, h });
+        }
       }
     }
 
     if (!candidates.length) return;
 
-    // Prioritize curated glossary & tricky pronunciation words, keep pages uncluttered
+    // Prioritize seen-before recall, idioms, curated glossary & tricky words; keep pages clean
     candidates.sort((a, b) => b.priority - a.priority || a.y - b.y);
-    const chosen = candidates.slice(0, 14);
+    const chosen = candidates.slice(0, 18);
     slot.wordHints = chosen;
 
     const placedRubies = [];
-    const MAX_RUBIES = 6;
+    const MAX_RUBIES = 7;
     const frag = document.createDocumentFragment();
 
     for (const item of chosen) {
       const mark = document.createElement('div');
-      mark.className = `word-hint-mark ${item.tier === 'tricky' ? 'is-tricky' : 'is-syllable'}`;
+      const tierCls =
+        item.tier === 'seen'
+          ? 'is-seen'
+          : item.tier === 'idiom'
+            ? 'is-idiom'
+            : item.tier === 'tricky'
+              ? 'is-tricky'
+              : 'is-syllable';
+      mark.className = `word-hint-mark ${tierCls}`;
       mark.style.left = `${item.x * 100}%`;
       mark.style.top = `${item.y * 100}%`;
       mark.style.width = `${item.w * 100}%`;
       mark.style.height = `${item.h * 100}%`;
       frag.appendChild(mark);
 
-      // Float a compact inline pronunciation ruby chip directly above the trickiest words
-      if (item.tier === 'tricky' && placedRubies.length < MAX_RUBIES && item.y > 0.08) {
-        const estW = Math.max(0.08, Math.min(0.26, (item.guide.length * 0.0085) + 0.03));
+      // Float compact ruby chip for Seen-Before recall & Tricky pronunciation words
+      const chipText = item.tier === 'seen' ? item.seenChip : item.tier === 'tricky' ? item.guide : '';
+      if (chipText && placedRubies.length < MAX_RUBIES && item.y > 0.08) {
+        const estW = Math.max(0.08, Math.min(0.26, (chipText.length * 0.0085) + 0.03));
         const rx = Math.max(0.04, Math.min(0.96 - estW, item.x));
         const ry = item.y - 0.022;
         const collides = placedRubies.some(
@@ -591,11 +677,11 @@ export class PdfViewer {
           placedRubies.push({ x: rx, y: ry, w: estW });
           const ruby = document.createElement('button');
           ruby.type = 'button';
-          ruby.className = 'word-hint-ruby';
+          ruby.className = `word-hint-ruby ${item.tier === 'seen' ? 'is-seen-ruby' : ''}`;
           ruby.style.left = `${item.x * 100}%`;
           ruby.style.top = `${Math.max(0.01, item.y - 0.003) * 100}%`;
-          ruby.textContent = item.guide;
-          ruby.title = `${item.word}: ${item.guide} — ${item.tip} (Click to hear Google Voice)`;
+          ruby.textContent = chipText;
+          ruby.title = `${item.word}: ${item.seenMeta || item.guide} — Click to hear Google Voice`;
           ruby.addEventListener('mousedown', (ev) => ev.stopPropagation());
           ruby.addEventListener('click', (ev) => {
             ev.stopPropagation();

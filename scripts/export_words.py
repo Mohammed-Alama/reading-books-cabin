@@ -23,6 +23,7 @@ CSV_COLUMNS = [
     "IPA",
     "Syllables",
     "Meaning",
+    "In Software",
     "Arabic Anchor",
     "Book Context",
     "Note",
@@ -130,6 +131,7 @@ def export_captures_csv(
                 item.get("ipa", ""),
                 item.get("syllables", ""),
                 item.get("meaning", ""),
+                item.get("techMeaning", ""),
                 item.get("arabicHint", ""),
                 item.get("contextSentence", ""),
                 item.get("note", ""),
@@ -352,6 +354,15 @@ def _build_pdf_html(
       font-size: 8.5pt;
       color: #115e59;
     }}
+    .tech-box {{
+      margin-top: 5pt;
+      padding: 5.5pt 8.5pt;
+      background-color: #eef2ff;
+      border: 0.8pt solid #c7d2fe;
+      border-left: 2.5pt solid #4f46e5;
+      font-size: 8.7pt;
+      color: #312e81;
+    }}
     .empty-state {{
       border: 1pt dashed #cbd5e1;
       background-color: #f8fafc;
@@ -451,6 +462,7 @@ def _build_pdf_html(
             ipa = html.escape(str(item.get("ipa") or "").strip())
             syllables = html.escape(str(item.get("syllables") or "").strip())
             meaning = html.escape(str(item.get("meaning") or "").strip())
+            tech_meaning = html.escape(str(item.get("techMeaning") or "").strip())
             arabic = html.escape(str(item.get("arabicHint") or "").strip())
             context = _highlight_term_html(str(item.get("contextSentence") or "").strip(), str(item.get("term") or ""))
             note = html.escape(str(item.get("note") or "").strip())
@@ -481,6 +493,7 @@ def _build_pdf_html(
                 f'</div>'
             )
 
+            tech_block = f'<div class="tech-box"><b>In Software Engineering:</b> {tech_meaning}</div>' if tech_meaning else ""
             ctx_block = f'<div class="ctx-quote">“{context}”</div>' if context else ""
             note_block = f'<div class="note-box"><b>Note:</b> {note}</div>' if note else ""
 
@@ -500,6 +513,7 @@ def _build_pdf_html(
                     </tr>
                   </table>
                   {meaning_block}
+                  {tech_block}
                   {ctx_block}
                   {note_block}
                 </div>

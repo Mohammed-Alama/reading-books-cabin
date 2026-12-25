@@ -196,6 +196,27 @@ body.hints-hidden .pdf-page-slot .word-hints-layer {
   border-bottom: 1.5px dotted rgba(56, 178, 172, 0.78);
 }
 
+.word-hint-mark.is-idiom {
+  border-bottom: 2px dashed rgba(168, 85, 247, 0.9);
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.word-hint-mark.is-seen {
+  border-bottom: 2px solid rgba(16, 185, 129, 0.85);
+  background: rgba(16, 185, 129, 0.11);
+}
+
+.word-hint-ruby.is-seen-ruby {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.6);
+}
+
+.word-hint-ruby.is-seen-ruby:hover {
+  background: #10b981;
+  color: #16171a;
+  border-color: #34d399;
+}
+
 .word-hint-ruby {
   position: absolute;
   transform: translateY(-92%);

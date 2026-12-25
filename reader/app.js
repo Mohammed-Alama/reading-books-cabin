@@ -1,4 +1,5 @@
 import { PdfViewer } from '/assets/pdf-viewer.js';
+import { getWordReadingHint, lookupClientSoftwareMeaning } from '/assets/word-hints.js';
 
 const el = {
   bookSelect: document.getElementById('bookSelect'),
@@ -49,7 +50,25 @@ const el = {
   tabCards: document.getElementById('tabCards'),
   tabSession: document.getElementById('tabSession'),
   capturesFileHint: document.getElementById('capturesFileHint'),
+  startDrillBtn: document.getElementById('startDrillBtn'),
   manualAddWordBtn: document.getElementById('manualAddWordBtn'),
+  speakDrillCard: document.getElementById('speakDrillCard'),
+  drillCounter: document.getElementById('drillCounter'),
+  closeDrillBtn: document.getElementById('closeDrillBtn'),
+  drillTerm: document.getElementById('drillTerm'),
+  drillPos: document.getElementById('drillPos'),
+  drillGuide: document.getElementById('drillGuide'),
+  drillPlayBtn: document.getElementById('drillPlayBtn'),
+  drillSlowBtn: document.getElementById('drillSlowBtn'),
+  drillRevealBtn: document.getElementById('drillRevealBtn'),
+  drillRevealBox: document.getElementById('drillRevealBox'),
+  drillMeaning: document.getElementById('drillMeaning'),
+  drillTech: document.getElementById('drillTech'),
+  drillArabic: document.getElementById('drillArabic'),
+  drillQuote: document.getElementById('drillQuote'),
+  drillPrompt: document.getElementById('drillPrompt'),
+  drillPrevBtn: document.getElementById('drillPrevBtn'),
+  drillNextBtn: document.getElementById('drillNextBtn'),
   exportScopeSelect: document.getElementById('exportScopeSelect'),
   exportIncludeCards: document.getElementById('exportIncludeCards'),
   exportWordsPdfBtn: document.getElementById('exportWordsPdfBtn'),
@@ -91,19 +110,28 @@ const el = {
   popPos: document.getElementById('popPos'),
   popIpa: document.getElementById('popIpa'),
   popListenBtn: document.getElementById('popListenBtn'),
+  popSlowBtn: document.getElementById('popSlowBtn'),
   popCloseBtn: document.getElementById('popCloseBtn'),
   popMeaning: document.getElementById('popMeaning'),
+  popTechBox: document.getElementById('popTechBox'),
+  popTechMeaning: document.getElementById('popTechMeaning'),
   popArabic: document.getElementById('popArabic'),
   popNoteInput: document.getElementById('popNoteInput'),
   popCaptureBtn: document.getElementById('popCaptureBtn'),
   popCaptureLabel: document.getElementById('popCaptureLabel'),
   popDeleteBtn: document.getElementById('popDeleteBtn'),
   wordHintTooltip: document.getElementById('wordHintTooltip'),
+  whBadge: document.getElementById('whBadge'),
   whTerm: document.getElementById('whTerm'),
   whIpa: document.getElementById('whIpa'),
   whGuide: document.getElementById('whGuide'),
   whListenBtn: document.getElementById('whListenBtn'),
+  whSlowBtn: document.getElementById('whSlowBtn'),
   whTip: document.getElementById('whTip'),
+  whTechBox: document.getElementById('whTechBox'),
+  whTechMeaning: document.getElementById('whTechMeaning'),
+  whConfusionBox: document.getElementById('whConfusionBox'),
+  whConfusion: document.getElementById('whConfusion'),
   whArabic: document.getElementById('whArabic'),
   toast: document.getElementById('toast'),
 };
@@ -189,6 +217,18 @@ function showWordHintTooltip(hint, anchorRect) {
   if (!el.capturePopover.classList.contains('hidden')) return;
   clearTimeout(wordHintHideTimer);
   activeWordHintTerm = hint.word;
+
+  // Badge for Idiom or Cross-Chapter Seen-Before Recall
+  if (hint.kind === 'idiom') {
+    el.whBadge.textContent = '✨ English Idiom / Phrase';
+    el.whBadge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-400/40';
+  } else if (hint.kind === 'seen' && hint.seenMeta) {
+    el.whBadge.textContent = `↻ ${hint.seenMeta}`;
+    el.whBadge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+  } else {
+    el.whBadge.className = 'hidden';
+  }
+
   el.whTerm.textContent = hint.word;
   if (hint.ipa) {
     el.whIpa.textContent = hint.ipa;
@@ -196,8 +236,24 @@ function showWordHintTooltip(hint, anchorRect) {
   } else {
     el.whIpa.classList.add('hidden');
   }
-  el.whGuide.innerHTML = formatStressGuideHtml(hint.guide);
+  el.whGuide.innerHTML = hint.kind === 'idiom' ? '' : formatStressGuideHtml(hint.guide || '');
+  el.whGuide.classList.toggle('hidden', hint.kind === 'idiom' || !hint.guide);
   el.whTip.textContent = hint.tip || '';
+
+  if (hint.techMeaning) {
+    el.whTechMeaning.textContent = hint.techMeaning;
+    el.whTechBox.classList.remove('hidden');
+  } else {
+    el.whTechBox.classList.add('hidden');
+  }
+
+  if (hint.confusionTip) {
+    el.whConfusion.textContent = hint.confusionTip;
+    el.whConfusionBox.classList.remove('hidden');
+  } else {
+    el.whConfusionBox.classList.add('hidden');
+  }
+
   if (hint.arabicHint) {
     el.whArabic.textContent = hint.arabicHint;
     el.whArabic.classList.remove('hidden');
@@ -318,7 +374,7 @@ function pickGoogleEnglishVoice() {
   );
 }
 
-function speakGoogleBrowserFallback(term) {
+function speakGoogleBrowserFallback(term, rate = 1.0) {
   if (!('speechSynthesis' in window)) {
     showToast('Speech synthesis unavailable in this browser');
     return;
@@ -328,11 +384,11 @@ function speakGoogleBrowserFallback(term) {
   const voice = pickGoogleEnglishVoice();
   if (voice) utt.voice = voice;
   utt.lang = voice ? voice.lang : 'en-US';
-  utt.rate = 0.94;
+  utt.rate = rate < 1 ? Math.max(0.55, rate * 0.9) : 0.94;
   window.speechSynthesis.speak(utt);
 }
 
-function pronounce(term) {
+function pronounce(term, rate = 1.0) {
   const cleaned = String(term || '').trim();
   if (!cleaned) return;
   if (activeAudio) {
@@ -341,9 +397,12 @@ function pronounce(term) {
   }
   const url = `/api/tts?word=${encodeURIComponent(cleaned)}&lang=en`;
   const audio = new Audio(url);
+  audio.playbackRate = rate;
+  if ('preservesPitch' in audio) audio.preservesPitch = true;
+  if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
   activeAudio = audio;
   audio.play().catch(() => {
-    speakGoogleBrowserFallback(cleaned);
+    speakGoogleBrowserFallback(cleaned, rate);
   });
 }
 
@@ -649,7 +708,7 @@ async function selectTrack(slug, savedState = {}) {
   appState.page = Math.max(1, initialPage);
   appState.scale = sameBookSaved && savedState.zoom ? Number(savedState.zoom) : appState.scale;
 
-  await Promise.all([loadSessionCaptures(), loadTrackCards(), loadTrackHints(), loadTrackGlossary()]);
+  await Promise.all([loadSessionCaptures(), loadAllTrackCaptures(), loadTrackCards(), loadTrackHints(), loadTrackGlossary()]);
 
   if (!track.pdfAvailable) {
     el.pdfPagesContainer.classList.add('hidden');
@@ -744,6 +803,16 @@ async function loadTrackGlossary() {
   }
 }
 
+async function loadAllTrackCaptures() {
+  if (!appState.activeTrack) return;
+  try {
+    const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/captures`);
+    viewer.setAllTrackCaptures(data.captures || []);
+  } catch (_) {
+    viewer.setAllTrackCaptures([]);
+  }
+}
+
 function toggleHintsVisibility() {
   appState.hintsVisible = !appState.hintsVisible;
   document.body.classList.toggle('hints-hidden', !appState.hintsVisible);
@@ -828,11 +897,13 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
         ipa: existingCapture.ipa || '',
         partOfSpeech: existingCapture.partOfSpeech || '',
         meaning: existingCapture.meaning || '',
+        techMeaning: existingCapture.techMeaning || lookupClientSoftwareMeaning(term),
         arabicHint: existingCapture.arabicHint || '',
         syllables: existingCapture.syllables || '',
         source: existingCapture.lookupSource || '',
       }
     : null;
+  const instantTech = (savedInfo && savedInfo.techMeaning) || lookupClientSoftwareMeaning(term);
   const hasSavedDict = Boolean(savedInfo && (savedInfo.meaning || savedInfo.ipa || savedInfo.partOfSpeech));
   appState.popoverPayload = {
     term,
@@ -840,10 +911,16 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     rects,
     fallbackContext,
     existingCapture,
-    lookupInfo: hasSavedDict ? savedInfo : null,
+    lookupInfo: hasSavedDict ? savedInfo : (instantTech ? { techMeaning: instantTech } : null),
   };
 
   el.popTerm.textContent = term;
+  if (instantTech) {
+    el.popTechMeaning.textContent = instantTech;
+    el.popTechBox.classList.remove('hidden');
+  } else {
+    el.popTechBox.classList.add('hidden');
+  }
   if (hasSavedDict) {
     el.popIpa.textContent = savedInfo.ipa || 'Press P for Google Voice pronunciation';
     if (savedInfo.partOfSpeech) {
@@ -879,6 +956,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     const slug = appState.activeTrack ? appState.activeTrack.slug : '';
     const info = await apiJson(`/api/lookup?book=${encodeURIComponent(slug)}&word=${encodeURIComponent(term)}`);
     if (!appState.popoverPayload || appState.popoverPayload.term !== term) return;
+    if (!info.techMeaning && instantTech) info.techMeaning = instantTech;
     appState.popoverPayload.lookupInfo = info;
     el.popIpa.textContent = info.ipa || 'Press P for Google Voice pronunciation';
     if (info.partOfSpeech) {
@@ -886,6 +964,10 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
       el.popPos.classList.remove('hidden');
     }
     el.popMeaning.textContent = info.meaning || 'Quick lookup unavailable (idiom or offline) — press P to hear Google Voice or press N to add a note.';
+    if (info.techMeaning) {
+      el.popTechMeaning.textContent = info.techMeaning;
+      el.popTechBox.classList.remove('hidden');
+    }
     if (info.arabicHint) {
       el.popArabic.textContent = info.arabicHint;
       el.popArabic.classList.remove('hidden');
@@ -919,6 +1001,7 @@ async function submitPopoverCapture() {
     ipa: dict.ipa || '',
     partOfSpeech: dict.partOfSpeech || '',
     meaning: dict.meaning || '',
+    techMeaning: dict.techMeaning || '',
     arabicHint: dict.arabicHint || '',
     syllables: dict.syllables || '',
     lookupSource: dict.source || '',
@@ -956,6 +1039,7 @@ async function submitPopoverCapture() {
 
     renderWordsList();
     viewer.setCaptures(appState.captures);
+    loadAllTrackCaptures();
     window.getSelection()?.removeAllRanges();
     closePopover();
   } catch (err) {
@@ -973,6 +1057,7 @@ async function deleteCaptureById(captureId) {
     appState.captures = appState.captures.filter((c) => c.id !== captureId);
     renderWordsList();
     viewer.setCaptures(appState.captures);
+    loadAllTrackCaptures();
     closePopover();
     showToast('Capture removed');
   } catch (err) {
@@ -999,11 +1084,13 @@ function renderWordsList() {
           ${c.ipa ? `<div class="text-[11px] font-mono text-jb-teal mt-0.5">${escapeHtml(c.ipa)}${c.syllables ? ` <span class="text-jb-muted">· ${escapeHtml(c.syllables)}</span>` : ''}</div>` : ''}
         </button>
         <div class="flex items-center gap-1 shrink-0">
-          <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce with Google Voice" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
-          <button data-del-id="${escapeHtml(c.id)}" title="Remove capture" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
+          <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce with Google Voice (1x)" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
+          <button data-slow-term="${escapeHtml(c.term)}" title="Slow 0.75x Syllable Audio" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-teal text-[11px] text-jb-teal">🐢</button>
+          <button data-del-id="${escapeHtml(c.id)}" title="Remove capture" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
         </div>
       </div>
       ${c.meaning ? `<div class="rounded-lg bg-jb-surface border border-jb-border px-2.5 py-1.5 text-[11px] text-jb-bright leading-relaxed">${escapeHtml(c.meaning)}${c.arabicHint ? `<div class="mt-1 text-jb-teal text-right" dir="rtl">${escapeHtml(c.arabicHint)}</div>` : ''}</div>` : ''}
+      ${c.techMeaning ? `<div class="rounded-lg bg-indigo-500/12 border border-indigo-400/35 px-2.5 py-1.5 text-[11px] text-indigo-200 leading-snug"><span class="font-bold text-indigo-300">💻 In Software:</span> ${escapeHtml(c.techMeaning)}</div>` : ''}
       ${c.contextSentence ? `<p class="text-[11px] italic text-jb-text line-clamp-2">“${escapeHtml(c.contextSentence)}”</p>` : ''}
       ${c.note ? `<p class="text-[11px] text-jb-teal font-medium">Note: ${escapeHtml(c.note)}</p>` : ''}
     </article>
@@ -1013,11 +1100,85 @@ function renderWordsList() {
     btn.addEventListener('click', () => goToPage(Number(btn.dataset.jumpPage), 'smooth'));
   });
   el.wordsList.querySelectorAll('[data-speak-term]').forEach((btn) => {
-    btn.addEventListener('click', () => pronounce(btn.dataset.speakTerm));
+    btn.addEventListener('click', () => pronounce(btn.dataset.speakTerm, 1.0));
+  });
+  el.wordsList.querySelectorAll('[data-slow-term]').forEach((btn) => {
+    btn.addEventListener('click', () => pronounce(btn.dataset.slowTerm, 0.75));
   });
   el.wordsList.querySelectorAll('[data-del-id]').forEach((btn) => {
     btn.addEventListener('click', () => deleteCaptureById(btn.dataset.delId));
   });
+  if (!el.speakDrillCard.classList.contains('hidden')) {
+    renderSpeakDrill();
+  }
+}
+
+// =========================================================================
+// 1-CLICK SPEAK & SHADOW MINI-DRILL (IN WORDS TAB)
+// =========================================================================
+let drillIndex = 0;
+let drillRevealed = false;
+
+function openSpeakDrill() {
+  if (!appState.captures.length) {
+    showToast('Capture at least 1 word first to run the Speak & Shadow drill');
+    return;
+  }
+  switchSidebarTab('words');
+  document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+  drillIndex = 0;
+  drillRevealed = false;
+  el.speakDrillCard.classList.remove('hidden');
+  renderSpeakDrill();
+  const current = appState.captures[drillIndex];
+  if (current) pronounce(current.term, 1.0);
+}
+
+function renderSpeakDrill() {
+  const list = appState.captures;
+  if (!list.length) {
+    el.speakDrillCard.classList.add('hidden');
+    return;
+  }
+  drillIndex = ((drillIndex % list.length) + list.length) % list.length;
+  const item = list[drillIndex];
+  const hint = getWordReadingHint(item.term, null);
+
+  el.drillCounter.textContent = `${drillIndex + 1} / ${list.length}`;
+  el.drillTerm.textContent = item.term;
+  if (item.partOfSpeech) {
+    el.drillPos.textContent = item.partOfSpeech;
+    el.drillPos.classList.remove('hidden');
+  } else {
+    el.drillPos.classList.add('hidden');
+  }
+  const guideParts = [];
+  if (item.ipa) guideParts.push(item.ipa);
+  if (item.syllables || (hint && hint.guide)) guideParts.push(item.syllables || hint.guide);
+  el.drillGuide.textContent = guideParts.join(' · ') || 'Listen & repeat aloud';
+
+  el.drillRevealBox.classList.toggle('hidden', !drillRevealed);
+  el.drillRevealBtn.textContent = drillRevealed ? '🙈 Hide Meaning & Quote' : '👁 Reveal Meaning & Book Quote';
+  el.drillMeaning.textContent = item.meaning || 'Explain this word in your own words.';
+  if (item.techMeaning) {
+    el.drillTech.textContent = `💻 In Software: ${item.techMeaning}`;
+    el.drillTech.classList.remove('hidden');
+  } else {
+    el.drillTech.classList.add('hidden');
+  }
+  if (item.arabicHint) {
+    el.drillArabic.textContent = item.arabicHint;
+    el.drillArabic.classList.remove('hidden');
+  } else {
+    el.drillArabic.classList.add('hidden');
+  }
+  if (item.contextSentence) {
+    el.drillQuote.textContent = `“${item.contextSentence}”`;
+    el.drillQuote.classList.remove('hidden');
+  } else {
+    el.drillQuote.classList.add('hidden');
+  }
+  el.drillPrompt.textContent = `Speak aloud: Use "${item.term}" in a 1-sentence standup update or PR review comment.`;
 }
 
 function triggerWordExport(fmt, forceIncludeCards = null) {
@@ -1426,17 +1587,49 @@ function bindEvents() {
     btn.addEventListener('click', () => switchSidebarTab(btn.dataset.tab));
   });
 
+  el.startDrillBtn.addEventListener('click', openSpeakDrill);
+  el.closeDrillBtn.addEventListener('click', () => el.speakDrillCard.classList.add('hidden'));
+  el.drillPlayBtn.addEventListener('click', () => {
+    const item = appState.captures[drillIndex];
+    if (item) pronounce(item.term, 1.0);
+  });
+  el.drillSlowBtn.addEventListener('click', () => {
+    const item = appState.captures[drillIndex];
+    if (item) pronounce(item.term, 0.75);
+  });
+  el.drillRevealBtn.addEventListener('click', () => {
+    drillRevealed = !drillRevealed;
+    renderSpeakDrill();
+  });
+  el.drillPrevBtn.addEventListener('click', () => {
+    drillIndex--;
+    drillRevealed = false;
+    renderSpeakDrill();
+  });
+  el.drillNextBtn.addEventListener('click', () => {
+    drillIndex++;
+    drillRevealed = false;
+    renderSpeakDrill();
+  });
+
   el.manualAddWordBtn.addEventListener('click', promptManualAddWord);
   el.exportWordsPdfBtn.addEventListener('click', () => triggerWordExport('pdf'));
   el.exportWordsCsvBtn.addEventListener('click', () => triggerWordExport('csv'));
   el.cardsExportPdfBtn.addEventListener('click', () => triggerWordExport('pdf', true));
 
   el.popListenBtn.addEventListener('click', () => {
-    if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
+    if (appState.popoverPayload) pronounce(appState.popoverPayload.term, 1.0);
+  });
+  el.popSlowBtn.addEventListener('click', () => {
+    if (appState.popoverPayload) pronounce(appState.popoverPayload.term, 0.75);
   });
   el.whListenBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    if (activeWordHintTerm) pronounce(activeWordHintTerm);
+    if (activeWordHintTerm) pronounce(activeWordHintTerm, 1.0);
+  });
+  el.whSlowBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (activeWordHintTerm) pronounce(activeWordHintTerm, 0.75);
   });
   el.wordHintTooltip.addEventListener('mouseenter', () => clearTimeout(wordHintHideTimer));
   el.wordHintTooltip.addEventListener('mouseleave', () => scheduleHideWordHintTooltip());
@@ -1554,7 +1747,12 @@ function bindEvents() {
         }
         if (k === 'p') {
           ev.preventDefault();
-          if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
+          if (appState.popoverPayload) pronounce(appState.popoverPayload.term, 1.0);
+          return;
+        }
+        if (k === 's') {
+          ev.preventDefault();
+          if (appState.popoverPayload) pronounce(appState.popoverPayload.term, 0.75);
           return;
         }
         if (k === 'n') {
