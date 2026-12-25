@@ -195,7 +195,7 @@ const viewer = new PdfViewer({
   onHighlightClick: (item, rect) => openExistingCapturePopover(item, rect),
   onCardAnchorClick: (card) => openCardInSidebar(card, false),
   onHintClick: (hint) => handleHintClick(hint),
-  onWordHintHover: (hint, anchorRect) => showWordHintTooltip(hint, anchorRect),
+  onWordHintHover: (hint, anchorRect, meta) => handleWordHintHover(hint, anchorRect, meta),
   onWordHintLeave: () => scheduleHideWordHintTooltip(),
   onWordHintSpeak: (word) => pronounce(word),
   onPdfLinkClick: ({ targetPage, fromPage }) => {
@@ -207,16 +207,45 @@ const viewer = new PdfViewer({
 });
 
 let wordHintHideTimer = null;
+let wordHintSwitchTimer = null;
 let activeWordHintTerm = '';
+let activeWordHintKey = '';
 
 function formatStressGuideHtml(guide) {
   return escapeHtml(guide).replace(/\b([A-Z]{2,})\b/g, '<span class="px-1 rounded bg-amber-500/20 text-amber-300 underline decoration-amber-400/70">$1</span>');
 }
 
-function showWordHintTooltip(hint, anchorRect) {
+function handleWordHintHover(hint, anchorRect, meta = {}) {
+  if (!el.capturePopover.classList.contains('hidden')) return;
+  const nextKey = meta.key || hint.word;
+  const isVisible = !el.wordHintTooltip.classList.contains('hidden');
+
+  if (isVisible && nextKey === activeWordHintKey) {
+    clearTimeout(wordHintHideTimer);
+    clearTimeout(wordHintSwitchTimer);
+    return;
+  }
+
+  clearTimeout(wordHintSwitchTimer);
+  if (isVisible) {
+    // Grace delay when switching to another word so moving the cursor across a nearby
+    // word toward the open tooltip never hijacks it.
+    wordHintSwitchTimer = setTimeout(() => {
+      if (!el.wordHintTooltip.matches(':hover')) {
+        showWordHintTooltip(hint, anchorRect, meta);
+      }
+    }, 280);
+  } else {
+    showWordHintTooltip(hint, anchorRect, meta);
+  }
+}
+
+function showWordHintTooltip(hint, anchorRect, meta = {}) {
   if (!el.capturePopover.classList.contains('hidden')) return;
   clearTimeout(wordHintHideTimer);
+  clearTimeout(wordHintSwitchTimer);
   activeWordHintTerm = hint.word;
+  activeWordHintKey = meta.key || hint.word;
 
   // Badge for Idiom or Cross-Chapter Seen-Before Recall
   if (hint.kind === 'idiom') {
@@ -267,9 +296,18 @@ function showWordHintTooltip(hint, anchorRect) {
   const margin = 10;
   let left = anchorRect.left + anchorRect.width / 2 - tipRect.width / 2;
   left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
-  let top = anchorRect.top - tipRect.height - 14;
-  if (top < 64) {
-    top = Math.min(window.innerHeight - tipRect.height - margin, anchorRect.bottom + 10);
+
+  // If another hinted word sits right above this one, place the tooltip BELOW so moving
+  // the mouse into the tooltip never crosses the upper word!
+  const canPlaceBelow = anchorRect.bottom + 8 + tipRect.height <= window.innerHeight - margin;
+  const canPlaceAbove = anchorRect.top - tipRect.height - 8 >= 64;
+  let top;
+  if (meta.hasHintAbove && canPlaceBelow) {
+    top = anchorRect.bottom + 6;
+  } else if (canPlaceAbove) {
+    top = anchorRect.top - tipRect.height - 6;
+  } else {
+    top = Math.min(window.innerHeight - tipRect.height - margin, anchorRect.bottom + 6);
   }
   tip.style.left = `${Math.round(left)}px`;
   tip.style.top = `${Math.round(top)}px`;
@@ -277,17 +315,21 @@ function showWordHintTooltip(hint, anchorRect) {
 
 function hideWordHintTooltip() {
   clearTimeout(wordHintHideTimer);
+  clearTimeout(wordHintSwitchTimer);
   el.wordHintTooltip.classList.add('hidden');
   activeWordHintTerm = '';
+  activeWordHintKey = '';
 }
 
 function scheduleHideWordHintTooltip() {
+  clearTimeout(wordHintSwitchTimer);
   clearTimeout(wordHintHideTimer);
   wordHintHideTimer = setTimeout(() => {
     if (!el.wordHintTooltip.matches(':hover')) {
       el.wordHintTooltip.classList.add('hidden');
+      activeWordHintKey = '';
     }
-  }, 180);
+  }, 300);
 }
 
 function showToast(msg) {
@@ -1687,7 +1729,10 @@ function bindEvents() {
     ev.stopPropagation();
     if (activeWordHintTerm) pronounce(activeWordHintTerm, 0.75);
   });
-  el.wordHintTooltip.addEventListener('mouseenter', () => clearTimeout(wordHintHideTimer));
+  el.wordHintTooltip.addEventListener('mouseenter', () => {
+    clearTimeout(wordHintHideTimer);
+    clearTimeout(wordHintSwitchTimer);
+  });
   el.wordHintTooltip.addEventListener('mouseleave', () => scheduleHideWordHintTooltip());
   el.popCloseBtn.addEventListener('click', closePopover);
   el.popCaptureBtn.addEventListener('click', submitPopoverCapture);

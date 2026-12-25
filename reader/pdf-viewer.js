@@ -93,7 +93,14 @@ export class PdfViewer {
               width: hit.w * hostRect.width,
               height: hit.h * hostRect.height,
             };
-            this.onWordHintHover(hit, anchorRect);
+            const hasHintAbove = slot.wordHints.some(
+              (other) =>
+                other !== hit &&
+                other.y < hit.y &&
+                hit.y - (other.y + other.h) < 0.055 &&
+                !(other.x + other.w < hit.x - 0.04 || other.x > hit.x + hit.w + 0.04)
+            );
+            this.onWordHintHover(hit, anchorRect, { key, hasHintAbove });
           }
         }
       } else if (this.hoveredWordHintKey) {
