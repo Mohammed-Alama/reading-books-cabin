@@ -568,6 +568,7 @@ async function selectTrack(slug, savedState = {}) {
   const sameBookSaved = savedState.book === track.slug;
   appState.sessionId = sanitizeSessionId(sameBookSaved && savedState.session ? savedState.session : suggested);
   el.sessionInput.value = appState.sessionId;
+  el.sessionInput.style.width = `${Math.max(14, appState.sessionId.length + 3)}ch`;
 
   const currentChObj = chapters.find((c) => c.number === track.currentChapter);
   const initialPage = sameBookSaved && savedState.page ? Number(savedState.page) : (currentChObj?.startPage || 1);
@@ -1173,9 +1174,14 @@ function promptManualAddWord() {
 function bindEvents() {
   el.bookSelect.addEventListener('change', () => selectTrack(el.bookSelect.value));
 
+  const syncSessionInputWidth = () => {
+    el.sessionInput.style.width = `${Math.max(14, (el.sessionInput.value || '').length + 3)}ch`;
+  };
+  el.sessionInput.addEventListener('input', syncSessionInputWidth);
   el.sessionInput.addEventListener('change', () => {
     appState.sessionId = sanitizeSessionId(el.sessionInput.value);
     el.sessionInput.value = appState.sessionId;
+    syncSessionInputWidth();
     loadSessionCaptures();
     scheduleStateSave();
     showToast(`Active session: ${appState.sessionId}`);
