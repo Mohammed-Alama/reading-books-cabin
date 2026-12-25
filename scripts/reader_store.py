@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -22,7 +23,41 @@ from scripts.schemas import load_json, load_yaml, validate_captures_json, valida
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
+GOOGLE_TRANSLATE_AR_URL = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q={q}"
 GOOGLE_TTS_URL = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl={lang}&q={q}"
+
+
+def fetch_arabic_translation(text: str, timeout: float = 2.5) -> str:
+    """Fetch a concise Arabic translation (primary + up to 2 common alternatives) for an English word or idiom."""
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()[:120]
+    if not cleaned:
+        return ""
+    url = GOOGLE_TRANSLATE_AR_URL.format(q=urllib.parse.quote(cleaned))
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(data, list) or not data:
+        return ""
+
+    primary = "".join(seg[0] for seg in (data[0] or []) if isinstance(seg, list) and seg and seg[0]).strip()
+    extras: list[str] = []
+    if len(data) > 1 and isinstance(data[1], list):
+        for group in data[1][:2]:
+            if isinstance(group, list) and len(group) > 1 and isinstance(group[1], list):
+                for cand in group[1][:2]:
+                    c_str = str(cand).strip()
+                    if c_str and c_str != primary and c_str not in extras:
+                        extras.append(c_str)
+
+    parts = ([primary] if primary else []) + extras[:2]
+    # Avoid returning untranslated ASCII text as an Arabic hint
+    arabic_parts = [p for p in parts if re.search(r"[\u0600-\u06FF]", p)]
+    return " / ".join(arabic_parts)
 
 
 def fetch_google_tts(text: str, lang: str = "en", timeout: float = 4.0) -> bytes:
@@ -111,6 +146,7 @@ class ReaderStore:
         repo_root: Path,
         dictionary_fetcher: Callable[[str], dict[str, str] | None] | None = None,
         tts_fetcher: Callable[[str, str], bytes] | None = None,
+        arabic_fetcher: Callable[[str], str] | None = None,
     ) -> None:
         self.repo_root = repo_root.resolve()
         self._lock = threading.Lock()
@@ -118,6 +154,12 @@ class ReaderStore:
         self._tts_cache: dict[tuple[str, str], bytes] = {}
         self._dictionary_fetcher = dictionary_fetcher or fetch_dictionary_api
         self._tts_fetcher = tts_fetcher or fetch_google_tts
+        if arabic_fetcher is not None:
+            self._arabic_fetcher = arabic_fetcher
+        elif dictionary_fetcher is not None:
+            self._arabic_fetcher = lambda _word: ""
+        else:
+            self._arabic_fetcher = fetch_arabic_translation
 
     def get_tts_audio(self, text: str, lang: str = "en") -> bytes:
         cleaned = re.sub(r"\s+", " ", (text or "")).strip().lower()[:200]
@@ -510,11 +552,11 @@ class ReaderStore:
             validate_slug(session_id, "session id")
         book, captures, label = collect_track_captures(track_dir, session_id=session_id)
 
-        # Lazily enrich any older captures missing dictionary fields before exporting
+        # Lazily enrich any older captures missing dictionary or Arabic fields before exporting
         enriched: list[dict[str, Any]] = []
         for item in captures:
             entry = dict(item)
-            if not entry.get("meaning") and not entry.get("ipa") and entry.get("term"):
+            if (not entry.get("meaning") or not entry.get("arabicHint")) and entry.get("term"):
                 info = self.lookup_word(slug, str(entry["term"]))
                 for k in ("ipa", "partOfSpeech", "meaning", "arabicHint", "syllables"):
                     if info.get(k) and not entry.get(k):
@@ -564,25 +606,38 @@ class ReaderStore:
         except (FileNotFoundError, InvalidIdentifierError):
             pass
 
-        # 2. Cached online Dictionary API lookup (single English words only)
+        # 2. Cached online Dictionary API + Arabic translation lookup in parallel
         cache_key = cleaned.lower()
         if cache_key in self._lookup_cache:
             return self._lookup_cache[cache_key]
 
-        try:
-            fetched = self._dictionary_fetcher(cache_key)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError):
-            fetched = None
+        def _safe_dict() -> dict[str, str] | None:
+            try:
+                return self._dictionary_fetcher(cache_key)
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError):
+                return None
 
-        if fetched and fetched.get("meaning"):
+        def _safe_arabic() -> str:
+            try:
+                return (self._arabic_fetcher(cache_key) or "").strip()
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError):
+                return ""
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_dict = pool.submit(_safe_dict)
+            f_ar = pool.submit(_safe_arabic)
+            fetched = f_dict.result()
+            arabic_hint = f_ar.result()
+
+        if (fetched and fetched.get("meaning")) or arabic_hint:
             result = {
-                "source": "dictionary",
+                "source": "dictionary" if (fetched and fetched.get("meaning")) else "translate",
                 "term": cleaned,
-                "ipa": fetched.get("ipa", ""),
-                "partOfSpeech": fetched.get("partOfSpeech", ""),
-                "meaning": fetched.get("meaning", ""),
-                "arabicHint": "",
-                "audioUrl": fetched.get("audioUrl", ""),
+                "ipa": (fetched or {}).get("ipa", ""),
+                "partOfSpeech": (fetched or {}).get("partOfSpeech", ""),
+                "meaning": (fetched or {}).get("meaning", ""),
+                "arabicHint": arabic_hint,
+                "audioUrl": (fetched or {}).get("audioUrl", ""),
             }
             self._lookup_cache[cache_key] = result
             return result

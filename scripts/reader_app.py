@@ -391,12 +391,18 @@ def create_server(
     docs_dir: Path | None = None,
     dictionary_fetcher: Callable[[str], dict[str, str] | None] | None = None,
     tts_fetcher: Callable[[str, str], bytes] | None = None,
+    arabic_fetcher: Callable[[str], str] | None = None,
     quiet: bool = False,
 ) -> CabinReaderServer:
     root = repo_root.resolve()
     assets_dir = (reader_dir or (root / "reader")).resolve()
     site_dir = (docs_dir or (root / "docs")).resolve()
-    store = ReaderStore(root, dictionary_fetcher=dictionary_fetcher, tts_fetcher=tts_fetcher)
+    store = ReaderStore(
+        root,
+        dictionary_fetcher=dictionary_fetcher,
+        tts_fetcher=tts_fetcher,
+        arabic_fetcher=arabic_fetcher,
+    )
     return CabinReaderServer(
         (host, port),
         ReaderRequestHandler,

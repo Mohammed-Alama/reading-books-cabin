@@ -170,6 +170,22 @@ def test_lookup_checks_glossary_first_then_online_and_offline_fallback(tmp_path:
     store.lookup_word("demo-book", "entropy")
     assert calls == ["entropy"]
 
+    def mock_arabic(word: str) -> str:
+        if word == "entropy":
+            return "الإنتروبيا / الفوضى"
+        if word == "break down":
+            return "ينهار / يتحلل"
+        return ""
+
+    store_ar = ReaderStore(tmp_path, dictionary_fetcher=mock_fetcher, arabic_fetcher=mock_arabic)
+    live_ar = store_ar.lookup_word("demo-book", "entropy")
+    assert live_ar["source"] == "dictionary"
+    assert live_ar["arabicHint"] == "الإنتروبيا / الفوضى"
+
+    idiom_ar = store_ar.lookup_word("demo-book", "break down")
+    assert idiom_ar["source"] == "translate"
+    assert idiom_ar["arabicHint"] == "ينهار / يتحلل"
+
     offline_miss = store.lookup_word("demo-book", "orthogonality")
     assert offline_miss["source"] == "offline"
     assert offline_miss["term"] == "orthogonality"

@@ -784,7 +784,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
 
   positionPopover(clientRect);
 
-  if (hasSavedDict && savedInfo.meaning && savedInfo.ipa) {
+  if (hasSavedDict && savedInfo.meaning && savedInfo.ipa && savedInfo.arabicHint) {
     return;
   }
 
