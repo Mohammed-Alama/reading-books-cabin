@@ -30,6 +30,7 @@ CSV_COLUMNS = [
     "Page",
     "Session",
     "Book",
+    "Session Readers",
     "Captured At",
 ]
 
@@ -114,8 +115,10 @@ def export_captures_csv(
     *,
     book_title: str,
     session_id: str = "",
+    readers: list[str] | None = None,
 ) -> bytes:
-    """Export captured words (including dictionary metadata) as UTF-8 BOM CSV bytes."""
+    """Export captured words (including dictionary metadata and session readers) as UTF-8 BOM CSV bytes."""
+    readers_str = " · ".join(r.strip() for r in (readers or []) if r and r.strip())
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(CSV_COLUMNS)
@@ -134,6 +137,7 @@ def export_captures_csv(
                 item.get("page", ""),
                 item.get("sessionId") or session_id,
                 book_title,
+                readers_str,
                 item.get("capturedAt", ""),
             ]
         )
@@ -151,8 +155,10 @@ def _build_pdf_html(
     date_label: str,
     font_face_css: str,
     cards: list[dict[str, Any]] | None = None,
-) -> tuple[str, str]:
+    readers: list[str] | None = None,
+) -> tuple[str, str, str]:
     cards_list = list(cards or [])
+    readers_list = [r.strip() for r in (readers or []) if r and r.strip()]
     chapters_set = {int(c["chapter"]) for c in captures if isinstance(c.get("chapter"), int)}
     chapters_set.update(int(c["chapter"]) for c in cards_list if isinstance(c.get("chapter"), int))
     chapters = sorted(chapters_set)
@@ -211,6 +217,35 @@ def _build_pdf_html(
       margin-bottom: 14pt;
       font-size: 8.6pt;
       color: #78350f;
+    }}
+    .readers-box {{
+      background-color: #f0fdfa;
+      border: 1pt solid #99f6e4;
+      border-left: 3.5pt solid #0d9488;
+      padding: 8pt 10pt;
+      margin-bottom: 12pt;
+    }}
+    .readers-title {{
+      font-size: 7.4pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6pt;
+      color: #0f766e;
+      margin-bottom: 4pt;
+    }}
+    .readers-sub {{
+      font-size: 8.2pt;
+      color: #334155;
+      margin-bottom: 5pt;
+    }}
+    .reader-pill {{
+      display: inline;
+      background-color: #ffffff;
+      border: 0.8pt solid #5eead4;
+      color: #0f172a;
+      font-size: 8.6pt;
+      font-weight: 700;
+      padding: 2pt 7pt;
     }}
     .word-card {{
       border: 1pt solid #e2e8f0;
@@ -555,6 +590,17 @@ def _build_pdf_html(
         else "<b>Fluency Practice Tip:</b> Say each word aloud twice using the IPA guide, read the book quote in context, and try using 2 words in your next standup or code review."
     )
 
+    readers_html = ""
+    if readers_list:
+        pills = " &nbsp; ".join(f'<span class="reader-pill">{html.escape(name)}</span>' for name in readers_list)
+        readers_html = (
+            f'<div class="readers-box">'
+            f'<div class="readers-title">Session Readers &amp; Contributors ({len(readers_list)})</div>'
+            f'<div class="readers-sub">Special thanks to everyone who read aloud and shared insights in this session:</div>'
+            f'<div>{pills}</div>'
+            f'</div>'
+        )
+
     part1_html = f"""
     <html>
       <body>
@@ -578,6 +624,7 @@ def _build_pdf_html(
             </td>
           </tr>
         </table>
+        {readers_html}
         <div class="tip-strip">
           {tip_text}
         </div>
@@ -604,6 +651,7 @@ def _draw_hero_header(
     date_label: str,
     word_count: int,
     card_count: int = 0,
+    reader_count: int = 0,
 ) -> None:
     """Draw a crisp JetBrains-inspired dark slate editorial banner at the top of page 1."""
     w = page.rect.width
@@ -655,6 +703,8 @@ def _draw_hero_header(
     meta_bits = [f"Session: {session_label}", f"{word_count} Word{'s' if word_count != 1 else ''}"]
     if card_count > 0:
         meta_bits.append(f"{card_count} Flashcard{'s' if card_count != 1 else ''}")
+    if reader_count > 0:
+        meta_bits.append(f"{reader_count} Reader{'s' if reader_count != 1 else ''}")
     meta_bits.append(f"Exported {date_label}")
     meta_text = "   |   ".join(meta_bits)
     page.insert_text(
@@ -718,9 +768,11 @@ def export_captures_pdf(
     authors: list[str] | None = None,
     generated_at: str | None = None,
     cards: list[dict[str, Any]] | None = None,
+    readers: list[str] | None = None,
 ) -> bytes:
-    """Render a print-ready, editorial A4 PDF study sheet of captured words (and optional flashcards)."""
+    """Render a print-ready, editorial A4 PDF study sheet of captured words (and optional flashcards & readers)."""
     cards_list = list(cards or [])
+    readers_list = [r.strip() for r in (readers or []) if r and r.strip()]
     date_label = generated_at or datetime.now(timezone.utc).astimezone().strftime("%b %d, %Y")
     archive, font_css = _build_font_archive()
     part1_html, part2_html, css = _build_pdf_html(
@@ -732,6 +784,7 @@ def export_captures_pdf(
         date_label=date_label,
         font_face_css=font_css,
         cards=cards_list,
+        readers=readers_list,
     )
 
     mediabox = pymupdf.paper_rect("a4")
@@ -769,6 +822,7 @@ def export_captures_pdf(
                     date_label=date_label,
                     word_count=len(captures),
                     card_count=len(cards_list),
+                    reader_count=len(readers_list),
                 )
             _draw_running_chrome(
                 page,

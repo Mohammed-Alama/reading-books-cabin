@@ -557,12 +557,22 @@ class ReaderStore:
         session_id: str | None = None,
         include_cards: bool = False,
         chapter: int | None = None,
+        readers: list[str] | None = None,
     ) -> tuple[bytes, str, str]:
-        """Export captured words (and optional flashcards) for one session or the full book as PDF or UTF-8 BOM CSV."""
+        """Export captured words (and optional flashcards + reader recognition) as PDF or UTF-8 BOM CSV."""
         track_dir = self._track_dir(slug)
         if session_id is not None:
             validate_slug(session_id, "session id")
         book, captures, label = collect_track_captures(track_dir, session_id=session_id)
+
+        raw_readers = readers if readers is not None else self.load_state().get("readers") or []
+        seen_r: set[str] = set()
+        clean_readers: list[str] = []
+        for r in raw_readers:
+            name = re.sub(r"\s+", " ", str(r or "")).strip()
+            if name and name.lower() not in seen_r:
+                seen_r.add(name.lower())
+                clean_readers.append(name)
 
         # Lazily enrich any older captures missing dictionary or Arabic fields before exporting
         enriched: list[dict[str, Any]] = []
@@ -577,7 +587,7 @@ class ReaderStore:
 
         suffix = session_id if session_id else "all-words"
         if fmt == "csv":
-            data = export_captures_csv(enriched, book_title=book["title"], session_id=label)
+            data = export_captures_csv(enriched, book_title=book["title"], session_id=label, readers=clean_readers)
             return data, "text/csv; charset=utf-8", f"{slug}-{suffix}-words.csv"
         if fmt == "pdf":
             selected_cards = (
@@ -598,6 +608,7 @@ class ReaderStore:
                 session_label=label,
                 authors=book.get("authors", []),
                 cards=selected_cards,
+                readers=clean_readers,
             )
             fname = f"{slug}-{suffix}-study-pack.pdf" if include_cards else f"{slug}-{suffix}-words.pdf"
             return data, "application/pdf", fname

@@ -170,13 +170,22 @@ def test_export_captures_pdf_with_flashcards_study_pack(tmp_path: Path):
     store = ReaderStore(repo, dictionary_fetcher=lambda _w: None)
     store.upsert_capture(slug="demo-book", session_id="02-chapter-2", term="orthogonality", page=2, meaning="Independence")
 
-    pdf_bytes, ctype, fname = store.export_words("demo-book", fmt="pdf", session_id="02-chapter-2", include_cards=True)
+    pdf_bytes, ctype, fname = store.export_words(
+        "demo-book",
+        fmt="pdf",
+        session_id="02-chapter-2",
+        include_cards=True,
+        readers=["Reader One", "Reader Two", "Reader Three"],
+    )
     assert ctype == "application/pdf"
     assert fname == "demo-book-02-chapter-2-study-pack.pdf"
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     try:
         full_text = "\n".join(p.get_text("text") for p in doc).replace("\xa0", " ").replace("\xad", "-")
         assert "STUDY PACK (VOCABULARY + FLASHCARDS)" in full_text
+        assert "Session Readers & Contributors (3)" in full_text
+        assert "Reader One" in full_text
+        assert "Reader Three" in full_text
         assert "Captured Vocabulary (1)" in full_text
         assert "Flashcards & Teach-Back Prompts (1)" in full_text
         assert "Why does orthogonality reduce risk when changing code?" in full_text
@@ -184,3 +193,6 @@ def test_export_captures_pdf_with_flashcards_study_pack(tmp_path: Path):
         assert "Topic 3. Software Entropy (p.1)" in full_text
     finally:
         doc.close()
+
+    csv_bytes, _, _ = store.export_words("demo-book", fmt="csv", session_id="02-chapter-2", readers=["Reader One", "Reader Two"])
+    assert "Reader One · Reader Two" in csv_bytes.decode("utf-8-sig")

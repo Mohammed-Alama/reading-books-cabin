@@ -945,14 +945,23 @@ function triggerWordExport(fmt, forceIncludeCards = null) {
     scope === 'book'
       ? `/api/tracks/${slug}/export-words.${fmt}`
       : `/api/tracks/${slug}/sessions/${encodeURIComponent(appState.sessionId)}/export.${fmt}`;
+  const params = new URLSearchParams();
   if (includeCards) {
-    const params = new URLSearchParams({ includeCards: '1' });
+    params.set('includeCards', '1');
     if (scope === 'session' && el.cardsThisChapterOnly.checked) {
       const chNum = inferChapterForPage(appState.activeTrack, appState.page);
       if (chNum) params.set('chapter', String(chNum));
     }
-    url += `?${params.toString()}`;
   }
+  const activeReaders = (el.readersInput.value || '')
+    .split(/[\n,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (activeReaders.length) {
+    params.set('readers', activeReaders.join(','));
+  }
+  const qs = params.toString();
+  if (qs) url += `?${qs}`;
   const a = document.createElement('a');
   a.href = url;
   a.download = '';

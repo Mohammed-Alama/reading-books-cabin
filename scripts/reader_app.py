@@ -268,12 +268,15 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
                 ch_raw = (query.get("chapter") or [""])[0].strip()
                 chapter = int(ch_raw) if ch_raw.isdigit() else None
+                readers_param = query.get("readers")
+                readers = [r.strip() for part in readers_param for r in part.split(",") if r.strip()] if readers_param is not None else None
                 data, ctype, filename = self.server.store.export_words(
                     slug,
                     fmt=fmt,
                     session_id=session_id,
                     include_cards=include_cards,
                     chapter=chapter,
+                    readers=readers,
                 )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", ctype)
@@ -296,12 +299,15 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
                 ch_raw = (query.get("chapter") or [""])[0].strip()
                 chapter = int(ch_raw) if ch_raw.isdigit() else None
+                readers_param = query.get("readers")
+                readers = [r.strip() for part in readers_param for r in part.split(",") if r.strip()] if readers_param is not None else None
                 data, ctype, filename = self.server.store.export_words(
                     slug,
                     fmt=fmt,
                     session_id=None,
                     include_cards=include_cards,
                     chapter=chapter,
+                    readers=readers,
                 )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", ctype)

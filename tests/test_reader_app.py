@@ -158,11 +158,13 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     assert saved_cap["partOfSpeech"] == "adjective"
     assert saved_cap["meaning"] == "Sure, positive, not doubting."
 
-    status, headers, csv_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.csv")
+    status, headers, csv_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.csv?readers=Host,Guest")
     assert status == 200
     assert "text/csv" in headers.get("Content-Type", "")
     assert "attachment;" in headers.get("Content-Disposition", "")
-    assert "Sure, positive, not doubting." in csv_body.decode("utf-8-sig")
+    decoded_csv = csv_body.decode("utf-8-sig")
+    assert "Sure, positive, not doubting." in decoded_csv
+    assert "Host · Guest" in decoded_csv
 
     status, headers, pdf_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.pdf?includeCards=1")
     assert status == 200
