@@ -203,6 +203,20 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, self.server.store.get_all_captures(raw_segments[2]))
                 return
 
+            if method == "POST" and len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "bookmark":
+                body = self._read_json_body()
+                bm = self.server.store.save_bookmark(
+                    slug=raw_segments[2],
+                    page=body.get("page"),
+                    chapter=body.get("chapter"),
+                    scroll_ratio=body.get("scrollRatio"),
+                    snippet=body.get("snippet", ""),
+                    session_id=body.get("sessionId", ""),
+                    next_reader=body.get("nextReader", ""),
+                )
+                self._send_json(HTTPStatus.OK, {"bookmark": bm})
+                return
+
             if len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "hints":
                 slug = raw_segments[2]
                 if method == "GET":
@@ -266,6 +280,102 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                     return
 
             if (
+                len(raw_segments) == 6
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "notes"
+            ):
+                slug, session_id = raw_segments[2], raw_segments[4]
+                if method == "GET":
+                    self._send_json(HTTPStatus.OK, self.server.store.get_notes(slug, session_id))
+                    return
+                if method == "POST":
+                    body = self._read_json_body()
+                    item = self.server.store.add_note(
+                        slug,
+                        session_id,
+                        kind=body.get("kind", "question"),
+                        text=body.get("text", ""),
+                        page=body.get("page", 1),
+                        chapter=body.get("chapter"),
+                    )
+                    self._send_json(HTTPStatus.CREATED, {"note": item})
+                    return
+
+            if (
+                len(raw_segments) == 7
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "notes"
+            ):
+                slug, session_id, nid = raw_segments[2], raw_segments[4], raw_segments[6]
+                if method == "PATCH":
+                    body = self._read_json_body()
+                    updated = self.server.store.patch_note(
+                        slug,
+                        session_id,
+                        nid,
+                        text=body.get("text"),
+                        resolved=body.get("resolved"),
+                        kind=body.get("kind"),
+                    )
+                    self._send_json(HTTPStatus.OK, {"note": updated})
+                    return
+                if method == "DELETE":
+                    removed = self.server.store.delete_note(slug, session_id, nid)
+                    if not removed:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Note not found"})
+                        return
+                    self._send_json(HTTPStatus.OK, {"deleted": True, "id": nid})
+                    return
+
+            if (
+                method == "POST"
+                and len(raw_segments) == 6
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "wrap-up"
+            ):
+                slug, session_id = raw_segments[2], raw_segments[4]
+                body = self._read_json_body()
+                result = self.server.store.wrap_up_session(
+                    slug,
+                    session_id,
+                    chapter=body.get("chapter"),
+                    stop_page=body.get("stopPage"),
+                    scroll_ratio=body.get("scrollRatio"),
+                    stop_snippet=body.get("stopSnippet", ""),
+                    next_reader=body.get("nextReader", ""),
+                    readers=body.get("readers"),
+                    pages_covered=body.get("pagesCovered", ""),
+                    include_cards=bool(body.get("includeCards", True)),
+                    include_cloze=bool(body.get("includeCloze", True)),
+                    rebuild_site=bool(body.get("rebuildSite", True)),
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if (
+                method in ("GET", "HEAD")
+                and len(raw_segments) == 8
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] == "captures"
+                and raw_segments[7] == "card.png"
+            ):
+                slug, session_id, cid = raw_segments[2], raw_segments[4], raw_segments[6]
+                png_bytes, fname = self.server.store.render_capture_card_png(slug, session_id, cid)
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(png_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(png_bytes)
+                return
+
+            if (
                 method in ("GET", "HEAD")
                 and len(raw_segments) == 6
                 and raw_segments[:2] == ["api", "tracks"]
@@ -275,6 +385,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 slug, session_id = raw_segments[2], raw_segments[4]
                 fmt = "csv" if raw_segments[5].endswith(".csv") else "pdf"
                 include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
+                include_cloze = (query.get("includeCloze") or ["0"])[0].lower() in ("1", "true", "yes")
                 ch_raw = (query.get("chapter") or [""])[0].strip()
                 chapter = int(ch_raw) if ch_raw.isdigit() else None
                 readers_param = query.get("readers")
@@ -284,6 +395,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                     fmt=fmt,
                     session_id=session_id,
                     include_cards=include_cards,
+                    include_cloze=include_cloze,
                     chapter=chapter,
                     readers=readers,
                 )
@@ -306,6 +418,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 slug = raw_segments[2]
                 fmt = "csv" if raw_segments[3].endswith(".csv") else "pdf"
                 include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
+                include_cloze = (query.get("includeCloze") or ["0"])[0].lower() in ("1", "true", "yes")
                 ch_raw = (query.get("chapter") or [""])[0].strip()
                 chapter = int(ch_raw) if ch_raw.isdigit() else None
                 readers_param = query.get("readers")
@@ -315,6 +428,7 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                     fmt=fmt,
                     session_id=None,
                     include_cards=include_cards,
+                    include_cloze=include_cloze,
                     chapter=chapter,
                     readers=readers,
                 )

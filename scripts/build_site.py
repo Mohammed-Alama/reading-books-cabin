@@ -82,6 +82,17 @@ def build_site(repo_root: Path, templates_dir: Path | None = None, out_dir: Path
         )
         (track_out / "vocab.html").write_text(vocab_html, encoding="utf-8")
 
+        concept_map_tpl = templates_dir / "concept-map.html"
+        if concept_map_tpl.exists():
+            map_html = _render_template(
+                concept_map_tpl,
+                {
+                    "{{BOOK_TITLE}}": html.escape(book["title"]),
+                    "{{MAP_DATA_JSON}}": _safe_json_for_script(cards_data),
+                },
+            )
+            (track_out / "map.html").write_text(map_html, encoding="utf-8")
+
         downloads: dict[str, str] = {}
         exports_dir = track_dir / "decks" / "exports"
         if exports_dir.exists():
@@ -118,6 +129,7 @@ def build_site(repo_root: Path, templates_dir: Path | None = None, out_dir: Path
                 "vocabCount": len(glossary_data.get("entries", [])),
                 "deckUrl": f"tracks/{slug}/deck.html",
                 "vocabUrl": f"tracks/{slug}/vocab.html",
+                "mapUrl": f"tracks/{slug}/map.html",
                 "downloads": downloads,
                 "sessions": sessions,
             }

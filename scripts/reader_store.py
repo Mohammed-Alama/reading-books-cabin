@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 import pymupdf
+import yaml
 
 if str(Path(__file__).resolve().parent.parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -24,8 +25,16 @@ from scripts.export_words import (
     select_track_cards_for_export,
 )
 from scripts.extract_pdf_highlights import _find_surrounding_sentence, _normalize_slug
-from scripts.schemas import load_json, load_yaml, validate_captures_json, validate_reading_hints_json
+from scripts.schemas import (
+    load_json,
+    load_yaml,
+    validate_book_yaml,
+    validate_captures_json,
+    validate_notes_json,
+    validate_reading_hints_json,
+)
 from scripts.tech_terms import lookup_tech_meaning
+from scripts.word_card_png import render_word_card_png
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
@@ -203,6 +212,15 @@ class ReaderStore:
             raise InvalidIdentifierError(f"Unsafe session path: {session_id!r}")
         return cap_path
 
+    def _notes_path(self, slug: str, session_id: str) -> Path:
+        validate_slug(session_id, "session id")
+        track_dir = self._track_dir(slug)
+        sessions_root = (track_dir / "sessions").resolve()
+        note_path = (sessions_root / session_id / "notes.json").resolve()
+        if not note_path.is_relative_to(sessions_root):
+            raise InvalidIdentifierError(f"Unsafe session path: {session_id!r}")
+        return note_path
+
     def _state_path(self) -> Path:
         return self.repo_root / "cabin" / "logs" / "private" / "reader-state.json"
 
@@ -271,6 +289,7 @@ class ReaderStore:
                     "pdfAvailable": pdf_available,
                     "chapters": book.get("chapters", []),
                     "sessions": sessions,
+                    "lastBookmark": book.get("lastBookmark"),
                 }
             )
         return {
@@ -569,12 +588,185 @@ class ReaderStore:
             cap_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             return True
 
+    def save_bookmark(
+        self,
+        slug: str,
+        page: int,
+        chapter: int | None = None,
+        scroll_ratio: float | None = None,
+        snippet: str = "",
+        session_id: str = "",
+        next_reader: str = "",
+    ) -> dict[str, Any]:
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            raise ValueError("Bookmark page must be a positive integer")
+        track_dir = self._track_dir(slug)
+        book_path = track_dir / "book.yaml"
+        now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+        with self._lock:
+            book = load_yaml(book_path)
+            resolved_ch = int(chapter) if (isinstance(chapter, int) and not isinstance(chapter, bool) and chapter >= 1) else self._infer_chapter(book, page)
+            clean_snippet = re.sub(r"\s+", " ", (snippet or "")).strip()[:220]
+            bm: dict[str, Any] = {
+                "page": int(page),
+                "chapter": resolved_ch,
+                "snippet": clean_snippet,
+                "sessionId": (session_id or "").strip(),
+                "savedAt": now_iso,
+            }
+            if scroll_ratio is not None:
+                bm["scrollRatio"] = max(0.0, min(1.0, round(float(scroll_ratio), 4)))
+            book["currentChapter"] = resolved_ch
+            book["lastBookmark"] = bm
+            validate_book_yaml(book, str(book_path))
+            book_path.write_text(yaml.safe_dump(book, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        # Keep private member nextReader strictly inside .gitignore'd reader-state.json
+        state = self.load_state()
+        bookmarks_private = dict(state.get("bookmarks") or {})
+        bookmarks_private[slug] = {
+            **bm,
+            "nextReader": re.sub(r"\s+", " ", (next_reader or "")).strip(),
+        }
+        self.save_state({"bookmarks": bookmarks_private})
+        return {**bm, "nextReader": bookmarks_private[slug]["nextReader"]}
+
+    def get_notes(self, slug: str, session_id: str) -> dict[str, Any]:
+        note_path = self._notes_path(slug, session_id)
+        if not note_path.exists():
+            return {"book": slug, "sessionId": session_id, "items": []}
+        return load_json(note_path)
+
+    def add_note(
+        self,
+        slug: str,
+        session_id: str,
+        *,
+        kind: str = "question",
+        text: str = "",
+        page: int = 1,
+        chapter: int | None = None,
+    ) -> dict[str, Any]:
+        cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+        if not cleaned:
+            raise ValueError("Note text cannot be empty")
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            raise ValueError("Page must be a positive integer")
+        track_dir = self._track_dir(slug)
+        book = load_yaml(track_dir / "book.yaml")
+        note_path = self._notes_path(slug, session_id)
+        resolved_ch = int(chapter) if (isinstance(chapter, int) and not isinstance(chapter, bool) and chapter >= 1) else self._infer_chapter(book, page)
+        now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        nid = f"{slug}:{kind}:p{page}:{_normalize_slug(cleaned)[:32]}"
+
+        with self._lock:
+            payload = self.get_notes(slug, session_id)
+            items = list(payload.get("items", []))
+            existing_ids = {i["id"] for i in items}
+            base_id = nid
+            suffix = 2
+            while nid in existing_ids:
+                nid = f"{base_id}-{suffix}"
+                suffix += 1
+            item = {
+                "id": nid,
+                "kind": kind if kind in ("question", "insight") else "question",
+                "text": cleaned,
+                "page": int(page),
+                "chapter": resolved_ch,
+                "createdAt": now_iso,
+                "resolved": False,
+            }
+            items.append(item)
+            new_payload = {"book": slug, "sessionId": session_id, "items": items}
+            validate_notes_json(new_payload, str(note_path))
+            note_path.parent.mkdir(parents=True, exist_ok=True)
+            note_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return item
+
+    def patch_note(
+        self,
+        slug: str,
+        session_id: str,
+        note_id: str,
+        *,
+        text: str | None = None,
+        resolved: bool | None = None,
+        kind: str | None = None,
+    ) -> dict[str, Any]:
+        note_path = self._notes_path(slug, session_id)
+        with self._lock:
+            payload = self.get_notes(slug, session_id)
+            items = list(payload.get("items", []))
+            target = next((n for n in items if n["id"] == note_id), None)
+            if target is None:
+                raise FileNotFoundError(f"Note not found: {note_id}")
+            if text is not None and str(text).strip():
+                target["text"] = re.sub(r"\s+", " ", str(text)).strip()
+            if resolved is not None:
+                target["resolved"] = bool(resolved)
+            if kind is not None and kind in ("question", "insight"):
+                target["kind"] = kind
+            new_payload = {"book": slug, "sessionId": session_id, "items": items}
+            validate_notes_json(new_payload, str(note_path))
+            note_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return target
+
+    def delete_note(self, slug: str, session_id: str, note_id: str) -> bool:
+        note_path = self._notes_path(slug, session_id)
+        with self._lock:
+            payload = self.get_notes(slug, session_id)
+            items = list(payload.get("items", []))
+            remaining = [n for n in items if n["id"] != note_id]
+            if len(remaining) == len(items):
+                return False
+            new_payload = {"book": slug, "sessionId": session_id, "items": remaining}
+            validate_notes_json(new_payload, str(note_path))
+            note_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return True
+
+    def render_capture_card_png(self, slug: str, session_id: str, capture_id: str) -> tuple[bytes, str]:
+        track_dir = self._track_dir(slug)
+        book = load_yaml(track_dir / "book.yaml")
+        payload = self.get_captures(slug, session_id)
+        cap = next((c for c in payload.get("captures", []) if c["id"] == capture_id), None)
+        if cap is None:
+            raise FileNotFoundError(f"Capture not found: {capture_id}")
+        entry = dict(cap)
+        if entry.get("term") and (not entry.get("meaning") or not entry.get("arabicHint") or not entry.get("techMeaning")):
+            info = self.lookup_word(slug, str(entry["term"]))
+            for k in ("ipa", "partOfSpeech", "meaning", "techMeaning", "arabicHint", "syllables"):
+                if info.get(k) and not entry.get(k):
+                    entry[k] = info[k]
+        png = render_word_card_png(
+            term=str(entry.get("term") or ""),
+            ipa=str(entry.get("ipa") or ""),
+            syllables=str(entry.get("syllables") or ""),
+            part_of_speech=str(entry.get("partOfSpeech") or ""),
+            meaning=str(entry.get("meaning") or ""),
+            tech_meaning=str(entry.get("techMeaning") or ""),
+            arabic_hint=str(entry.get("arabicHint") or ""),
+            context_sentence=str(entry.get("contextSentence") or ""),
+            book_title=book["title"],
+            chapter=entry.get("chapter"),
+            page=entry.get("page"),
+        )
+        fname = f"{_normalize_slug(str(entry.get('term') or 'word'))}-word-card.png"
+        return png, fname
+
+    def wrap_up_session(self, slug: str, session_id: str, **kwargs: Any) -> dict[str, Any]:
+        from scripts.session_wrapup import run_session_wrapup
+
+        return run_session_wrapup(self, slug=slug, session_id=session_id, **kwargs)
+
     def export_words(
         self,
         slug: str,
         fmt: str,
         session_id: str | None = None,
         include_cards: bool = False,
+        include_cloze: bool = False,
         chapter: int | None = None,
         readers: list[str] | None = None,
     ) -> tuple[bytes, str, str]:
@@ -624,6 +816,15 @@ class ReaderStore:
                 if include_cards
                 else []
             )
+            session_notes: list[dict[str, Any]] = []
+            if session_id is not None:
+                session_notes = list(self.get_notes(slug, session_id).get("items", []))
+            else:
+                sessions_dir = track_dir / "sessions"
+                if sessions_dir.exists():
+                    for npath in sorted(sessions_dir.glob("*/notes.json")):
+                        session_notes.extend(load_json(npath).get("items", []))
+
             data = export_captures_pdf(
                 enriched,
                 book_title=book["title"],
@@ -632,8 +833,10 @@ class ReaderStore:
                 authors=book.get("authors", []),
                 cards=selected_cards,
                 readers=clean_readers,
+                notes=session_notes,
+                include_cloze=include_cloze,
             )
-            fname = f"{slug}-{suffix}-study-pack.pdf" if include_cards else f"{slug}-{suffix}-words.pdf"
+            fname = f"{slug}-{suffix}-study-pack.pdf" if (include_cards or include_cloze) else f"{slug}-{suffix}-words.pdf"
             return data, "application/pdf", fname
         raise ValueError(f"Unsupported export format: {fmt!r}")
 

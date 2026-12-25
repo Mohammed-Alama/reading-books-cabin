@@ -222,9 +222,10 @@
             </div>
             <div class="space-y-2.5">
               ${readLiveBtn}
-              <div class="grid grid-cols-2 gap-2.5">
-                <a href="${escapeHtml(t.deckUrl)}" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-xs sm:text-sm font-bold text-center transition">Live Flashcards</a>
-                <a href="${escapeHtml(t.vocabUrl)}" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold text-center transition">English Vocab</a>
+              <div class="grid grid-cols-3 gap-2">
+                <a href="${escapeHtml(t.deckUrl)}" class="py-2.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-xs font-bold text-center transition">Flashcards</a>
+                <a href="${escapeHtml(t.vocabUrl)}" class="py-2.5 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold text-center transition">Vocab &amp; Quiz</a>
+                <a href="${escapeHtml(t.mapUrl || '#')}" class="py-2.5 px-2.5 rounded-xl border border-indigo-400/45 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-xs font-bold text-center transition">Concept Map</a>
               </div>
               ${dlButtons.length ? `<div class="flex flex-wrap gap-2">${dlButtons.join('')}</div>` : ''}
             </div>

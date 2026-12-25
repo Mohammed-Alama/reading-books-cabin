@@ -45,6 +45,7 @@ export class PdfViewer {
     this.hintsByPage = new Map();
     this.glossaryMap = new Map();
     this.seenWordsMap = new Map(); // lowerTerm -> earliest capture across book sessions
+    this.hintLevel = 'b1';
     this.activeCardId = null;
     this.pulsingCardId = null;
     this.previewSelection = null; // { page, rects }
@@ -510,6 +511,54 @@ export class PdfViewer {
     }
   }
 
+  setHintLevel(level = 'b1') {
+    const normalized = level === 'a1' || level === 'c1' ? level : 'b1';
+    if (this.hintLevel === normalized) return;
+    this.hintLevel = normalized;
+    for (const [pageNum, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null) {
+        this._renderWordHintsForSlot(pageNum, slot);
+      }
+    }
+  }
+
+  getVisibleSnippet(pageNum = this.currentPage) {
+    const slot = this.slots.get(Number(pageNum));
+    if (!slot || !slot.textLayer) return '';
+    const stageRect = this.stageEl.getBoundingClientRect();
+    const lines = [];
+    for (const span of slot.textLayer.querySelectorAll('span')) {
+      const txt = (span.textContent || '').trim();
+      if (txt.length < 4) continue;
+      const r = span.getBoundingClientRect();
+      if (r.bottom >= stageRect.top + 20 && r.top <= stageRect.bottom - 20) {
+        lines.push(txt);
+        if (lines.join(' ').length >= 130) break;
+      }
+    }
+    return lines.join(' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  }
+
+  getPageScrollRatio(pageNum = this.currentPage) {
+    const slot = this.slots.get(Number(pageNum));
+    if (!slot || !slot.el) return 0;
+    const slotTop = slot.el.offsetTop;
+    const slotHeight = Math.max(1, slot.el.offsetHeight);
+    const ratio = (this.stageEl.scrollTop - slotTop) / slotHeight;
+    return Math.max(0, Math.min(1, Number(ratio.toFixed(4))));
+  }
+
+  scrollToPageRatio(pageNum, ratio = 0, behavior = 'auto') {
+    const clamped = Math.max(1, Math.min(this.numPages || 1, Number(pageNum) || 1));
+    const slot = this.slots.get(clamped);
+    if (!slot) return;
+    const r = Math.max(0, Math.min(0.95, Number(ratio) || 0));
+    const top = Math.max(0, slot.el.offsetTop + slot.el.offsetHeight * r - 12);
+    this.currentPage = clamped;
+    this.stageEl.scrollTo({ top, behavior });
+    this._scheduleVisibleRender();
+  }
+
   setGlossary(entries = []) {
     this.glossaryMap.clear();
     for (const entry of entries) {
@@ -604,7 +653,7 @@ export class PdfViewer {
           Number(seenCap.page) !== Number(pageNum) &&
           !currentPageCapturedTerms.has(lower);
 
-        const baseHint = getWordReadingHint(raw, this.glossaryMap);
+        const baseHint = getWordReadingHint(raw, this.glossaryMap, this.hintLevel);
         if (!baseHint && !isCrossPageSeen) continue;
 
         const range = document.createRange();
@@ -645,13 +694,14 @@ export class PdfViewer {
 
     if (!candidates.length) return;
 
-    // Prioritize seen-before recall, idioms, curated glossary & tricky words; keep pages clean
+    // Prioritize seen-before recall, idioms, curated glossary & tricky words; density scales with CEFR hintLevel
     candidates.sort((a, b) => b.priority - a.priority || a.y - b.y);
-    const chosen = candidates.slice(0, 18);
+    const maxHints = this.hintLevel === 'a1' ? 26 : this.hintLevel === 'c1' ? 14 : 18;
+    const chosen = candidates.slice(0, maxHints);
     slot.wordHints = chosen;
 
     const placedRubies = [];
-    const MAX_RUBIES = 7;
+    const MAX_RUBIES = this.hintLevel === 'a1' ? 10 : this.hintLevel === 'c1' ? 6 : 7;
     const frag = document.createDocumentFragment();
 
     for (const item of chosen) {

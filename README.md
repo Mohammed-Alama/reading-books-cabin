@@ -23,7 +23,7 @@ Browse the published GitHub Pages site at **[mohammed-alama.github.io/reading-bo
 
 | Book Track | Status | Study Resources |
 | :--- | :--- | :--- |
-| **The Pragmatic Programmer** *(20th Anniversary Edition)* | 🟢 Active | [3D Flashcards Deck](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/deck.html) · [English Vocab Sheet](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/vocab.html) · Anki `.apkg` & `.csv` |
+| **The Pragmatic Programmer** *(20th Anniversary Edition)* | 🟢 Active | [3D Flashcards Deck](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/deck.html) · [Vocab & Cloze Quiz](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/vocab.html) · [Concept Map](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/map.html) · Anki `.apkg` & `.csv` |
 | **Designing Data-Intensive Applications** *(Martin Kleppmann)* | 🗓️ Planned | Track scaffolded in [`tracks/designing-data-intensive-applications/`](tracks/designing-data-intensive-applications/) |
 
 ---
@@ -34,23 +34,31 @@ Browse the published GitHub Pages site at **[mohammed-alama.github.io/reading-bo
 - **Continuous Scrollable PDF Viewer** with **3 reading themes** (`Dark`, `Sepia`, `Paper`), **Zen Mode (`F`)** for full-width Google Meet screen sharing, **Quick Page Jump (`P`)**, **Keyboard-Driven Zoom (`+` / `-` / `0` / `Z`)**, and native **PDF link navigation** (clicking internal TOC / cross-reference links jumps straight to the target page without opening word capture).
 - **Auto-Moving Spotlight Reading Ruler (`L`)** calibrated with **7 CEFR-friendly speeds** (`1: A1 Gentle` → `2: A2 Easy` → `3: B1 Slow` → `4: B2 Steady` → `5: C1 Smooth` → `6: Brisk` → `7: Fast`), `Space` play/pause, automatic **Auto-Skip** over empty page margins/breaks, and instant **Skip (`N`)**.
 - **Discussion Timer (`T`) & Read-Aloud Turn Queue (`R`)** with `10 / 15 / 20 min` presets, chime toggle, and a private local attendee queue whose contributors are credited automatically in exported session Study Packs.
+- **Exact "Where We Stopped" Bookmark & Resume Banner (`📍 Stop Here`):** Save exact page, scroll position, visible snippet, and next reader at the end of a call — next session greets you with a 1-click **Jump & Resume** banner and keeps `book.yaml` up to date.
+- **Live Question Parking Lot & Aha-Moments (`?`):** Pin member questions (`❓`) or engineering insights (`💡`) to the exact PDF page while reading; jump back on click, mark resolved, and auto-include them in exported PDFs and HiredCamp recaps.
 
 ### 2. English Fluency & Word-Capture Suite (PopClip-Free)
 - **Zero-Interference Word & Idiom Capture:** Click any word or drag across an idiom on the PDF without triggering macOS PopClip. Instantly fetches **IPA**, part of speech, plain-English definition, **💻 "In Software" meaning** (100+ engineering terms like *coupling*, *entropy*, *orthogonal*, *contract*, *harness*), and **live Arabic translation**, saving directly to `captures.json` with the full book sentence.
 - **Google Voice Normal (`1×`) & Slow (`0.75×`) Audio:** Press **`P`** for normal pronunciation or **`S`** for pitch-preserved `0.75×` slow syllable playback in the popover, hover coach, Words tab, and speaking drill.
-- **On-Word Reading Coach (`Word Hints H`):**
+- **On-Word Reading Coach (`Word Hints H`) + CEFR Hint-Level Dial (`A1/A2` · `B1/B2` · `C1`):**
+  - **Adaptive Density Dial:** Switch between **A1/A2 Assist** (more everyday multi-syllable guides), **B1/B2 Balanced**, and **C1 Focus** (idioms, pronunciation traps, sound-alikes & software terms only).
   - **Pronunciation Ruby Chips:** Clickable amber syllable guides above tricky words (`or-tho-go-NAL-i-ty`, `ri-ver-suh-BIL-i-tee`, `KUP-ling`) that play audio in one click.
   - **65+ Tech Idiom & Phrasal-Verb Auto-Hints:** Violet underlines with plain-English + Arabic glosses so readers never translate idioms word-for-word.
   - **40+ Sound-Alike / Confusion Warnings:** Instant hover tips for commonly confused pairs (*affect vs effect*, *principle vs principal*, *ensure vs insure*, *loose vs lose*).
   - **↻ Cross-Chapter "Seen Before" Badges:** Highlights words already captured in earlier chapters for natural spaced recall while reading.
 - **1-Click `🎙 Speak & Shadow` Mini-Drill:** A 60-second wrap-up carousel right inside the **Words (`W`)** tab (`Normal 1×` → `Slow 0.75×` → `Reveal Meaning, Software Context & Book Quote` → `Speaking Prompt`) so attendees actually pronounce new words aloud before ending the call.
+- **Interactive Fill-in-the-Blank (Cloze) Quiz Mode:** Automatically turns captured words and their actual book sentences into a live interactive quiz on the Study Hub (`vocab.html`) with Word Bank, score tracking, hints, and audio — plus an optional printable Cloze worksheet page inside exported Study Pack PDFs.
+- **1-Click "Word of the Day" Social Card (`1080×1080` PNG):** Export any captured word (term, IPA, syllables, `💻 In Software`, Arabic anchor, and book quote) as a JetBrains-styled PNG card ready to share in HiredCamp chat.
 
 ### 3. Deterministic Flashcards, Study Packs & Anki Exports
 - **Exact PDF Line Anchors (`C` / `O`):** Every flashcard links deterministically to its source PDF page and lines. Cycling cards in the sidebar auto-scrolls the book, pulses the exact passage, renders clickable **`🃏 Tip` pins**, and lists **Connected Sections** for 1-click cross-chapter jumps.
+- **Interactive Book Concept Map (`map.html`):** Visualizes how `relatedSections` connect across chapters (e.g., *ETC ↔ DRY ↔ Orthogonality ↔ Reversibility ↔ Decoupling*) with chapter filters, pan/zoom, and 1-click jumps to flashcards or exact PDF lines.
 - **1-Click Styled PDF Study Pack & UTF-8 BOM CSV Export:** Generates a compact, print-ready A4 editorial PDF (~125 KB with subsetted IPA + RTL Arabic fonts) combining:
-  - **Session Readers & Contributors** recognition banner
+  - **Session Readers & Contributors** recognition banner + **Questions & Key Insights**
   - **Part 1:** Captured Vocabulary cards (IPA, syllables, `💻 In Software`, live Arabic, book quote, notes)
   - **Part 2:** Matching Chapter Flashcards & Teach-Back Prompts
+  - **Part 3:** Fill-in-the-Blank (Cloze) Practice Worksheet with Word Bank & Answer Key
+- **1-Click "Wrap Up Session" Pipeline (`🚀 Wrap Up Session`):** Enriches `captures.json`, merges new terms into `glossary.json`/`glossary.md`, bookmarks where you stopped, rebuilds Anki `.apkg` + `docs/`, exports the Study Pack PDF, and generates a ready-to-paste bilingual Egyptian Arabic + English HiredCamp recap.
 - **Standalone Study Hub & Anki Decks:** Rebuilds static GitHub Pages (`docs/`) with a full-screen 3D Flashcards Deck (Presenter Mode, live notes, chapter/style filters, `← Book`), English Vocabulary & Speaking Sheet, and deterministic-GUID `.apkg` / `.csv` Anki exports.
 
 ### 4. AI-Native Cabin Skills & Subagents (`.agents/`)
@@ -84,7 +92,7 @@ Every primary control in the Live Reader is keyboard-driven with explicit keycap
 | | `N` / `Enter` / `D` / `Esc` | Focus Quick Note / Capture or Update / Remove Word / Close |
 | **Sidebar & Study Deck** | `W` / `C` / `Q` | Switch to Words / Cards / Timer & Turn Queue tab |
 | | `[` / `]` / `X` / `O` | Prev Card / Next Card / Flip Card / Jump PDF to Card Passage |
-| | `T` / `R` | Start or Pause Discussion Timer / Advance to Next Reader |
+| | `T` / `R` / `?` | Start or Pause Timer / Next Reader / Pin Question or Aha-Moment |
 | | `G` / `V` / `A` | Open Full-Screen 3D Deck / Vocab Sheet / Manual Add Word |
 
 ---

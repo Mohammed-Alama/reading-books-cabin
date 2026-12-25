@@ -13,6 +13,7 @@ VALID_CAPTURE_SOURCES = {"pdf-highlight", "live-app", "manual"}
 VALID_CAPTURE_STATUSES = {"new", "curated", "skipped"}
 VALID_CARD_STYLES = {"concept", "scenario", "vocab"}
 VALID_HINT_KINDS = {"stop", "swap", "tip", "question"}
+VALID_NOTE_KINDS = {"question", "insight"}
 
 
 class SchemaError(ValueError):
@@ -90,6 +91,18 @@ def validate_book_yaml(data: Any, path: str = "book.yaml") -> None:
         if "endPage" in c and c["endPage"] is not None:
             _require_int(c, "endPage", path, f"chapters[{idx}]")
         _require_enum(c, "status", VALID_CHAPTER_STATUSES, path, f"chapters[{idx}]")
+
+    if "lastBookmark" in root and root["lastBookmark"] is not None:
+        bm = _require_dict(root["lastBookmark"], path, "book.lastBookmark")
+        _require_int(bm, "page", path, "book.lastBookmark")
+        _require_int(bm, "chapter", path, "book.lastBookmark")
+        if "scrollRatio" in bm and bm["scrollRatio"] is not None:
+            sr = bm["scrollRatio"]
+            if isinstance(sr, bool) or not isinstance(sr, (int, float)) or not (0.0 <= float(sr) <= 1.0):
+                raise SchemaError(f"{path}: book.lastBookmark.scrollRatio must be a number in [0.0, 1.0]")
+        for opt_str in ("snippet", "sessionId", "savedAt"):
+            if opt_str in bm and bm[opt_str] is not None:
+                _require_str(bm, opt_str, path, "book.lastBookmark", allow_empty=True)
 
 
 def _validate_rects_list(rects: Any, path: str, label: str) -> None:
@@ -245,6 +258,29 @@ def validate_reading_hints_json(data: Any, path: str = "reading-hints.json") -> 
                 raise SchemaError(f"{path}: hints[{idx}].y must be a number in [0.0, 1.0]")
 
 
+def validate_notes_json(data: Any, path: str = "notes.json") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "book", path, "notes")
+    _require_str(root, "sessionId", path, "notes")
+    items = root.get("items")
+    if not isinstance(items, list):
+        raise SchemaError(f"{path}: items must be a list")
+    seen_ids: set[str] = set()
+    for idx, item in enumerate(items):
+        n = _require_dict(item, path, f"items[{idx}]")
+        nid = _require_str(n, "id", path, f"items[{idx}]")
+        if nid in seen_ids:
+            raise SchemaError(f"{path}: duplicate note id {nid!r}")
+        seen_ids.add(nid)
+        _require_enum(n, "kind", VALID_NOTE_KINDS, path, f"items[{idx}]")
+        _require_str(n, "text", path, f"items[{idx}]")
+        _require_int(n, "page", path, f"items[{idx}]")
+        _require_int(n, "chapter", path, f"items[{idx}]")
+        _require_str(n, "createdAt", path, f"items[{idx}]")
+        if "resolved" in n and not isinstance(n["resolved"], bool):
+            raise SchemaError(f"{path}: items[{idx}].resolved must be a boolean")
+
+
 def load_yaml(path: Path) -> Any:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
@@ -291,6 +327,9 @@ def validate_repo(root: Path) -> list[Path]:
             for cap_path in sorted(sessions_dir.glob("*/captures.json")):
                 validate_captures_json(load_json(cap_path), str(cap_path))
                 checked.append(cap_path)
+            for note_path in sorted(sessions_dir.glob("*/notes.json")):
+                validate_notes_json(load_json(note_path), str(note_path))
+                checked.append(note_path)
 
     return checked
 

@@ -511,11 +511,15 @@ export function lookupConfusionTip(rawWord) {
 
 /**
  * Analyze an English word and return a read-aloud hint object, or null if it's an everyday word.
+ * @param {string} rawWord
+ * @param {Map|null} glossaryMap
+ * @param {'a1'|'b1'|'c1'} hintLevel - CEFR hint density dial
  */
-export function getWordReadingHint(rawWord, glossaryMap = null) {
+export function getWordReadingHint(rawWord, glossaryMap = null, hintLevel = 'b1') {
   const cleaned = String(rawWord || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
   if (cleaned.length < 4 || /[^A-Za-z]/.test(cleaned)) return null;
   const lower = cleaned.toLowerCase();
+  const level = hintLevel === 'a1' || hintLevel === 'c1' ? hintLevel : 'b1';
   const techMeaning = lookupClientSoftwareMeaning(cleaned);
   const confusionTip = lookupConfusionTip(cleaned);
 
@@ -577,12 +581,17 @@ export function getWordReadingHint(rawWord, glossaryMap = null) {
     };
   }
 
-  // 4. Auto-detect long multi-syllable or tricky-pattern words (>= 9 letters)
-  if (cleaned.length < 9 || COMMON_LONG_SKIP.has(lower)) return null;
+  // 4. In C1 Focus mode, stop here (only idioms, seen-before, glossary, tricky traps, confusion & software terms)
+  if (level === 'c1') return null;
+
+  // 5. Auto-detect multi-syllable words (A1/A2 assists >= 6 letters / 2+ syllables; B1/B2 assists >= 9 letters / 3+ syllables)
+  const minLen = level === 'a1' ? 6 : 9;
+  const minSyl = level === 'a1' ? 2 : 3;
+  if (cleaned.length < minLen || COMMON_LONG_SKIP.has(lower)) return null;
   if (cleaned === cleaned.toUpperCase()) return null;
 
   const syl = splitSyllables(cleaned);
-  if (syl.length < 3) return null;
+  if (syl.length < minSyl) return null;
 
   const matchedPattern = PATTERN_TIPS.find((p) => p.re.test(lower));
   return {

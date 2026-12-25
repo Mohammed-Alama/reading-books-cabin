@@ -30,7 +30,12 @@ const el = {
   spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
   spotlightCloseBtn: document.getElementById('spotlightCloseBtn'),
   hintsToggleBtn: document.getElementById('hintsToggleBtn'),
+  bookmarkStopBtn: document.getElementById('bookmarkStopBtn'),
   addHintBtn: document.getElementById('addHintBtn'),
+  resumeBookmarkBanner: document.getElementById('resumeBookmarkBanner'),
+  resumeBookmarkText: document.getElementById('resumeBookmarkText'),
+  resumeJumpBtn: document.getElementById('resumeJumpBtn'),
+  resumeDismissBtn: document.getElementById('resumeDismissBtn'),
   activeReaderPill: document.getElementById('activeReaderPill'),
   activeReaderName: document.getElementById('activeReaderName'),
   headerTimerBtn: document.getElementById('headerTimerBtn'),
@@ -39,6 +44,7 @@ const el = {
   headerFullDeckLink: document.getElementById('headerFullDeckLink'),
   sidebarFullDeckLink: document.getElementById('sidebarFullDeckLink'),
   sidebarVocabLink: document.getElementById('sidebarVocabLink'),
+  sidebarMapLink: document.getElementById('sidebarMapLink'),
   zenBtn: document.getElementById('zenBtn'),
   sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
   pdfStage: document.getElementById('pdfStage'),
@@ -72,6 +78,7 @@ const el = {
   drillNextBtn: document.getElementById('drillNextBtn'),
   exportScopeSelect: document.getElementById('exportScopeSelect'),
   exportIncludeCards: document.getElementById('exportIncludeCards'),
+  exportIncludeCloze: document.getElementById('exportIncludeCloze'),
   exportWordsPdfBtn: document.getElementById('exportWordsPdfBtn'),
   exportWordsCsvBtn: document.getElementById('exportWordsCsvBtn'),
   cardsExportPdfBtn: document.getElementById('cardsExportPdfBtn'),
@@ -106,6 +113,28 @@ const el = {
   currentReaderLabel: document.getElementById('currentReaderLabel'),
   nextReaderBtn: document.getElementById('nextReaderBtn'),
   readersInput: document.getElementById('readersInput'),
+  notesCountBadge: document.getElementById('notesCountBadge'),
+  noteKindQuestionBtn: document.getElementById('noteKindQuestionBtn'),
+  noteKindInsightBtn: document.getElementById('noteKindInsightBtn'),
+  noteQuickInput: document.getElementById('noteQuickInput'),
+  noteAddBtn: document.getElementById('noteAddBtn'),
+  notesEmptyState: document.getElementById('notesEmptyState'),
+  notesList: document.getElementById('notesList'),
+  openWrapUpBtn: document.getElementById('openWrapUpBtn'),
+  wrapUpModal: document.getElementById('wrapUpModal'),
+  wrapUpCloseBtn: document.getElementById('wrapUpCloseBtn'),
+  wrapUpChapterInput: document.getElementById('wrapUpChapterInput'),
+  wrapUpPagesInput: document.getElementById('wrapUpPagesInput'),
+  wrapUpIncludeCards: document.getElementById('wrapUpIncludeCards'),
+  wrapUpIncludeCloze: document.getElementById('wrapUpIncludeCloze'),
+  wrapUpSaveBookmark: document.getElementById('wrapUpSaveBookmark'),
+  wrapUpRunBtn: document.getElementById('wrapUpRunBtn'),
+  wrapUpResultsBox: document.getElementById('wrapUpResultsBox'),
+  wrapUpSummaryGrid: document.getElementById('wrapUpSummaryGrid'),
+  wrapUpRecapTextarea: document.getElementById('wrapUpRecapTextarea'),
+  wrapUpCopyBtn: document.getElementById('wrapUpCopyBtn'),
+  wrapUpDownloadPdfBtn: document.getElementById('wrapUpDownloadPdfBtn'),
+  wrapUpDownloadCsvBtn: document.getElementById('wrapUpDownloadCsvBtn'),
   capturePopover: document.getElementById('capturePopover'),
   popTerm: document.getElementById('popTerm'),
   popPos: document.getElementById('popPos'),
@@ -148,6 +177,11 @@ const appState = {
   allCards: [],
   readingHints: [],
   hintsVisible: true,
+  hintLevel: 'b1',
+  notes: [],
+  activeNoteKind: 'question',
+  privateBookmarks: {},
+  activeResumeBookmark: null,
   filteredCards: [],
   cardIndex: 0,
   cardFlipped: false,
@@ -388,6 +422,7 @@ function scheduleStateSave() {
         zoom: appState.scale,
         pdfTheme: appState.pdfTheme,
         spotlightSpeed: appState.spotlightSpeed,
+        hintLevel: appState.hintLevel,
         readers: appState.readers,
         activeReaderIdx: appState.activeReaderIdx,
       }),
@@ -706,9 +741,11 @@ function defaultSessionForTrack(track) {
 function updateAttachedSiteLinks(slug) {
   const deckHref = `/site/tracks/${encodeURIComponent(slug)}/deck.html`;
   const vocabHref = `/site/tracks/${encodeURIComponent(slug)}/vocab.html`;
+  const mapHref = `/site/tracks/${encodeURIComponent(slug)}/map.html`;
   el.headerFullDeckLink.href = deckHref;
   el.sidebarFullDeckLink.href = deckHref;
   el.sidebarVocabLink.href = vocabHref;
+  el.sidebarMapLink.href = mapHref;
 }
 
 function syncPageIndicators(pageNum) {
@@ -755,7 +792,8 @@ async function selectTrack(slug, savedState = {}) {
   appState.page = Math.max(1, initialPage);
   appState.scale = sameBookSaved && savedState.zoom ? Number(savedState.zoom) : appState.scale;
 
-  await Promise.all([loadSessionCaptures(), loadAllTrackCaptures(), loadTrackCards(), loadTrackHints(), loadTrackGlossary()]);
+  await Promise.all([loadSessionCaptures(), loadSessionNotes(), loadAllTrackCaptures(), loadTrackCards(), loadTrackHints(), loadTrackGlossary()]);
+  refreshResumeBookmarkBanner();
 
   if (!track.pdfAvailable) {
     el.pdfPagesContainer.classList.add('hidden');
@@ -871,6 +909,287 @@ function toggleHintsVisibility() {
   el.hintsToggleBtn.classList.toggle('border-jb-border', !appState.hintsVisible);
   el.hintsToggleBtn.classList.toggle('text-jb-muted', !appState.hintsVisible);
   showToast(appState.hintsVisible ? 'Word Reading Hints ON' : 'Word Reading Hints OFF');
+}
+
+function setHintLevel(level, announce = true) {
+  const normalized = level === 'a1' || level === 'c1' ? level : 'b1';
+  appState.hintLevel = normalized;
+  viewer.setHintLevel(normalized);
+  document.querySelectorAll('.hint-level-btn').forEach((btn) => {
+    const active = btn.dataset.hintLevel === normalized;
+    btn.className = active
+      ? 'hint-level-btn px-1.5 py-1 rounded-md font-bold bg-teal-500/20 text-jb-teal transition'
+      : 'hint-level-btn px-1.5 py-1 rounded-md font-bold text-jb-muted hover:text-jb-bright transition';
+  });
+  scheduleStateSave();
+  if (announce) {
+    const labels = {
+      a1: 'Word Hints: A1/A2 Assist (more syllable guides)',
+      b1: 'Word Hints: B1/B2 Balanced',
+      c1: 'Word Hints: C1 Focus (idioms, traps & software terms)',
+    };
+    showToast(labels[normalized]);
+  }
+}
+
+// =========================================================================
+// EXACT "WHERE WE STOPPED" BOOKMARK & RESUME BANNER
+// =========================================================================
+function refreshResumeBookmarkBanner() {
+  if (!appState.activeTrack) {
+    el.resumeBookmarkBanner.classList.add('hidden');
+    return;
+  }
+  const slug = appState.activeTrack.slug;
+  const pubBm = appState.activeTrack.lastBookmark || null;
+  const privBm = (appState.privateBookmarks && appState.privateBookmarks[slug]) || null;
+  const bm = pubBm || privBm;
+  if (!bm || !bm.page) {
+    appState.activeResumeBookmark = null;
+    el.resumeBookmarkBanner.classList.add('hidden');
+    return;
+  }
+  const merged = { ...bm, nextReader: (privBm && privBm.nextReader) || '' };
+  appState.activeResumeBookmark = merged;
+  const parts = [`Ch ${merged.chapter || '?'} · p.${merged.page}`];
+  if (merged.snippet) parts.push(`“${merged.snippet.slice(0, 72)}${merged.snippet.length > 72 ? '…' : ''}”`);
+  if (merged.nextReader) parts.push(`Next reader: ${merged.nextReader}`);
+  el.resumeBookmarkText.textContent = parts.join(' — ');
+  el.resumeBookmarkBanner.classList.remove('hidden');
+}
+
+async function saveCurrentBookmark() {
+  if (!appState.activeTrack) return;
+  const slug = appState.activeTrack.slug;
+  const ch = inferChapterForPage(appState.activeTrack, appState.page);
+  const ratio = viewer.getPageScrollRatio(appState.page);
+  const snippet = viewer.getVisibleSnippet(appState.page);
+  const nextReaderName = appState.readers.length
+    ? appState.readers[appState.activeReaderIdx % appState.readers.length]
+    : '';
+  try {
+    const res = await apiJson(`/api/tracks/${encodeURIComponent(slug)}/bookmark`, {
+      method: 'POST',
+      body: JSON.stringify({
+        page: appState.page,
+        chapter: ch,
+        scrollRatio: ratio,
+        snippet,
+        sessionId: appState.sessionId,
+        nextReader: nextReaderName,
+      }),
+    });
+    appState.activeTrack.lastBookmark = res.bookmark;
+    appState.privateBookmarks[slug] = res.bookmark;
+    refreshResumeBookmarkBanner();
+    showToast(`📍 Saved stop point: Ch ${ch} · p.${appState.page}`);
+  } catch (err) {
+    showToast(`Bookmark failed: ${err.message}`);
+  }
+}
+
+// =========================================================================
+// LIVE QUESTION PARKING LOT & AHA-MOMENTS (?)
+// =========================================================================
+function setActiveNoteKind(kind) {
+  appState.activeNoteKind = kind === 'insight' ? 'insight' : 'question';
+  const isQ = appState.activeNoteKind === 'question';
+  el.noteKindQuestionBtn.className = isQ
+    ? 'py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 text-jb-amber transition'
+    : 'py-1.5 rounded-lg border border-jb-border bg-jb-surface text-jb-muted hover:text-jb-bright transition';
+  el.noteKindInsightBtn.className = !isQ
+    ? 'py-1.5 rounded-lg border border-teal-500/45 bg-teal-500/15 text-jb-teal transition'
+    : 'py-1.5 rounded-lg border border-jb-border bg-jb-surface text-jb-muted hover:text-jb-bright transition';
+}
+
+async function loadSessionNotes() {
+  if (!appState.activeTrack) return;
+  try {
+    const data = await apiJson(
+      `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/notes`
+    );
+    appState.notes = data.items || [];
+  } catch (_) {
+    appState.notes = [];
+  }
+  renderNotesList();
+}
+
+function renderNotesList() {
+  const items = [...appState.notes].reverse();
+  el.notesCountBadge.textContent = String(items.length);
+  el.notesEmptyState.classList.toggle('hidden', items.length > 0);
+  el.notesList.innerHTML = items.map((n) => {
+    const isQ = n.kind === 'question';
+    const badge = isQ
+      ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-jb-amber border border-amber-500/30">❓ Q</span>'
+      : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-500/15 text-jb-teal border border-teal-500/30">💡 Aha</span>';
+    return `
+      <div class="rounded-xl bg-jb-surface border border-jb-border p-2.5 space-y-1.5 ${n.resolved ? 'opacity-60' : ''}">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${badge}
+            <button data-note-jump="${n.page}" class="font-mono text-[10px] text-jb-teal hover:underline">Ch ${n.chapter || '?'} · p.${n.page}</button>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-note-toggle="${escapeHtml(n.id)}" title="Mark resolved" class="px-1.5 py-0.5 rounded bg-jb-elevated border border-jb-border hover:border-jb-green text-[10px] ${n.resolved ? 'text-jb-green border-jb-green' : 'text-jb-muted'}">✓</button>
+            <button data-note-del="${escapeHtml(n.id)}" title="Delete" class="px-1.5 py-0.5 rounded bg-jb-elevated border border-jb-border hover:border-jb-rose text-[10px] text-jb-muted hover:text-jb-rose">✕</button>
+          </div>
+        </div>
+        <p class="text-xs text-jb-bright leading-snug ${n.resolved ? 'line-through' : ''}">${escapeHtml(n.text)}</p>
+      </div>
+    `;
+  }).join('');
+
+  el.notesList.querySelectorAll('[data-note-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => goToPage(Number(btn.dataset.noteJump), 'smooth'));
+  });
+  el.notesList.querySelectorAll('[data-note-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleNoteResolved(btn.dataset.noteToggle));
+  });
+  el.notesList.querySelectorAll('[data-note-del]').forEach((btn) => {
+    btn.addEventListener('click', () => deleteNoteById(btn.dataset.noteDel));
+  });
+}
+
+async function submitQuickNote() {
+  if (!appState.activeTrack) return;
+  const text = (el.noteQuickInput.value || '').trim();
+  if (!text) return;
+  const ch = inferChapterForPage(appState.activeTrack, appState.page);
+  try {
+    const res = await apiJson(
+      `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/notes`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: appState.activeNoteKind,
+          text,
+          page: appState.page,
+          chapter: ch,
+        }),
+      }
+    );
+    appState.notes.push(res.note);
+    el.noteQuickInput.value = '';
+    renderNotesList();
+    showToast(`${appState.activeNoteKind === 'question' ? '❓ Question' : '💡 Aha-moment'} pinned to p.${appState.page}`);
+  } catch (err) {
+    showToast(`Could not pin note: ${err.message}`);
+  }
+}
+
+async function toggleNoteResolved(noteId) {
+  if (!appState.activeTrack) return;
+  const target = appState.notes.find((n) => n.id === noteId);
+  if (!target) return;
+  try {
+    const res = await apiJson(
+      `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'PATCH', body: JSON.stringify({ resolved: !target.resolved }) }
+    );
+    Object.assign(target, res.note);
+    renderNotesList();
+  } catch (err) {
+    showToast(`Update failed: ${err.message}`);
+  }
+}
+
+async function deleteNoteById(noteId) {
+  if (!appState.activeTrack) return;
+  try {
+    await apiJson(
+      `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'DELETE' }
+    );
+    appState.notes = appState.notes.filter((n) => n.id !== noteId);
+    renderNotesList();
+    showToast('Pinned note removed');
+  } catch (err) {
+    showToast(`Delete failed: ${err.message}`);
+  }
+}
+
+// =========================================================================
+// 1-CLICK WRAP UP SESSION PIPELINE MODAL
+// =========================================================================
+function openWrapUpModal() {
+  if (!appState.activeTrack) return;
+  const ch = inferChapterForPage(appState.activeTrack, appState.page);
+  el.wrapUpChapterInput.value = String(ch || 1);
+  const pages = [...new Set(appState.captures.map((c) => Number(c.page)).filter(Boolean))].sort((a, b) => a - b);
+  if (pages.length > 1) {
+    el.wrapUpPagesInput.value = `p.${pages[0]}–${Math.max(pages[pages.length - 1], appState.page)}`;
+  } else if (pages.length === 1) {
+    el.wrapUpPagesInput.value = `p.${pages[0]}–${appState.page}`;
+  } else {
+    el.wrapUpPagesInput.value = `p.${appState.page}`;
+  }
+  el.wrapUpResultsBox.classList.add('hidden');
+  el.wrapUpModal.classList.remove('hidden');
+}
+
+function closeWrapUpModal() {
+  el.wrapUpModal.classList.add('hidden');
+}
+
+async function runWrapUpPipeline() {
+  if (!appState.activeTrack) return;
+  const slug = appState.activeTrack.slug;
+  el.wrapUpRunBtn.disabled = true;
+  el.wrapUpRunBtn.textContent = '⏳ Enriching words, rebuilding Anki & Study Hub...';
+  try {
+    const activeReaders = (el.readersInput.value || '')
+      .split(/[\n,]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const nextReaderName = appState.readers.length
+      ? appState.readers[appState.activeReaderIdx % appState.readers.length]
+      : '';
+    const res = await apiJson(
+      `/api/tracks/${encodeURIComponent(slug)}/sessions/${encodeURIComponent(appState.sessionId)}/wrap-up`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          chapter: Number(el.wrapUpChapterInput.value) || inferChapterForPage(appState.activeTrack, appState.page),
+          pagesCovered: el.wrapUpPagesInput.value.trim(),
+          stopPage: el.wrapUpSaveBookmark.checked ? appState.page : null,
+          scrollRatio: el.wrapUpSaveBookmark.checked ? viewer.getPageScrollRatio(appState.page) : null,
+          stopSnippet: el.wrapUpSaveBookmark.checked ? viewer.getVisibleSnippet(appState.page) : '',
+          nextReader: nextReaderName,
+          readers: activeReaders,
+          includeCards: el.wrapUpIncludeCards.checked,
+          includeCloze: el.wrapUpIncludeCloze.checked,
+          rebuildSite: true,
+        }),
+      }
+    );
+    if (res.bookmark) {
+      appState.activeTrack.lastBookmark = res.bookmark;
+      appState.privateBookmarks[slug] = res.bookmark;
+      refreshResumeBookmarkBanner();
+    }
+    el.wrapUpSummaryGrid.innerHTML = [
+      { label: 'Words Curated', val: `${res.capturesCount} (+${res.addedToGlossary} new)`, cls: 'text-jb-amber' },
+      { label: 'Flashcards', val: String(res.cardsIncluded), cls: 'text-jb-teal' },
+      { label: 'Q&A / Insights', val: String(res.notesCount), cls: 'text-indigo-300' },
+      { label: 'Anki + Hub', val: res.siteRebuilt ? '✓ Rebuilt' : 'Skipped', cls: 'text-jb-green' },
+    ].map((s) => `
+      <div class="rounded-xl bg-jb-elevated border border-jb-border p-2.5">
+        <div class="font-bold text-sm ${s.cls}">${escapeHtml(s.val)}</div>
+        <div class="text-[10px] text-jb-muted mt-0.5">${escapeHtml(s.label)}</div>
+      </div>
+    `).join('');
+    el.wrapUpRecapTextarea.value = res.hiredcampRecap || '';
+    el.wrapUpResultsBox.classList.remove('hidden');
+    await Promise.all([loadSessionCaptures(), loadTrackGlossary()]);
+    showToast('✅ Session wrapped up! Glossary, Anki, Hub & Study Pack ready.');
+  } catch (err) {
+    showToast(`Wrap-up failed: ${err.message}`);
+  } finally {
+    el.wrapUpRunBtn.disabled = false;
+    el.wrapUpRunBtn.textContent = '⚡ Run Full Wrap-Up Pipeline';
+  }
 }
 
 async function promptAddReadingHint() {
@@ -1154,6 +1473,7 @@ function renderWordsList() {
         <div class="flex items-center gap-1 shrink-0">
           <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce with Google Voice (1x)" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
           <button data-slow-term="${escapeHtml(c.term)}" title="Slow 0.75x Syllable Audio" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-teal text-[11px] text-jb-teal">🐢</button>
+          <button data-card-png-id="${escapeHtml(c.id)}" title="Download 1080×1080 'Word of the Day' PNG Social Card" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-indigo-400 text-[11px] text-indigo-300">🖼️</button>
           <button data-del-id="${escapeHtml(c.id)}" title="Remove capture" class="px-1.5 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
         </div>
       </div>
@@ -1172,6 +1492,20 @@ function renderWordsList() {
   });
   el.wordsList.querySelectorAll('[data-slow-term]').forEach((btn) => {
     btn.addEventListener('click', () => pronounce(btn.dataset.slowTerm, 0.75));
+  });
+  el.wordsList.querySelectorAll('[data-card-png-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!appState.activeTrack) return;
+      const cid = btn.dataset.cardPngId;
+      const url = `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/captures/${encodeURIComponent(cid)}/card.png`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Downloading 1080×1080 Word of the Day PNG card...');
+    });
   });
   el.wordsList.querySelectorAll('[data-del-id]').forEach((btn) => {
     btn.addEventListener('click', () => deleteCaptureById(btn.dataset.delId));
@@ -1249,11 +1583,12 @@ function renderSpeakDrill() {
   el.drillPrompt.textContent = `Speak aloud: Use "${item.term}" in a 1-sentence standup update or PR review comment.`;
 }
 
-function triggerWordExport(fmt, forceIncludeCards = null) {
+function triggerWordExport(fmt, forceIncludeCards = null, forceIncludeCloze = null) {
   if (!appState.activeTrack) return;
   const slug = encodeURIComponent(appState.activeTrack.slug);
   const scope = el.exportScopeSelect.value;
   const includeCards = fmt === 'pdf' && (forceIncludeCards !== null ? forceIncludeCards : el.exportIncludeCards.checked);
+  const includeCloze = fmt === 'pdf' && (forceIncludeCloze !== null ? forceIncludeCloze : el.exportIncludeCloze.checked);
   let url =
     scope === 'book'
       ? `/api/tracks/${slug}/export-words.${fmt}`
@@ -1265,6 +1600,9 @@ function triggerWordExport(fmt, forceIncludeCards = null) {
       const chNum = inferChapterForPage(appState.activeTrack, appState.page);
       if (chNum) params.set('chapter', String(chNum));
     }
+  }
+  if (includeCloze) {
+    params.set('includeCloze', '1');
   }
   const activeReaders = (el.readersInput.value || '')
     .split(/[\n,]/)
@@ -1519,6 +1857,7 @@ function bindEvents() {
     el.sessionInput.value = appState.sessionId;
     syncSessionInputWidth();
     loadSessionCaptures();
+    loadSessionNotes();
     scheduleStateSave();
     showToast(`Active session: ${appState.sessionId}`);
     el.sessionInput.blur();
@@ -1720,6 +2059,59 @@ function bindEvents() {
   el.exportWordsCsvBtn.addEventListener('click', () => triggerWordExport('csv'));
   el.cardsExportPdfBtn.addEventListener('click', () => triggerWordExport('pdf', true));
 
+  // CEFR Hint-Level Dial (A1/A2 · B1/B2 · C1)
+  document.querySelectorAll('.hint-level-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setHintLevel(btn.dataset.hintLevel, true));
+  });
+
+  // Exact "Where We Stopped" Bookmark & Resume Banner
+  el.bookmarkStopBtn.addEventListener('click', saveCurrentBookmark);
+  el.resumeJumpBtn.addEventListener('click', () => {
+    const bm = appState.activeResumeBookmark;
+    if (!bm || !bm.page) return;
+    goToPage(Number(bm.page), 'auto');
+    if (bm.scrollRatio) {
+      setTimeout(() => viewer.scrollToPageRatio(Number(bm.page), bm.scrollRatio, 'auto'), 120);
+    }
+    el.resumeBookmarkBanner.classList.add('hidden');
+    showToast(`Resumed at Ch ${bm.chapter || '?'} · p.${bm.page}`);
+  });
+  el.resumeDismissBtn.addEventListener('click', () => {
+    el.resumeBookmarkBanner.classList.add('hidden');
+  });
+
+  // Live Question Parking Lot & Aha-Moments
+  el.noteKindQuestionBtn.addEventListener('click', () => setActiveNoteKind('question'));
+  el.noteKindInsightBtn.addEventListener('click', () => setActiveNoteKind('insight'));
+  el.noteAddBtn.addEventListener('click', submitQuickNote);
+  el.noteQuickInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      submitQuickNote();
+    } else if (ev.key === 'Escape') {
+      el.noteQuickInput.blur();
+    }
+  });
+
+  // 1-Click Wrap-Up Session Modal
+  el.openWrapUpBtn.addEventListener('click', openWrapUpModal);
+  el.wrapUpCloseBtn.addEventListener('click', closeWrapUpModal);
+  el.wrapUpRunBtn.addEventListener('click', runWrapUpPipeline);
+  el.wrapUpCopyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(el.wrapUpRecapTextarea.value || '');
+      showToast('📋 Bilingual HiredCamp recap copied to clipboard!');
+    } catch (_) {
+      el.wrapUpRecapTextarea.select();
+      document.execCommand('copy');
+      showToast('📋 Recap copied!');
+    }
+  });
+  el.wrapUpDownloadPdfBtn.addEventListener('click', () => {
+    triggerWordExport('pdf', el.wrapUpIncludeCards.checked, el.wrapUpIncludeCloze.checked);
+  });
+  el.wrapUpDownloadCsvBtn.addEventListener('click', () => triggerWordExport('csv'));
+
   el.popListenBtn.addEventListener('click', () => {
     if (appState.popoverPayload) pronounce(appState.popoverPayload.term, 1.0);
   });
@@ -1857,6 +2249,13 @@ function bindEvents() {
       return;
     }
     if (ev.altKey) return;
+    if (!el.wrapUpModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeWrapUpModal();
+      }
+      return;
+    }
     const popoverOpen = !el.capturePopover.classList.contains('hidden');
 
     if (popoverOpen) {
@@ -1996,6 +2395,12 @@ function bindEvents() {
       ev.preventDefault();
       document.body.classList.remove('zen-mode', 'sidebar-collapsed');
       switchSidebarTab('session');
+    } else if (ev.key === '?') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('session');
+      el.noteQuickInput.focus();
+      showToast('Pin a Question or Aha-Moment to this page');
     } else if (key === 'a') {
       ev.preventDefault();
       promptManualAddWord();
@@ -2047,6 +2452,10 @@ async function boot() {
     if (saved.spotlightSpeed) {
       appState.spotlightSpeed = Math.max(1, Math.min(7, Number(saved.spotlightSpeed) || 2));
     }
+    if (saved.bookmarks && typeof saved.bookmarks === 'object') {
+      appState.privateBookmarks = saved.bookmarks;
+    }
+    setHintLevel(saved.hintLevel || 'b1', false);
     renderReadersUI();
     updateSpotlightHudUI();
     applyPdfTheme(saved.pdfTheme || 'dark');

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pragmatic Programmer — Interactive Concept Map</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            jb: {
+              bg: '#16171a',
+              surface: '#232528',
+              elevated: '#2d3035',
+              border: '#3d4047',
+              text: '#bcbec4',
+              bright: '#f0f1f4',
+              muted: '#868a91',
+              amber: '#e5a93c',
+              teal: '#38b2ac',
+              rose: '#e06c75',
+              green: '#6aab73',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8f9fa;
+      --border-color: #e2e4e9;
+      --text-primary: #1f2328;
+      --text-secondary: #57606a;
+    }
+    html.dark {
+      --bg-app: #16171a;
+      --bg-surface: #232528;
+      --bg-elevated: #2d3035;
+      --border-color: #3d4047;
+      --text-primary: #f0f1f4;
+      --text-secondary: #bcbec4;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .graph-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .graph-node.is-dimmed {
+      opacity: 0.18;
+    }
+    .graph-edge {
+      fill: none;
+      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .graph-edge.is-dimmed {
+      opacity: 0.06;
+    }
+    .graph-edge.is-active {
+      opacity: 0.95;
+      stroke-width: 2.8;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+  <header class="shrink-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+    <div class="px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <a id="backToBookLink" href="/" title="Return to Live PDF Reader (B)" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-jb-amber text-xs font-bold shrink-0 transition">
+          ← Book
+        </a>
+        <a href="../../index.html" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
+          ← Hub
+        </a>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">🕸️ The Pragmatic Programmer — Concept Map</h1>
+          <p class="text-[11px] text-jb-muted truncate">Explore how principles connect across chapters — click any node to inspect or jump to its exact passage</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="./deck.html" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#16171a] text-xs font-bold transition">Flashcards</a>
+        <a href="./vocab.html" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">Vocab &amp; Quiz</a>
+        <button id="themeToggleBtn" title="Switch Dark / Light Theme" class="p-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-amber-500/50 text-[var(--text-primary)] transition">
+          <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toolbar -->
+  <div class="shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <input id="mapSearchInput" type="text" placeholder="Filter principles, topics, tips..." class="w-56 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] placeholder:text-jb-muted focus:outline-none focus:border-jb-amber" />
+      <select id="mapChapterFilter" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
+        <option value="all">All Chapters</option>
+      </select>
+      <label class="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+        <input id="connectedOnlyToggle" type="checkbox" class="accent-amber-500 rounded" />
+        <span>Connected nodes only</span>
+      </label>
+      <span id="mapStatsBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-jb-teal">0 concepts · 0 links</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs font-mono">
+      <button id="zoomOutBtn" class="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-[var(--text-primary)]">−</button>
+      <button id="zoomResetBtn" class="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-[var(--text-primary)]">Reset View</button>
+      <button id="zoomInBtn" class="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber text-[var(--text-primary)]">+</button>
+    </div>
+  </div>
+
+  <!-- Main Canvas + Inspector -->
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+    <div id="graphCanvasWrap" class="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing select-none">
+      <svg id="conceptSvg" class="w-full h-full"></svg>
+      <div id="chapterLegend" class="absolute left-4 bottom-4 flex flex-wrap gap-1.5 max-w-xl pointer-events-auto"></div>
+      <div id="emptyMapMsg" class="hidden absolute inset-0 flex items-center justify-center p-8 text-center">
+        <div class="max-w-md space-y-2 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] p-6">
+          <h2 class="text-base font-bold text-[var(--text-primary)]">No flashcards mapped for this track yet</h2>
+          <p class="text-xs text-jb-muted">Once flashcards with PDF anchors and connected sections are added to <code class="font-mono text-jb-teal">cards.json</code>, the interactive concept graph builds automatically.</p>
+        </div>
+      </div>
+    </div>
+
+    <aside id="inspectorPanel" class="w-80 xl:w-96 shrink-0 border-l border-[var(--border-color)] bg-[var(--bg-surface)] overflow-y-auto p-4 space-y-4">
+      <div id="inspectorEmpty" class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-5 text-center space-y-2">
+        <div class="text-2xl">🧭</div>
+        <h3 class="text-sm font-bold text-[var(--text-primary)]">Select Any Concept Node</h3>
+        <p class="text-xs text-jb-muted leading-relaxed">Click a circle on the map to highlight all cross-chapter connections, read the key principle, and jump straight to its flashcard or PDF page.</p>
+      </div>
+
+      <div id="inspectorDetail" class="hidden space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-1">
+            <span id="inspBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-jb-amber border border-amber-500/30"></span>
+            <h2 id="inspTitle" class="text-base font-extrabold text-[var(--text-primary)] leading-snug"></h2>
+            <p id="inspMeta" class="text-[11px] font-mono text-jb-teal"></p>
+          </div>
+          <button id="inspClearBtn" title="Clear selection" class="px-2 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-rose text-xs text-jb-muted">✕</button>
+        </div>
+
+        <div class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-jb-muted">Core Question</div>
+          <p id="inspQuestion" class="text-xs font-semibold text-[var(--text-primary)] leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-jb-muted">Key Principle / Answer</div>
+          <p id="inspAnswer" class="text-xs text-[var(--text-primary)] leading-relaxed"></p>
+        </div>
+
+        <div id="inspDiscussBox" class="rounded-xl bg-teal-500/10 border border-teal-500/30 p-3 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-jb-teal">Teach-Back Prompt</div>
+          <p id="inspDiscussion" class="text-xs text-[var(--text-primary)] leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <a id="inspDeckLink" href="./deck.html" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#16171a] text-xs font-bold text-center transition">
+            🃏 Study in 3D Flashcards Deck
+          </a>
+          <a id="inspBookLink" href="/" class="hidden w-full py-2 px-3 rounded-xl border border-teal-500/45 bg-teal-500/15 hover:bg-teal-500/25 text-jb-teal text-xs font-bold text-center transition">
+            📖 Open Exact Passage in Live Reader
+          </a>
+        </div>
+
+        <div id="inspConnectionsBox" class="space-y-2 pt-2 border-t border-[var(--border-color)]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-jb-muted">Connected Concepts (<span id="inspConnCount">0</span>)</div>
+          <div id="inspConnectionsList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const MAP_DATA = {"book": "the-pragmatic-programmer", "title": "The Pragmatic Programmer", "subtitle": "Live Read-Aloud Study Deck · 20th Anniversary Edition", "chapters": {"1": "Ch 1: A Pragmatic Philosophy", "2": "Ch 2: A Pragmatic Approach", "3": "Ch 3: The Basic Tools", "4": "Ch 4: Pragmatic Paranoia", "5": "Ch 5: Bend, or Break", "6": "Ch 6: Concurrency", "7": "Ch 7: While You Are Coding"}, "cards": [{"id": "ch1-t1", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 1, "tipName": "Care About Your Craft", "question": "Why spend your life developing software unless you care about doing it well?", "answer": "Software craftsmanship matters. Caring about your craft separates passionate professionals from people just punching a clock—you take pride in clean solutions, continuous improvement, and solving real problems.", "discussion": "What does 'caring about your craft' look like on a tight deadline when management just wants it shipped?", "speakerNote": "Sets the tone for the entire book: mastery begins with attitude, not tools.", "sourceRef": "Ch 1, Tip 1", "tags": [], "pdfAnchor": {"page": 30, "quote": "Care About Your Craft", "sectionTitle": "What Makes a Pragmatic Programmer?", "rects": [{"x": 0.2782, "y": 0.4814, "w": 0.2427, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 1. It’s Your Life", "page": 36, "cardId": "ch1-t3"}, {"label": "Topic 22. Engineering Daybooks", "page": 185, "cardId": "ch4-t36"}]}, {"id": "ch1-t2", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 2, "tipName": "Think! About Your Work", "question": "What is the antidote to coding on autopilot?", "answer": "Turn off the autopilot and take control. Constantly critique and appraise your work in real time—never rely blindly on rules, habits, or frameworks without understanding why they fit the situation.", "discussion": "When was the last time you caught yourself following a pattern out of habit that didn't actually fit the problem?", "speakerNote": "Every tool and practice has a context; thinking critically beats rote compliance.", "sourceRef": "Ch 1, Tip 2", "tags": [], "pdfAnchor": {"page": 30, "quote": "Think! About Your Work", "sectionTitle": "What Makes a Pragmatic Programmer?", "rects": [{"x": 0.2782, "y": 0.6178, "w": 0.2617, "h": 0.0189}]}}, {"id": "ch1-t3", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 3, "tipName": "You Have Agency", "question": "If your work environment or tech stack feels miserable, what is your true power?", "answer": "You have agency. You can change your organization, or change your organization (switch jobs). Don't stay passive—take active ownership of your career and environment.", "discussion": "What small step can you take this month to actively improve your current team rather than waiting for permission?", "speakerNote": "20th Anniversary addition emphasizing developer empowerment: 'It's Your Life.'", "sourceRef": "Ch 1, Tip 3", "tags": [], "pdfAnchor": {"page": 37, "quote": "You Have Agency", "sectionTitle": "Topic 1. It’s Your Life", "rects": [{"x": 0.2782, "y": 0.2058, "w": 0.1872, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 4. Stone Soup and Boiled Frogs", "page": 46, "cardId": "ch1-t6"}, {"label": "Topic 6. Your Knowledge Portfolio", "page": 54, "cardId": "ch1-t9"}]}, {"id": "ch1-t4", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 4, "tipName": "Provide Options, Don't Make Lame Excuses", "question": "Before saying something is impossible or blaming a teammate, what should you prepare?", "answer": "Don't make lame excuses. Instead, explain what can be done to salvage the situation—present concrete options, trade-offs, and a recommended path forward.", "discussion": "How does presenting 'Option A (fast/narrow) vs Option B (thorough/longer)' change stakeholder trust?", "speakerNote": "Book Analogy: 'The Cat Ate My Source Code'—excuses erode trust; ownership builds it.", "sourceRef": "Ch 1, Tip 4", "tags": [], "pdfAnchor": {"page": 40, "quote": "Provide Options, Don’t Make Lame Excuses", "sectionTitle": "Topic 2. The Cat Ate My Source Code", "rects": [{"x": 0.2782, "y": 0.2314, "w": 0.4708, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 49. Pragmatic Teams", "page": 437}]}, {"id": "ch1-t5", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 5, "tipName": "Don't Live with Broken Windows", "question": "How does software entropy (code rot) accelerate on a healthy project?", "answer": "One 'broken window'—bad design, wrong decision, or poor code left unfixed—signals that no one cares, triggering apathy and rapid decay. Fix each one as soon as it is discovered, or board it up with a clear TODO/comment.", "discussion": "What is one 'broken window' in our current codebase that everyone walks past every day?", "speakerNote": "Book Analogy: Broken Windows theory from urban psychology—clean neighborhoods stay clean.", "sourceRef": "Ch 1, Tip 5", "tags": [], "pdfAnchor": {"page": 43, "quote": "Don’t Live with Broken Windows", "sectionTitle": "Topic 3. Software Entropy", "rects": [{"x": 0.2782, "y": 0.6471, "w": 0.3546, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 40. Refactoring", "page": 354}, {"label": "Topic 44. Naming Things", "page": 395}]}, {"id": "ch1-t6", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 6, "tipName": "Be a Catalyst for Change", "question": "How do you introduce a big technical improvement when stakeholders resist upfront investment?", "answer": "Start small with a working, undeniable proof of value. Once people taste the initial success, they become eager to rally around it and help expand it.", "discussion": "What small improvement could you build in an afternoon that would inspire the rest of your team?", "speakerNote": "Book Analogy: Stone Soup—soldiers start with a stone and water until villagers happily add ingredients.", "sourceRef": "Ch 1, Tip 6", "tags": [], "pdfAnchor": {"page": 47, "quote": "Be a Catalyst for Change", "sectionTitle": "Topic 4. Stone Soup and Boiled Frogs", "rects": [{"x": 0.2782, "y": 0.7939, "w": 0.2703, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 1. It’s Your Life", "page": 36, "cardId": "ch1-t3"}]}, {"id": "ch1-t7", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 7, "tipName": "Remember the Big Picture", "question": "How do smart teams slowly end up with an unmaintainable system or scope-crept disaster?", "answer": "Gradual, incremental changes go unnoticed when everyone only stares at their immediate task. Regularly step back and monitor the broader project health, architecture, and business goals.", "discussion": "What team ritual helps you step back and see the forest instead of just the trees?", "speakerNote": "Book Analogy: Boiled Frogs—a frog drops into boiling water and jumps out, but warms slowly without noticing.", "sourceRef": "Ch 1, Tip 7", "tags": [], "pdfAnchor": {"page": 48, "quote": "Remember the Big Picture", "sectionTitle": "Topic 4. Stone Soup and Boiled Frogs", "rects": [{"x": 0.2782, "y": 0.4028, "w": 0.2887, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 1. It’s Your Life", "page": 36, "cardId": "ch1-t3"}]}, {"id": "ch1-t8", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 8, "tipName": "Make Quality a Requirements Issue", "question": "Who should decide how polished, fast, or fault-tolerant your software needs to be?", "answer": "Involve your users in the trade-off. Define 'good-enough software' explicitly as part of requirements—sometimes shipping a solid 80% solution today beats a perfect solution next year.", "discussion": "Have you ever over-engineered a feature beyond what users actually valued?", "speakerNote": "Concept: 'Good-Enough Software' doesn't mean sloppy—it means appropriately scoped quality.", "sourceRef": "Ch 1, Tip 8", "tags": [], "pdfAnchor": {"page": 51, "quote": "Make Quality a Requirements Issue", "sectionTitle": "Topic 5. Good-Enough Software", "rects": [{"x": 0.2782, "y": 0.8261, "w": 0.3818, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 45. The Requirements Pit", "page": 405}]}, {"id": "ch1-t9", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 9, "tipName": "Invest Regularly in Your Knowledge Portfolio", "question": "Why treat your technical knowledge like a financial investment portfolio?", "answer": "Knowledge is an expiring asset. Invest regularly (habit), diversify (breadth + depth), manage risk (don't bet everything on one framework), buy low/sell high (learn emerging tech early), and review/rebalance.", "discussion": "What is one new language, tool, or non-tech domain you want to add to your portfolio this year?", "speakerNote": "The authors suggest learning at least one new programming language every year.", "sourceRef": "Ch 1, Tip 9", "tags": [], "pdfAnchor": {"page": 57, "quote": "Invest Regularly in Your Knowledge Portfolio", "sectionTitle": "Topic 6. Your Knowledge Portfolio", "rects": [{"x": 0.2782, "y": 0.2626, "w": 0.489, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 1. It’s Your Life", "page": 36, "cardId": "ch1-t3"}, {"label": "Topic 22. Engineering Daybooks", "page": 185, "cardId": "ch4-t36"}]}, {"id": "ch1-t10", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 10, "tipName": "Critically Analyze What You Read and Hear", "question": "How do you avoid being swayed by vendor hype, dogmas, or trendy blog posts?", "answer": "Use critical thinking: ask the 'Five Whys', consider who benefits from the claim, check the real context, evaluate trade-offs, and never confuse marketing enthusiasm with universal truth.", "discussion": "What popular industry advice today do you think deserves a healthy dose of skepticism?", "speakerNote": "Book tool: Ask 'Why?' five times to peel back symptoms and reach the root cause.", "sourceRef": "Ch 1, Tip 10", "tags": [], "pdfAnchor": {"page": 60, "quote": "Critically Analyze What You Read and Hear", "sectionTitle": "Topic 6. Your Knowledge Portfolio", "rects": [{"x": 0.2782, "y": 0.5562, "w": 0.4718, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 1. It’s Your Life", "page": 36, "cardId": "ch1-t3"}, {"label": "Topic 22. Engineering Daybooks", "page": 185, "cardId": "ch4-t36"}]}, {"id": "ch1-t11", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 11, "tipName": "English is Just Another Programming Language", "question": "Why should developers treat clear written and spoken communication as seriously as code?", "answer": "Great ideas have zero impact if you can't communicate them. Apply the same discipline to emails, docs, and design proposals: DRY, structured, clear, concise, and tailored to the audience.", "discussion": "What makes a technical RFC or pull request description genuinely enjoyable to read?", "speakerNote": "Know what you want to say, know your audience, choose your moment, and choose your style.", "sourceRef": "Ch 1, Tip 11", "tags": [], "pdfAnchor": {"page": 64, "quote": "English is Just Another Programming Language", "sectionTitle": "Topic 7. Communicate!", "rects": [{"x": 0.2782, "y": 0.0941, "w": 0.5089, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 15. Estimating", "page": 133, "cardId": "ch2-t23"}, {"label": "Topic 18. Power Editing", "page": 156, "cardId": "ch3-t27"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 49. Pragmatic Teams", "page": 437}]}, {"id": "ch1-t12", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 12, "tipName": "It's Both What You Say and the Way You Say It", "question": "What makes a technically correct message fail to land with a team?", "answer": "Tone, formatting, timing, and empathy matter just as much as technical accuracy. Listen first, involve others early, and make your message easy to digest.", "discussion": "How can we phrase code review feedback so it invites collaboration instead of defensiveness?", "speakerNote": "Effective communication is a feedback loop—always verify how your message was received.", "sourceRef": "Ch 1, Tip 12", "tags": [], "pdfAnchor": {"page": 68, "quote": "It’s Both What You Say and the Way You Say It", "sectionTitle": "Topic 7. Communicate!", "rects": [{"x": 0.2782, "y": 0.2806, "w": 0.5092, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 15. Estimating", "page": 133, "cardId": "ch2-t23"}, {"label": "Topic 18. Power Editing", "page": 156, "cardId": "ch3-t27"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 49. Pragmatic Teams", "page": 437}]}, {"id": "ch1-t13", "chapter": 1, "cardStyle": "concept", "type": "Tip", "tipNumber": 13, "tipName": "Build Documentation In, Don't Bolt It On", "question": "Where does the most accurate, up-to-date documentation belong?", "answer": "Inside the code and workflow itself—meaningful names, clear API comments explaining *why* (not *what*), automated doc generation, and living docs kept alongside the repository.", "discussion": "Which parts of our documentation go stale fastest, and how could we move them closer to code?", "speakerNote": "If documentation lives in a separate, forgotten wiki, it will inevitably lie.", "sourceRef": "Ch 1, Tip 13", "tags": [], "pdfAnchor": {"page": 68, "quote": "Build Documentation In, Don’t Bolt It On", "sectionTitle": "Topic 7. Communicate!", "rects": [{"x": 0.2782, "y": 0.7911, "w": 0.4457, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 15. Estimating", "page": 133, "cardId": "ch2-t23"}, {"label": "Topic 18. Power Editing", "page": 156, "cardId": "ch3-t27"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 49. Pragmatic Teams", "page": 437}]}, {"id": "ch2-t14", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 14, "tipName": "Good Design Is Easier to Change Than Bad Design", "question": "What is the single unifying principle behind almost all good software design?", "answer": "ETC — Easier to Change. Decoupling, single responsibility, good naming, and DRY are all simply strategies that make future changes safer and cheaper.", "discussion": "When debating two design choices today, ask: which one is Easier to Change next month?", "speakerNote": "Tip: Build the habit of consciously asking 'Did this make the system ETC?' after every PR.", "sourceRef": "Ch 2, Tip 14", "tags": [], "pdfAnchor": {"page": 75, "quote": "Good Design Is Easier to Change Than Bad Design", "sectionTitle": "Topic 8. The Essence of Good Design", "rects": [{"x": 0.2782, "y": 0.5117, "w": 0.537, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 9. DRY—The Evils of Duplication", "page": 79, "cardId": "ch2-t15"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 11. Reversibility", "page": 104, "cardId": "ch2-t18"}, {"label": "Topic 14. Domain Languages", "page": 124, "cardId": "ch2-t22"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 30. Transforming Programming", "page": 255, "cardId": "ch5-t49"}, {"label": "Topic 31. Inheritance Tax", "page": 272, "cardId": "ch5-t51"}]}, {"id": "ch2-t15", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 15, "tipName": "DRY—Don't Repeat Yourself", "question": "What is the common misconception about DRY?", "answer": "DRY is about duplication of *knowledge* (intent/business rules), NOT just duplicated lines of code. Two identical code blocks representing different domain concepts that change for different reasons are NOT a DRY violation.", "discussion": "Have you ever been burned by prematurely deduplicating two functions that later diverged?", "speakerNote": "Every piece of knowledge must have a single, unambiguous, authoritative representation.", "sourceRef": "Ch 2, Tip 15", "tags": [], "pdfAnchor": {"page": 80, "quote": "DRY—Don’t Repeat Yourself", "sectionTitle": "Topic 9. DRY—The Evils of Duplication", "rects": [{"x": 0.2782, "y": 0.524, "w": 0.3031, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 32. Configuration", "page": 284, "cardId": "ch5-t55"}, {"label": "Topic 38. Programming by Coincidence", "page": 334}, {"label": "Topic 40. Refactoring", "page": 354}]}, {"id": "ch2-t16", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 16, "tipName": "Make It Easy to Reuse", "question": "If reusing a component feels harder than rewriting it, what will developers do?", "answer": "They will rewrite it. Foster an environment where existing utilities are easy to discover, clean to integrate, well-documented, and safe to consume.", "discussion": "What friction currently stops your team from reusing shared internal libraries?", "speakerNote": "If it isn't easy, people won't do it—reusability is a UX problem for developers.", "sourceRef": "Ch 2, Tip 16", "tags": [], "pdfAnchor": {"page": 90, "quote": "Make It Easy to Reuse", "sectionTitle": "Topic 9. DRY—The Evils of Duplication", "rects": [{"x": 0.2782, "y": 0.7683, "w": 0.2371, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 32. Configuration", "page": 284, "cardId": "ch5-t55"}, {"label": "Topic 38. Programming by Coincidence", "page": 334}, {"label": "Topic 40. Refactoring", "page": 354}]}, {"id": "ch2-t17", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 17, "tipName": "Eliminate Effects Between Unrelated Things", "question": "What is Orthogonality in software design?", "answer": "Two components are orthogonal if changing one does not affect the other. It boosts productivity (isolated changes) and reduces risk (bugs stay localized and systems are easier to test).", "discussion": "Which module in our system feels least orthogonal—touching it always breaks something surprising?", "speakerNote": "Book Analogy: Helicopter Controls—cyclic, collective, and pedals interact in non-orthogonal ways.", "sourceRef": "Ch 2, Tip 17", "tags": [], "pdfAnchor": {"page": 94, "quote": "Eliminate Effects Between Unrelated Things", "sectionTitle": "Topic 10. Orthogonality", "rects": [{"x": 0.2782, "y": 0.3109, "w": 0.4843, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 3. Software Entropy", "page": 42, "cardId": "ch1-t5"}, {"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}]}, {"id": "ch2-t18", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 18, "tipName": "There Are No Final Decisions", "question": "Why is treating architectural choices (like a database or vendor) as permanent dangerous?", "answer": "Requirements, scale, and ecosystems inevitably shift. Keep decisions reversible by abstracting third-party services, encapsulating data formats, and avoiding rigid lock-in.", "discussion": "What decision felt 'carved in stone' a year ago that you now wish was more reversible?", "speakerNote": "Mistakes lie in assuming any decision is final—embrace flexibility.", "sourceRef": "Ch 2, Tip 18", "tags": [], "pdfAnchor": {"page": 106, "quote": "There Are No Final Decisions", "sectionTitle": "Topic 11. Reversibility", "rects": [{"x": 0.2782, "y": 0.721, "w": 0.3136, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 19. Version Control", "page": 161, "cardId": "ch3-t28"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 51. Pragmatic Starter Kit", "page": 452}]}, {"id": "ch2-t19", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 19, "tipName": "Forgo Following Fads", "question": "How should pragmatic teams evaluate shiny new architectures or frameworks?", "answer": "Avoid blindly adopting tech just because a tech giant uses it. Match the architecture to *your* actual problem, team size, and constraints—not resume-driven development.", "discussion": "Can you think of a trend that added more complexity than value to a project you worked on?", "speakerNote": "Don't chase shiny tools when boring, proven technology solves the problem cleanly.", "sourceRef": "Ch 2, Tip 19", "tags": [], "pdfAnchor": {"page": 108, "quote": "Forgo Following Fads", "sectionTitle": "Topic 11. Reversibility", "rects": [{"x": 0.2782, "y": 0.095, "w": 0.2294, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 19. Version Control", "page": 161, "cardId": "ch3-t28"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 51. Pragmatic Starter Kit", "page": 452}]}, {"id": "ch2-t20", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 20, "tipName": "Use Tracer Bullets to Find the Target", "question": "What is Tracer Bullet development, and how does it differ from a Prototype?", "answer": "Tracer bullets build a thin, real, end-to-end skeleton through all architectural layers (UI → API → DB) in production code to validate integration early. Unlike prototypes, you *keep* tracer code and flesh it out.", "discussion": "On your next feature, what is the thinnest end-to-end slice you can ship first to de-risk integration?", "speakerNote": "Book Analogy: Real tracer ammunition glows so the shooter immediately sees how close they are to the target.", "sourceRef": "Ch 2, Tip 20", "tags": [], "pdfAnchor": {"page": 111, "quote": "Use Tracer Bullets to Find the Target", "sectionTitle": "Topic 12. Tracer Bullets", "rects": [{"x": 0.2782, "y": 0.2314, "w": 0.4079, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 27. Don’t Outrun Your Headlights", "page": 222, "cardId": "ch4-t42"}, {"label": "Topic 40. Refactoring", "page": 354}, {"label": "Topic 49. Pragmatic Teams", "page": 437}, {"label": "Topic 50. Coconuts Don’t Cut It", "page": 446}, {"label": "Topic 51. Pragmatic Starter Kit", "page": 452}, {"label": "Topic 52. Delight Your Users", "page": 462}]}, {"id": "ch2-t21", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 21, "tipName": "Prototype to Learn", "question": "What is the #1 rule about prototype code?", "answer": "Prototypes are disposable experiments designed strictly to answer a specific question or reduce risk (e.g., UX feel, algorithm performance). Never treat a quick prototype as production-ready code.", "discussion": "Has a 'temporary prototype' on your team ever accidentally survived into production for years?", "speakerNote": "Book Analogy: Builders don't use the cardboard mockup as the foundation of a skyscraper.", "sourceRef": "Ch 2, Tip 21", "tags": [], "pdfAnchor": {"page": 120, "quote": "Prototype to Learn", "sectionTitle": "Topic 13. Prototypes and Post-it Notes", "rects": [{"x": 0.2782, "y": 0.2068, "w": 0.2071, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 12. Tracer Bullets", "page": 109, "cardId": "ch2-t20"}, {"label": "Topic 14. Domain Languages", "page": 124, "cardId": "ch2-t22"}, {"label": "Topic 17. Shell Games", "page": 152, "cardId": "ch3-t26"}, {"label": "Topic 27. Don’t Outrun Your Headlights", "page": 222, "cardId": "ch4-t42"}, {"label": "Topic 37. Listen to Your Lizard Brain", "page": 327, "cardId": "ch7-t61"}, {"label": "Topic 45. The Requirements Pit", "page": 405}, {"label": "Topic 52. Delight Your Users", "page": 462}]}, {"id": "ch2-t22", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 22, "tipName": "Program Close to the Problem Domain", "question": "How do Domain-Specific Languages (DSLs) improve clarity?", "answer": "Express solutions in the vocabulary of the problem domain. Internal DSLs embed cleanly in your host language; external DSLs define custom mini-languages (like SQL, regex, or build configs).", "discussion": "Where in our codebase could cleaner domain vocabulary replace low-level plumbing?", "speakerNote": "The closer the code reads to the domain, the easier it is for experts and devs to align.", "sourceRef": "Ch 2, Tip 22", "tags": [], "pdfAnchor": {"page": 124, "quote": "Program Close to the Problem Domain", "sectionTitle": "Topic 14. Domain Languages", "rects": [{"x": 0.2782, "y": 0.7825, "w": 0.4184, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 32. Configuration", "page": 284, "cardId": "ch5-t55"}]}, {"id": "ch2-t23", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 23, "tipName": "Estimate to Avoid Surprises", "question": "What two habits immediately make software estimates more honest and accurate?", "answer": "1) Always include the right units (saying '30 days' conveys very different precision than '1 month'). 2) When asked on the spot, say 'I'll get back to you' and take time to think through the model.", "discussion": "Why do developers feel pressured to blurt out an estimate on the spot, and how can we resist that?", "speakerNote": "Good estimates prevent nasty surprises—express them as ranges or confidence intervals.", "sourceRef": "Ch 2, Tip 23", "tags": [], "pdfAnchor": {"page": 133, "quote": "Estimate to Avoid Surprises", "sectionTitle": "Topic 15. Estimating", "rects": [{"x": 0.2782, "y": 0.7816, "w": 0.2992, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 7. Communicate!", "page": 63, "cardId": "ch1-t11"}, {"label": "Topic 39. Algorithm Speed", "page": 343}]}, {"id": "ch2-t24", "chapter": 2, "cardStyle": "concept", "type": "Tip", "tipNumber": 24, "tipName": "Iterate the Schedule with the Code", "question": "Why should project schedules evolve alongside implementation?", "answer": "You know the least about a project at the very beginning. Track actual velocity, update forecasts as you uncover unknowns, and use optimistic/likely/pessimistic ranges (PERT) to stay realistic.", "discussion": "How does your team communicate schedule changes early before a deadline arrives?", "speakerNote": "Book Analogy: Eating the Elephant—take one bite at a time and adjust pace based on reality.", "sourceRef": "Ch 2, Tip 24", "tags": [], "pdfAnchor": {"page": 140, "quote": "Iterate the Schedule with the Code", "sectionTitle": "Topic 15. Estimating", "rects": [{"x": 0.2782, "y": 0.6727, "w": 0.3865, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 7. Communicate!", "page": 63, "cardId": "ch1-t11"}, {"label": "Topic 39. Algorithm Speed", "page": 343}]}, {"id": "ch3-t25", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 25, "tipName": "Keep Knowledge in Plain Text", "question": "Why is plain text the ultimate format for durable engineering knowledge?", "answer": "It is human-readable, self-describing, tool-friendly (git diff, grep, scripts), future-proof against proprietary format obsolescence, and easy to test and automate.", "discussion": "What important knowledge on your team is currently trapped inside opaque binary docs or spreadsheets?", "speakerNote": "Plain text gives you insurance against obsolescence and unlocks the power of CLI tools.", "sourceRef": "Ch 3, Tip 25", "tags": [], "pdfAnchor": {"page": 147, "quote": "Keep Knowledge in Plain Text", "sectionTitle": "Topic 16. The Power of Plain Text", "rects": [{"x": 0.2782, "y": 0.3687, "w": 0.3268, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 17. Shell Games", "page": 152, "cardId": "ch3-t26"}, {"label": "Topic 21. Text Manipulation", "page": 181, "cardId": "ch3-t35"}, {"label": "Topic 32. Configuration", "page": 284, "cardId": "ch5-t55"}]}, {"id": "ch3-t26", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 26, "tipName": "Use the Power of Command Shells", "question": "What is the key limitation of GUIs compared to command shells?", "answer": "With GUIs, 'What You See Is All You Get' (WYSIAYG). Command shells let you compose small, sharp tools into repeatable, scriptable automation pipelines that save huge amounts of time.", "discussion": "What repetitive GUI task do you do weekly that could be turned into a 3-line shell script?", "speakerNote": "Gain command-shell fluency: automate repetitive workflows and customize your shell prompt/aliases.", "sourceRef": "Ch 3, Tip 26", "tags": [], "pdfAnchor": {"page": 153, "quote": "Use the Power of Command Shells", "sectionTitle": "Topic 17. Shell Games", "rects": [{"x": 0.2782, "y": 0.5751, "w": 0.3738, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 16. The Power of Plain Text", "page": 146, "cardId": "ch3-t25"}, {"label": "Topic 21. Text Manipulation", "page": 181, "cardId": "ch3-t35"}, {"label": "Topic 30. Transforming Programming", "page": 255, "cardId": "ch5-t49"}, {"label": "Topic 51. Pragmatic Starter Kit", "page": 452}]}, {"id": "ch3-t27", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 27, "tipName": "Achieve Editor Fluency", "question": "What is the true goal of mastering your code editor or IDE?", "answer": "So your editor becomes an effortless extension of your hand—moving by words/blocks, refactoring, searching, and running tests without breaking your flow of thought.", "discussion": "What is one editor shortcut or plugin you learned that noticeably sped up your daily workflow?", "speakerNote": "Force yourself to stop reaching for the mouse for a week—learn the core keybindings.", "sourceRef": "Ch 3, Tip 27", "tags": [], "pdfAnchor": {"page": 156, "quote": "Achieve Editor Fluency", "sectionTitle": "Topic 18. Power Editing", "rects": [{"x": 0.2782, "y": 0.5363, "w": 0.2509, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 7. Communicate!", "page": 63, "cardId": "ch1-t11"}]}, {"id": "ch3-t28", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 28, "tipName": "Always Use Version Control", "question": "What belongs in version control beyond just application source code?", "answer": "Everything! Infrastructure configs, database schemas, documentation, scripts, and prototypes. Version control is a giant 'Undo' button for your entire project and career.", "discussion": "Have you ever lost hours of work because a config or script wasn't tracked in Git?", "speakerNote": "Even for solo weekend experiments, `git init` takes one second and saves headaches.", "sourceRef": "Ch 3, Tip 28", "tags": [], "pdfAnchor": {"page": 163, "quote": "Always Use Version Control", "sectionTitle": "Topic 19. Version Control", "rects": [{"x": 0.2782, "y": 0.3536, "w": 0.2975, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 11. Reversibility", "page": 104, "cardId": "ch2-t18"}, {"label": "Topic 49. Pragmatic Teams", "page": 437}, {"label": "Topic 51. Pragmatic Starter Kit", "page": 452}]}, {"id": "ch3-t29", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 29, "tipName": "Fix the Problem, Not the Blame", "question": "When a nasty production bug hits, what mindset leads to the fastest resolution?", "answer": "It doesn't matter whether the bug is your fault or someone else's—it is still *your* problem to solve. Focus energy on diagnosis and fixing, not finger-pointing.", "discussion": "How does a blameless debugging culture help engineers surface bugs earlier?", "speakerNote": "Adopt a psychology of curiosity rather than defensiveness when investigating failures.", "sourceRef": "Ch 3, Tip 29", "tags": [], "pdfAnchor": {"page": 169, "quote": "Fix the Problem, Not the Blame", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.2782, "y": 0.4511, "w": 0.3479, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-t30", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 30, "tipName": "Don't Panic", "question": "What is the very first step when debugging a stressful, mysterious bug?", "answer": "Take a deep breath and slow down. Panic creates tunnel vision. Verify the symptoms calmly and make sure you are looking at the root problem, not a side effect.", "discussion": "What helps you reset mentally when you've been staring at the same bug for two hours?", "speakerNote": "A calm mind spots simple typos and missing imports ten times faster.", "sourceRef": "Ch 3, Tip 30", "tags": [], "pdfAnchor": {"page": 169, "quote": "Don’t Panic", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.2782, "y": 0.7645, "w": 0.1267, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-t31", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 31, "tipName": "Failing Test Before Fixing Code", "question": "Why should you write a failing automated test before patching a bug?", "answer": "It proves you can reliably reproduce the exact failure, confirms your fix actually resolves it, and prevents the same regression from quietly returning later.", "discussion": "When does writing a failing test first feel hardest—and how can you lower that barrier?", "speakerNote": "Bonus: the act of constructing a minimal failing test often reveals the bug immediately.", "sourceRef": "Ch 3, Tip 31", "tags": [], "pdfAnchor": {"page": 172, "quote": "Failing Test Before Fixing Code", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.2782, "y": 0.4018, "w": 0.3412, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-t32", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 32, "tipName": "Read the Damn Error Message", "question": "Why do developers waste time guessing fixes before reading the full stack trace?", "answer": "Under pressure we skim past the exact line number, type mismatch, or root cause printed right in front of us. Read error messages carefully, word by word, from bottom to top.", "discussion": "What's your funniest story of chasing a bug for an hour only to re-read the error message?", "speakerNote": "The compiler and runtime are trying to help you—listen carefully.", "sourceRef": "Ch 3, Tip 32", "tags": [], "pdfAnchor": {"page": 172, "quote": "Read the Damn Error Message", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.2782, "y": 0.8128, "w": 0.3256, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-concept1", "chapter": 3, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Binary Chop & Rubber Ducking", "question": "Explain two timeless debugging techniques from Chapter 3: Binary Chop and Rubber Ducking.", "answer": "Binary Chop: Divide your search space (code, commits with `git bisect`, or data) in half repeatedly to isolate the bug in O(log n) steps. Rubber Ducking: Explain your code line-by-line aloud to an inanimate duck—forcing verbal articulation exposes faulty assumptions.", "discussion": "Who has used `git bisect` or a literal rubber duck recently? Did it work?", "speakerNote": "Book Analogy: Explaining to a rubber duck forces you to state things you normally take for granted.", "sourceRef": "Ch 3", "tags": [], "pdfAnchor": {"page": 143, "quote": "Binary Chop & Rubber Ducking", "sectionTitle": "Topic 15. Estimating"}, "relatedSections": [{"label": "Topic 7. Communicate!", "page": 63, "cardId": "ch1-t11"}, {"label": "Topic 39. Algorithm Speed", "page": 343}]}, {"id": "ch3-t33", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 33, "tipName": "\"select\" Isn't Broken", "question": "When your code behaves impossibly, what is the least likely culprit?", "answer": "The compiler, OS kernel, or standard library. They've been battle-tested by millions of programs. Assume the bug is in your own application code first.", "discussion": "When is it actually worth inspecting a third-party library's source code?", "speakerNote": "Before blaming the platform, double-check your own inputs, assumptions, and configuration.", "sourceRef": "Ch 3, Tip 33", "tags": [], "pdfAnchor": {"page": 178, "quote": "Tip 33", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.1835, "y": 0.1047, "w": 0.0436, "h": 0.0114}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-t34", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 34, "tipName": "Don't Assume It—Prove It", "question": "When debugging, why are 'I know this function works' statements dangerous?", "answer": "Assumptions blind you to the real bug. Verify every hypothesis with evidence—logs, debugger breakpoints, assertions, or isolated reproduction tests.", "discussion": "How do we balance trusting well-tested code with verifying assumptions during incidents?", "speakerNote": "Don't guess in the dark; run a quick experiment and prove it.", "sourceRef": "Ch 3, Tip 34", "tags": [], "pdfAnchor": {"page": 179, "quote": "Don’t Assume It—Prove It", "sectionTitle": "Topic 20. Debugging", "rects": [{"x": 0.2782, "y": 0.2314, "w": 0.2765, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}]}, {"id": "ch3-t35", "chapter": 3, "cardStyle": "concept", "type": "Tip", "tipNumber": 35, "tipName": "Learn a Text Manipulation Language", "question": "Why should every pragmatic programmer know a quick scripting language (e.g., Python, Ruby, AWK)?", "answer": "To slice logs, transform CSV/JSON data, automate migrations, and build quick prototypes in minutes instead of manually editing hundreds of files.", "discussion": "What's your go-to language or CLI combo for quick data wrangling?", "speakerNote": "Sharp scripting skills turn tedious hours of manual edits into a 10-second command.", "sourceRef": "Ch 3, Tip 35", "tags": [], "pdfAnchor": {"page": 182, "quote": "Learn a Text Manipulation Language", "sectionTitle": "Topic 21. Text Manipulation", "rects": [{"x": 0.2782, "y": 0.4284, "w": 0.3973, "h": 0.0189}]}}, {"id": "ch3-concept2", "chapter": 3, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Engineering Daybooks", "question": "Why do Andy and Dave recommend keeping a physical Engineering Daybook?", "answer": "A paper notebook captures meeting notes, sketches, debugging trails, and fleeting ideas reliably without digital distractions—and lets you look back weeks later to remember *why* you made a decision.", "discussion": "Do you prefer paper notebooks or digital notes (Obsidian, Notion, plain Markdown) for daily dev logs?", "speakerNote": "Tip: Date every page and jot down hypotheses while debugging.", "sourceRef": "Ch 3", "tags": [], "pdfAnchor": {"page": 145, "quote": "Engineering Daybooks", "sectionTitle": "Topic 15. Estimating", "rects": [{"x": 0.1882, "y": 0.2173, "w": 0.2517, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 7. Communicate!", "page": 63, "cardId": "ch1-t11"}, {"label": "Topic 39. Algorithm Speed", "page": 343}]}, {"id": "ch4-t36", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 36, "tipName": "You Can't Write Perfect Software", "question": "What is the foundational mindset of Pragmatic Paranoia?", "answer": "Accept that humans make mistakes—including you. Write code defensively so that when unexpected inputs, network failures, or bugs occur, your system handles them gracefully and safely.", "discussion": "Where do you draw the line between healthy defensive coding and paranoid clutter?", "speakerNote": "Defensive coding protects your system from both external chaos and your own future mistakes.", "sourceRef": "Ch 4, Tip 36", "tags": [], "pdfAnchor": {"page": 188, "quote": "You Can’t Write Perfect Software", "sectionTitle": "Topic 22. Engineering Daybooks", "rects": [{"x": 0.2782, "y": 0.3583, "w": 0.3685, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 6. Your Knowledge Portfolio", "page": 54, "cardId": "ch1-t9"}, {"label": "Topic 37. Listen to Your Lizard Brain", "page": 327, "cardId": "ch7-t61"}]}, {"id": "ch4-t37", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 37, "tipName": "Design with Contracts", "question": "What are the three pillars of Design by Contract (DbC)?", "answer": "1) Preconditions (what must be true *before* calling a function), 2) Postconditions (what the function guarantees *after* running), and 3) Class/Semantic Invariants (what must always remain true).", "discussion": "Think of a core API in your app—are its preconditions and postconditions explicitly enforced?", "speakerNote": "DbC makes responsibilities crystal clear: callers meet preconditions, providers meet postconditions.", "sourceRef": "Ch 4, Tip 37", "tags": [], "pdfAnchor": {"page": 195, "quote": "Design with Contracts", "sectionTitle": "Topic 23. Design by Contract", "rects": [{"x": 0.2782, "y": 0.5259, "w": 0.2391, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}, {"label": "Topic 25. Assertive Programming", "page": 207, "cardId": "ch4-t39"}, {"label": "Topic 38. Programming by Coincidence", "page": 334}, {"label": "Topic 42. Property-Based Testing", "page": 375}, {"label": "Topic 43. Stay Safe Out There", "page": 385}, {"label": "Topic 45. The Requirements Pit", "page": 405}]}, {"id": "ch4-t38", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 38, "tipName": "Crash Early", "question": "Why is crashing immediately often much safer than trying to limp along with corrupted state?", "answer": "'Dead programs tell no lies.' A crippled program silently corrupts databases, produces misleading errors, and hides the true root cause. Fail fast and loudly when an unrecoverable state occurs.", "discussion": "Have you ever seen a broad `catch (Exception e)` block hide a critical bug for days?", "speakerNote": "Crashing early gives you an accurate stack trace right where the invariant broke.", "sourceRef": "Ch 4, Tip 38", "tags": [], "pdfAnchor": {"page": 199, "quote": "Crash Early", "sectionTitle": "Topic 23. Design by Contract", "rects": [{"x": 0.3591, "y": 0.1198, "w": 0.1175, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}, {"label": "Topic 25. Assertive Programming", "page": 207, "cardId": "ch4-t39"}, {"label": "Topic 38. Programming by Coincidence", "page": 334}, {"label": "Topic 42. Property-Based Testing", "page": 375}, {"label": "Topic 43. Stay Safe Out There", "page": 385}, {"label": "Topic 45. The Requirements Pit", "page": 405}]}, {"id": "ch4-t39", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 39, "tipName": "Use Assertions to Prevent the Impossible", "question": "When should you use an assertion instead of normal error handling?", "answer": "Use assertions to check for things that *should never happen* (programmer bugs / violated internal invariants). Never use assertions for expected runtime failures like invalid user input or dropped network connections.", "discussion": "Why is leaving assertions enabled in production often argued for in this book?", "speakerNote": "Rule of thumb: 'It can't happen' is the exact moment to add an assertion.", "sourceRef": "Ch 4, Tip 39", "tags": [], "pdfAnchor": {"page": 207, "quote": "Use Assertions to Prevent the Impossible", "sectionTitle": "Topic 25. Assertive Programming", "rects": [{"x": 0.2782, "y": 0.684, "w": 0.4456, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 23. Design by Contract", "page": 191, "cardId": "ch4-t37"}, {"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}, {"label": "Topic 42. Property-Based Testing", "page": 375}, {"label": "Topic 43. Stay Safe Out There", "page": 385}]}, {"id": "ch4-t40", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 40, "tipName": "Finish What You Start", "question": "What does it mean to 'balance resources' in code?", "answer": "The routine or object that allocates a resource (files, DB connections, locks, memory, sockets) should be responsible for deallocating it—ideally using scoped constructs like `try/finally`, `with`, or `defer`.", "discussion": "How do modern languages in your stack help you automatically finish what you start?", "speakerNote": "Always close resources in reverse order of allocation when dealing with dependent resources.", "sourceRef": "Ch 4, Tip 40", "tags": [], "pdfAnchor": {"page": 212, "quote": "Finish What You Start", "sectionTitle": "Topic 26. How to Balance Resources", "rects": [{"x": 0.2782, "y": 0.5856, "w": 0.2365, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}, {"label": "Topic 30. Transforming Programming", "page": 255, "cardId": "ch5-t49"}]}, {"id": "ch4-t41", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 41, "tipName": "Act Locally", "question": "How does keeping variable scope small prevent subtle bugs?", "answer": "Declare variables right where they're needed and limit their lifetime and visibility. Local scope minimizes accidental mutation, reduces cognitive load, and makes refactoring safer.", "discussion": "Why do huge functions with variables declared at the top invite subtle state bugs?", "speakerNote": "Small scope = fewer interactions = Easier to Change.", "sourceRef": "Ch 4, Tip 41", "tags": [], "pdfAnchor": {"page": 216, "quote": "Act Locally", "sectionTitle": "Topic 26. How to Balance Resources", "rects": [{"x": 0.2782, "y": 0.1092, "w": 0.1207, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 24. Dead Programs Tell No Lies", "page": 203}, {"label": "Topic 30. Transforming Programming", "page": 255, "cardId": "ch5-t49"}]}, {"id": "ch4-t42", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 42, "tipName": "Take Small Steps—Always", "question": "What does 'Don't outrun your headlights' mean in software development?", "answer": "Never move faster than your ability to get feedback. Take small, verifiable steps, test immediately, and avoid speculative coding far ahead of what you actually know.", "discussion": "What happens when someone works on a massive branch for two weeks without integrating or getting feedback?", "speakerNote": "Book Analogy: Driving at night—don't drive faster than the distance illuminated by your headlights.", "sourceRef": "Ch 4, Tip 42", "tags": [], "pdfAnchor": {"page": 223, "quote": "Take Small Steps—Always", "sectionTitle": "Topic 27. Don’t Outrun Your Headlights", "rects": [{"x": 0.2782, "y": 0.2314, "w": 0.2782, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 12. Tracer Bullets", "page": 109, "cardId": "ch2-t20"}, {"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 40. Refactoring", "page": 354}, {"label": "Topic 41. Test to Code", "page": 361}, {"label": "Topic 48. The Essence of Agility", "page": 429}, {"label": "Topic 50. Coconuts Don’t Cut It", "page": 446}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch4-t43", "chapter": 4, "cardStyle": "concept", "type": "Tip", "tipNumber": 43, "tipName": "Avoid Fortune-Telling", "question": "Why should you avoid over-designing for hypothetical future 'Black Swan' requirements?", "answer": "The future is famously unpredictable. Speculative abstractions add real complexity today for scenarios that often never arrive. Instead, keep today's code clean and Easy to Change (ETC).", "discussion": "What's a 'future-proofing' abstraction you built that ended up never being used?", "speakerNote": "Build cleanly for today's known requirements so you can adapt when tomorrow actually arrives.", "sourceRef": "Ch 4, Tip 43", "tags": [], "pdfAnchor": {"page": 225, "quote": "Avoid Fortune-Telling", "sectionTitle": "Topic 27. Don’t Outrun Your Headlights", "rects": [{"x": 0.2782, "y": 0.1092, "w": 0.2366, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 12. Tracer Bullets", "page": 109, "cardId": "ch2-t20"}, {"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 40. Refactoring", "page": 354}, {"label": "Topic 41. Test to Code", "page": 361}, {"label": "Topic 48. The Essence of Agility", "page": 429}, {"label": "Topic 50. Coconuts Don’t Cut It", "page": 446}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t44", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 44, "tipName": "Decoupled Code Is Easier to Change", "question": "What is the symptom of overly coupled code?", "answer": "Changing one small detail triggers a chain reaction of edits across unrelated modules, files, and tests. Decoupled code lets you change or replace pieces independently.", "discussion": "What are the classic warning signs of tight coupling in your current stack?", "speakerNote": "Coupling is like concrete; decoupling is like LEGO bricks.", "sourceRef": "Ch 5, Tip 44", "tags": [], "pdfAnchor": {"page": 229, "quote": "Decoupled Code Is Easier to Change", "sectionTitle": "Topic 28. Decoupling", "rects": [{"x": 0.2782, "y": 0.632, "w": 0.3919, "h": 0.0189}]}}, {"id": "ch5-t45", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 45, "tipName": "Tell, Don't Ask", "question": "What does the 'Tell, Don't Ask' principle advise?", "answer": "Instead of pulling data out of an object to make decisions on its behalf, *tell* the object what you want done and let it manage its own internal state.", "discussion": "How does 'Tell, Don't Ask' naturally improve encapsulation?", "speakerNote": "Asking for internals leaks structure; telling keeps behavior next to the data it owns.", "sourceRef": "Ch 5, Tip 45", "tags": [], "pdfAnchor": {"page": 231, "quote": "Tell, Don’t Ask", "sectionTitle": "Topic 28. Decoupling", "rects": [{"x": 0.2782, "y": 0.7787, "w": 0.1628, "h": 0.0189}]}}, {"id": "ch5-t46", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 46, "tipName": "Don't Chain Method Calls", "question": "Why are 'train wrecks' like `a.getB().getC().doSomething()` risky?", "answer": "Chaining violates the Law of Demeter: your code becomes coupled to the internal navigation structure of multiple objects. If `B` or `C` changes shape, all callers break.", "discussion": "Are fluent builder/pipeline APIs (like `.map().filter().reduce()`) an exception to this rule?", "speakerNote": "Yes! Pipelines transform the same conceptual data type; train wrecks dig across unrelated objects.", "sourceRef": "Ch 5, Tip 46", "tags": [], "pdfAnchor": {"page": 234, "quote": "Don’t Chain Method Calls", "sectionTitle": "Topic 28. Decoupling", "rects": [{"x": 0.2782, "y": 0.2797, "w": 0.2762, "h": 0.0189}]}}, {"id": "ch5-t47", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 47, "tipName": "Avoid Global Data", "question": "Why is global mutable data (including Singletons) dangerous?", "answer": "Every function can silently depend on or mutate it, creating invisible coupling across the whole codebase. It destroys test isolation and makes concurrency hazardous.", "discussion": "Where do Singletons hide in modern frameworks, and how can we keep them well-behaved?", "speakerNote": "A Singleton is often just a global variable wearing a tuxedo.", "sourceRef": "Ch 5, Tip 47", "tags": [], "pdfAnchor": {"page": 236, "quote": "Avoid Global Data", "sectionTitle": "Topic 28. Decoupling", "rects": [{"x": 0.2782, "y": 0.525, "w": 0.1961, "h": 0.0189}]}}, {"id": "ch5-t48", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 48, "tipName": "If It's Important Enough to Be Global, Wrap It in an API", "question": "If a resource genuinely must be globally accessible, how do you contain the risk?", "answer": "Wrap it behind a clean, narrow API rather than exposing raw variables. That gives you a single place to enforce invariants, log access, mock in tests, or change the underlying implementation.", "discussion": "What global configuration or cache in your app would benefit from a cleaner wrapper API?", "speakerNote": "Control access points so you can evolve the internals safely.", "sourceRef": "Ch 5, Tip 48", "tags": [], "pdfAnchor": {"page": 237, "quote": "If It’s Important Enough to Be Global, Wrap It in an API", "sectionTitle": "Topic 28. Decoupling", "rects": [{"x": 0.2782, "y": 0.4265, "w": 0.5364, "h": 0.0189}, {"x": 0.2782, "y": 0.4483, "w": 0.0685, "h": 0.0189}]}}, {"id": "ch5-concept1", "chapter": 5, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Juggling the Real World", "question": "Name the four event-driven tools Chapter 5 recommends for responsive, decoupled systems.", "answer": "1) Finite State Machines (FSMs) for explicit states/transitions, 2) Observer pattern for direct notifications, 3) Publish/Subscribe (Pub/Sub) for decoupled message buses, and 4) Reactive Streams for composing asynchronous event flows.", "discussion": "Which of these four patterns would simplify the messiest async workflow in your project?", "speakerNote": "Events reflect how the real world actually behaves—responsive and asynchronous.", "sourceRef": "Ch 5", "tags": [], "pdfAnchor": {"page": 226, "quote": "Juggling the Real World", "sectionTitle": "Topic 27. Don’t Outrun Your Headlights", "rects": [{"x": 0.1883, "y": 0.7599, "w": 0.2683, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 12. Tracer Bullets", "page": 109, "cardId": "ch2-t20"}, {"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 40. Refactoring", "page": 354}, {"label": "Topic 41. Test to Code", "page": 361}, {"label": "Topic 48. The Essence of Agility", "page": 429}, {"label": "Topic 50. Coconuts Don’t Cut It", "page": 446}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t49", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 49, "tipName": "Programming Is About Code, But Programs Are About Data", "question": "How does thinking in data transformation pipelines change your design?", "answer": "Instead of tangling state mutations inside objects, model your program as a series of clear, composable steps: `Input -> Transform A -> Transform B -> Output`. Each stage stays focused and easy to test.", "discussion": "Which complex feature in your codebase could be refactored into a clean data pipeline?", "speakerNote": "Think Unix pipes: `grep | sort | uniq`. Clear data flow eliminates hidden side effects.", "sourceRef": "Ch 5, Tip 49", "tags": [], "pdfAnchor": {"page": 258, "quote": "Programming Is About Code, But Programs Are About Data", "sectionTitle": "Topic 30. Transforming Programming", "rects": [{"x": 0.2782, "y": 0.2058, "w": 0.5163, "h": 0.0189}, {"x": 0.2782, "y": 0.2276, "w": 0.1222, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 17. Shell Games", "page": 152, "cardId": "ch3-t26"}, {"label": "Topic 26. How to Balance Resources", "page": 212, "cardId": "ch4-t40"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 35. Actors and Processes", "page": 309, "cardId": "ch6-t59"}]}, {"id": "ch5-t50", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 50, "tipName": "Don't Hoard State; Pass It Around", "question": "Why should you pass state through pipelines instead of storing it in hidden instance fields?", "answer": "Hoarded state forces functions to execute in strict hidden order and makes testing difficult. Passing data explicitly keeps functions pure, predictable, and reusable.", "discussion": "How does reducing hidden state change the way you write unit tests?", "speakerNote": "Explicit inputs and outputs beat sneaky shared instance variables.", "sourceRef": "Ch 5, Tip 50", "tags": [], "pdfAnchor": {"page": 265, "quote": "Don’t Hoard State; Pass It Around", "sectionTitle": "Topic 30. Transforming Programming", "rects": [{"x": 0.2782, "y": 0.0944, "w": 0.3692, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 17. Shell Games", "page": 152, "cardId": "ch3-t26"}, {"label": "Topic 26. How to Balance Resources", "page": 212, "cardId": "ch4-t40"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 35. Actors and Processes", "page": 309, "cardId": "ch6-t59"}]}, {"id": "ch5-t51", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 51, "tipName": "Don't Pay Inheritance Tax", "question": "What is the 'Inheritance Tax' in Object-Oriented Programming?", "answer": "Deep class hierarchies tightly couple child classes to parent internals. When a parent changes, children break unexpectedly—you end up with the classic 'asked for a banana, got a gorilla holding the banana' problem.", "discussion": "Have you ever struggled to refactor a deeply nested inheritance hierarchy?", "speakerNote": "Inheritance is the strongest form of coupling in OOP—use it sparingly.", "sourceRef": "Ch 5, Tip 51", "tags": [], "pdfAnchor": {"page": 276, "quote": "Don’t Pay Inheritance Tax", "sectionTitle": "Topic 31. Inheritance Tax", "rects": [{"x": 0.2782, "y": 0.6064, "w": 0.2853, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t52", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 52, "tipName": "Prefer Interfaces to Express Polymorphism", "question": "How do interfaces give you polymorphism without inheritance tax?", "answer": "Interfaces (or protocols/traits) define *what* something can do without dictating *how* it shares implementation—enabling flexible, swappable components with minimal coupling.", "discussion": "Why is 'programming to an interface' so helpful for mocking and swapping providers?", "speakerNote": "Interfaces express contracts without dragging along fragile parent state.", "sourceRef": "Ch 5, Tip 52", "tags": [], "pdfAnchor": {"page": 278, "quote": "Prefer Interfaces to Express Polymorphism", "sectionTitle": "Topic 31. Inheritance Tax", "rects": [{"x": 0.2782, "y": 0.6197, "w": 0.4661, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t53", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 53, "tipName": "Delegate to Services: Has-A Trumps Is-A", "question": "Why is composition/delegation ('Has-A') usually better than inheritance ('Is-A')?", "answer": "By holding a reference to a helper service and delegating work to it, you only expose the exact methods you want and can swap implementations cleanly at runtime.", "discussion": "Give an example where swapping an `extends` for a composed helper made code much simpler.", "speakerNote": "Delegation keeps APIs small and protects you from leaking unwanted parent methods.", "sourceRef": "Ch 5, Tip 53", "tags": [], "pdfAnchor": {"page": 279, "quote": "Delegate to Services: Has-A Trumps Is-A", "sectionTitle": "Topic 31. Inheritance Tax", "rects": [{"x": 0.2782, "y": 0.7115, "w": 0.4385, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t54", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 54, "tipName": "Use Mixins to Share Functionality", "question": "When you want to share reusable behavior across unrelated classes without deep inheritance, what works well?", "answer": "Mixins (or traits/default interface methods) let you compose small slices of focused functionality directly into classes cleanly.", "discussion": "How does your primary language support sharing behavior without inheritance (traits, mixins, hooks)?", "speakerNote": "Think of mixins as capability stickers: `Comparable`, `Serializable`, `Loggable`.", "sourceRef": "Ch 5, Tip 54", "tags": [], "pdfAnchor": {"page": 282, "quote": "Use Mixins to Share Functionality", "sectionTitle": "Topic 31. Inheritance Tax", "rects": [{"x": 0.2782, "y": 0.7115, "w": 0.3632, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 8. The Essence of Good Design", "page": 75, "cardId": "ch2-t14"}, {"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch5-t55", "chapter": 5, "cardStyle": "concept", "type": "Tip", "tipNumber": 55, "tipName": "Parameterize Your App Using External Configuration", "question": "What details should live in external configuration rather than hardcoded in source?", "answer": "Environment-specific settings, feature flags, API endpoints, timeouts, credentials (via secrets managers), and business thresholds that change more frequently than code.", "discussion": "What's the risk of turning *too* many things into configuration flags?", "speakerNote": "Dynamic configuration lets your app adapt without recompiling or redeploying.", "sourceRef": "Ch 5, Tip 55", "tags": [], "pdfAnchor": {"page": 284, "quote": "Parameterize Your App Using External Configuration", "sectionTitle": "Topic 32. Configuration", "rects": [{"x": 0.2782, "y": 0.5373, "w": 0.4257, "h": 0.0189}, {"x": 0.2782, "y": 0.559, "w": 0.1485, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 9. DRY—The Evils of Duplication", "page": 79, "cardId": "ch2-t15"}, {"label": "Topic 14. Domain Languages", "page": 124, "cardId": "ch2-t22"}, {"label": "Topic 16. The Power of Plain Text", "page": 146, "cardId": "ch3-t25"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch6-concept1", "chapter": 6, "cardStyle": "concept", "type": "Core Concept", "tipNumber": null, "tipName": "Concurrency vs. Parallelism", "question": "What is the classic distinction between Concurrency and Parallelism?", "answer": "Concurrency is about *dealing with* lots of things at once (structure/design). Parallelism is about *doing* lots of things at once (execution on multiple CPU cores).", "discussion": "Can a single-core machine run concurrent software? What about parallel software?", "speakerNote": "Concurrency is software architecture; parallelism is hardware execution.", "sourceRef": "Ch 6", "tags": [], "pdfAnchor": {"page": 289, "quote": "Concurrency vs. Parallelism", "sectionTitle": "Topic 32. Configuration"}, "relatedSections": [{"label": "Topic 9. DRY—The Evils of Duplication", "page": 79, "cardId": "ch2-t15"}, {"label": "Topic 14. Domain Languages", "page": 124, "cardId": "ch2-t22"}, {"label": "Topic 16. The Power of Plain Text", "page": 146, "cardId": "ch3-t25"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch6-t56", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 56, "tipName": "Analyze Workflow to Improve Concurrency", "question": "How do you uncover hidden opportunities for concurrency in a process?", "answer": "Draw the workflow as an activity diagram and look for *temporal coupling*—steps that are run sequentially only by habit, even though they have no real data dependency on each other.", "discussion": "Think of a morning routine or CI/CD pipeline: which sequential steps could safely run in parallel?", "speakerNote": "Breaking temporal coupling improves both speed and flexibility.", "sourceRef": "Ch 6, Tip 56", "tags": [], "pdfAnchor": {"page": 293, "quote": "Analyze Workflow to Improve Concurrency", "sectionTitle": "Topic 33. Breaking Temporal Coupling", "rects": [{"x": 0.2782, "y": 0.3602, "w": 0.4663, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 26. How to Balance Resources", "page": 212, "cardId": "ch4-t40"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 36. Blackboards", "page": 317, "cardId": "ch6-t60"}]}, {"id": "ch6-t57", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 57, "tipName": "Shared State Is Incorrect State", "question": "Why is mutable shared state the root of most painful concurrency bugs?", "answer": "When multiple threads or processes read and update the same data without strict coordination, race conditions and lost updates occur silently. Protect updates atomically or eliminate shared mutable state.", "discussion": "What's your team's favorite tool for eliminating shared state bugs (immutability, transactions, locks)?", "speakerNote": "Book Analogy: The Pie Case—two waiters check '1 slice left', both sell it to different customers!", "sourceRef": "Ch 6, Tip 57", "tags": [], "pdfAnchor": {"page": 291, "quote": "Shared State Is Incorrect State", "sectionTitle": "Topic 32. Configuration", "rects": [{"x": 0.7052, "y": 0.1695, "w": 0.0785, "h": 0.0189}, {"x": 0.1483, "y": 0.1941, "w": 0.2525, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 9. DRY—The Evils of Duplication", "page": 79, "cardId": "ch2-t15"}, {"label": "Topic 14. Domain Languages", "page": 124, "cardId": "ch2-t22"}, {"label": "Topic 16. The Power of Plain Text", "page": 146, "cardId": "ch3-t25"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}]}, {"id": "ch6-t58", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 58, "tipName": "Random Failures Are Often Concurrency Issues", "question": "When a bug only happens 'once in a blue moon' and vanishes under a debugger, what should you suspect?", "answer": "A concurrency or timing issue (race condition, deadlock, or stale cache). Debuggers alter timing and can mask the bug ('Heisenbugs'). Look for shared state and timing dependencies.", "discussion": "What's the spookiest 'random' flaky test or production bug you've ever tracked down?", "speakerNote": "Never dismiss intermittent failures as 'cosmic rays'—they're usually real timing bugs.", "sourceRef": "Ch 6, Tip 58", "tags": [], "pdfAnchor": {"page": 307, "quote": "Random Failures Are Often Concurrency Issues", "sectionTitle": "Topic 34. Shared State Is Incorrect State", "rects": [{"x": 0.2782, "y": 0.2058, "w": 0.51, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 10. Orthogonality", "page": 92, "cardId": "ch2-t17"}, {"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 38. Programming by Coincidence", "page": 334}]}, {"id": "ch6-t59", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 59, "tipName": "Use Actors For Concurrency Without Shared State", "question": "How does the Actor Model eliminate shared-state locks?", "answer": "Actors are independent processors with private state that communicate *exclusively* by sending asynchronous messages to each other's mailboxes—processing one message at a time.", "discussion": "How does thinking in actors resemble microservices communicating over message queues?", "speakerNote": "No shared state means no mutexes, no deadlocks from lock ordering, and clean horizontal scaling.", "sourceRef": "Ch 6, Tip 59", "tags": [], "pdfAnchor": {"page": 310, "quote": "Use Actors For Concurrency Without Shared State", "sectionTitle": "Topic 35. Actors and Processes", "rects": [{"x": 0.2782, "y": 0.6736, "w": 0.5436, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 30. Transforming Programming", "page": 255, "cardId": "ch5-t49"}, {"label": "Topic 36. Blackboards", "page": 317, "cardId": "ch6-t60"}]}, {"id": "ch6-t60", "chapter": 6, "cardStyle": "concept", "type": "Tip", "tipNumber": 60, "tipName": "Use Blackboards to Coordinate Workflow", "question": "How does the Blackboard pattern coordinate complex multi-step workflows?", "answer": "Independent specialists watch a shared workspace (the blackboard) for facts they care about, contribute new facts when ready, and trigger downstream work—without needing to know about each other.", "discussion": "Where do you see Blackboard-style architectures in modern systems (Kafka event logs, pub/sub)?", "speakerNote": "Book Analogy: Humpty Dumpty—detectives, doctors, and analysts all post clues on one shared board.", "sourceRef": "Ch 6, Tip 60", "tags": [], "pdfAnchor": {"page": 321, "quote": "Use Blackboards to Coordinate Workflow", "sectionTitle": "Topic 36. Blackboards", "rects": [{"x": 0.2782, "y": 0.4274, "w": 0.4466, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 28. Decoupling", "page": 228, "cardId": "ch5-t44"}, {"label": "Topic 29. Juggling the Real World", "page": 239}, {"label": "Topic 33. Breaking Temporal Coupling", "page": 292, "cardId": "ch6-t56"}, {"label": "Topic 35. Actors and Processes", "page": 309, "cardId": "ch6-t59"}]}, {"id": "ch7-t61", "chapter": 7, "cardStyle": "concept", "type": "Tip", "tipNumber": 61, "tipName": "Listen to Your Inner Lizard", "question": "What should you do when you feel nagging unease, friction, or fear of a blank page while coding?", "answer": "Don't ignore your instincts! Your subconscious ('inner lizard') often detects subtle design flaws, brittle hacks, or missing edge cases before your conscious mind puts them into words. Pause, step back, and investigate the friction.", "discussion": "When has a 'gut feeling' while coding saved you from shipping a messy design?", "speakerNote": "Tip: If coding feels like fighting yourself, stop—something in the design wants to be simpler.", "sourceRef": "Ch 7, Tip 61", "tags": [], "pdfAnchor": {"page": 330, "quote": "Listen to Your Inner Lizard", "sectionTitle": "Topic 37. Listen to Your Lizard Brain", "rects": [{"x": 0.2782, "y": 0.2134, "w": 0.2916, "h": 0.0189}]}, "relatedSections": [{"label": "Topic 13. Prototypes and Post-it Notes", "page": 118, "cardId": "ch2-t21"}, {"label": "Topic 22. Engineering Daybooks", "page": 185, "cardId": "ch4-t36"}, {"label": "Topic 46. Solving Impossible Puzzles", "page": 418}]}]};
+    const CARDS = MAP_DATA.cards || [];
+    const CHAPTERS = MAP_DATA.chapters || {};
+    const IS_LOCAL = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+
+    const CHAPTER_COLORS = [
+      '#e5a93c', '#38b2ac', '#6aab73', '#818cf8', '#f472b6',
+      '#fb923c', '#22d3ee', '#a78bfa', '#f87171', '#facc15',
+    ];
+
+    function chapterColor(ch) {
+      const idx = Math.max(0, (Number(ch) || 1) - 1) % CHAPTER_COLORS.length;
+      return CHAPTER_COLORS[idx];
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      localStorage.setItem('cabin_hub_theme_v1', mode);
+    }
+
+    // Build deterministic graph nodes & edges from cards + relatedSections
+    const cardById = new Map();
+    const cardByPage = new Map();
+    for (const c of CARDS) {
+      cardById.set(c.id, c);
+      if (c.pdfAnchor && c.pdfAnchor.page) {
+        const p = Number(c.pdfAnchor.page);
+        if (!cardByPage.has(p)) cardByPage.set(p, c);
+      }
+    }
+
+    const edges = [];
+    const edgeSet = new Set();
+    const neighbors = new Map();
+    for (const c of CARDS) neighbors.set(c.id, new Set());
+
+    for (const c of CARDS) {
+      for (const rel of (c.relatedSections || [])) {
+        let target = rel.cardId ? cardById.get(rel.cardId) : null;
+        if (!target && rel.page) {
+          // Match closest card within ±3 pages
+          const rp = Number(rel.page);
+          target = cardByPage.get(rp) || CARDS.find(o => o.id !== c.id && o.pdfAnchor && Math.abs(Number(o.pdfAnchor.page) - rp) <= 3);
+        }
+        if (target && target.id !== c.id) {
+          const key = [c.id, target.id].sort().join('::');
+          if (!edgeSet.has(key)) {
+            edgeSet.add(key);
+            edges.push({ source: c.id, target: target.id, label: rel.label || '' });
+          }
+          neighbors.get(c.id).add(target.id);
+          neighbors.get(target.id).add(c.id);
+        }
+      }
+    }
+
+    // Also link adjacent sequential cards in the same chapter with subtle backbone edges if no explicit links
+    let selectedId = null;
+    let panX = 0, panY = 0, zoom = 1;
+    let dragging = false, dragStartX = 0, dragStartY = 0;
+
+    function computeLayout(visibleCards) {
+      const byChapter = new Map();
+      for (const c of visibleCards) {
+        const ch = Number(c.chapter) || 1;
+        if (!byChapter.has(ch)) byChapter.set(ch, []);
+        byChapter.get(ch).push(c);
+      }
+      const chKeys = [...byChapter.keys()].sort((a, b) => a - b);
+      const positions = new Map();
+      const colGap = 250;
+      const rowGap = 72;
+      const startX = 120;
+      const startY = 90;
+
+      chKeys.forEach((ch, colIdx) => {
+        const list = byChapter.get(ch);
+        const colX = startX + colIdx * colGap;
+        list.forEach((card, rowIdx) => {
+          const jitterX = (rowIdx % 2 === 0 ? -18 : 18);
+          positions.set(card.id, {
+            x: colX + jitterX,
+            y: startY + rowIdx * rowGap,
+            chapter: ch,
+          });
+        });
+      });
+      return { positions, chKeys, colGap, startX };
+    }
+
+    function getFilteredCards() {
+      const q = document.getElementById('mapSearchInput').value.trim().toLowerCase();
+      const ch = document.getElementById('mapChapterFilter').value;
+      const connOnly = document.getElementById('connectedOnlyToggle').checked;
+      return CARDS.filter(c => {
+        if (ch !== 'all' && String(c.chapter) !== ch) return false;
+        if (connOnly && (neighbors.get(c.id)?.size || 0) === 0) return false;
+        if (q) {
+          const hay = [c.tipName, c.question, c.answer, c.type, ...(c.tags || [])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateTransform() {
+      const vp = document.getElementById('graphViewport');
+      if (vp) vp.setAttribute('transform', `translate(${panX.toFixed(1)}, ${panY.toFixed(1)}) scale(${zoom.toFixed(3)})`);
+    }
+
+    function selectNode(id) {
+      selectedId = id;
+      const svg = document.getElementById('conceptSvg');
+      const adj = id ? (neighbors.get(id) || new Set()) : null;
+
+      svg.querySelectorAll('.graph-node').forEach(el => {
+        const nid = el.dataset.id;
+        if (!id) {
+          el.classList.remove('is-dimmed');
+        } else if (nid === id || adj.has(nid)) {
+          el.classList.remove('is-dimmed');
+        } else {
+          el.classList.add('is-dimmed');
+        }
+      });
+
+      svg.querySelectorAll('.graph-edge').forEach(el => {
+        const s = el.dataset.source;
+        const t = el.dataset.target;
+        if (!id) {
+          el.classList.remove('is-dimmed', 'is-active');
+        } else if (s === id || t === id) {
+          el.classList.remove('is-dimmed');
+          el.classList.add('is-active');
+        } else {
+          el.classList.add('is-dimmed');
+          el.classList.remove('is-active');
+        }
+      });
+
+      const empty = document.getElementById('inspectorEmpty');
+      const detail = document.getElementById('inspectorDetail');
+      if (!id || !cardById.has(id)) {
+        empty.classList.remove('hidden');
+        detail.classList.add('hidden');
+        return;
+      }
+
+      const card = cardById.get(id);
+      empty.classList.add('hidden');
+      detail.classList.remove('hidden');
+
+      const badgeParts = [];
+      if (card.tipNumber) badgeParts.push(`TIP ${card.tipNumber}`);
+      badgeParts.push(`CH ${card.chapter}`);
+      badgeParts.push(String(card.cardStyle || 'concept').toUpperCase());
+      document.getElementById('inspBadge').textContent = badgeParts.join(' · ');
+      document.getElementById('inspTitle').textContent = card.tipName || card.question;
+      const pNum = card.pdfAnchor && card.pdfAnchor.page ? card.pdfAnchor.page : null;
+      document.getElementById('inspMeta').textContent = [
+        CHAPTERS[String(card.chapter)] ? `Ch ${card.chapter}: ${CHAPTERS[String(card.chapter)]}` : `Chapter ${card.chapter}`,
+        pNum ? `p.${pNum}` : '',
+      ].filter(Boolean).join(' · ');
+      document.getElementById('inspQuestion').textContent = card.question || '';
+      document.getElementById('inspAnswer').textContent = card.answer || '';
+      document.getElementById('inspDiscussion').textContent = card.discussion || 'Explain this principle in your own words with an example from work.';
+
+      document.getElementById('inspDeckLink').href = `./deck.html?chapter=${encodeURIComponent(card.chapter)}&card=${encodeURIComponent(card.id)}`;
+      const bookLink = document.getElementById('inspBookLink');
+      if (IS_LOCAL && pNum && MAP_DATA.book) {
+        bookLink.href = `/?book=${encodeURIComponent(MAP_DATA.book)}&page=${pNum}&card=${encodeURIComponent(card.id)}`;
+        bookLink.classList.remove('hidden');
+      } else {
+        bookLink.classList.add('hidden');
+      }
+
+      const connIds = [...(neighbors.get(card.id) || [])];
+      document.getElementById('inspConnCount').textContent = String(connIds.length);
+      const listEl = document.getElementById('inspConnectionsList');
+      if (!connIds.length) {
+        listEl.innerHTML = '<p class="text-[11px] text-jb-muted">No cross-chapter links recorded for this card yet.</p>';
+      } else {
+        listEl.innerHTML = connIds.map(cid => {
+          const other = cardById.get(cid);
+          if (!other) return '';
+          const op = other.pdfAnchor && other.pdfAnchor.page ? `p.${other.pdfAnchor.page}` : `Ch ${other.chapter}`;
+          return `
+            <button data-jump-node="${escapeHtml(other.id)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-jb-amber flex items-center justify-between gap-2 transition">
+              <span class="text-xs font-semibold text-[var(--text-primary)] truncate">${other.tipNumber ? `Tip ${other.tipNumber} · ` : ''}${escapeHtml(other.tipName)}</span>
+              <span class="font-mono text-[10px] text-jb-teal shrink-0">Ch ${other.chapter} · ${escapeHtml(op)}</span>
+            </button>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-jump-node]').forEach(btn => {
+          btn.addEventListener('click', () => selectNode(btn.dataset.jumpNode));
+        });
+      }
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById('conceptSvg');
+      const emptyMsg = document.getElementById('emptyMapMsg');
+      const visible = getFilteredCards();
+      const visibleSet = new Set(visible.map(c => c.id));
+      const visibleEdges = edges.filter(e => visibleSet.has(e.source) && visibleSet.has(e.target));
+
+      document.getElementById('mapStatsBadge').textContent = `${visible.length} concepts · ${visibleEdges.length} links`;
+      if (!visible.length) {
+        svg.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      const { positions, chKeys, colGap, startX } = computeLayout(visible);
+      const svgParts = ['<g id="graphViewport">'];
+
+      // Column headers per chapter
+      chKeys.forEach((ch, colIdx) => {
+        const colX = startX + colIdx * colGap;
+        const colColor = chapterColor(ch);
+        const chTitle = CHAPTERS[String(ch)] ? `Ch ${ch}: ${CHAPTERS[String(ch)]}` : `Chapter ${ch}`;
+        const shortTitle = chTitle.length > 26 ? chTitle.slice(0, 24) + '…' : chTitle;
+        svgParts.push(
+          `<g transform="translate(${colX}, 36)">`
+          + `<rect x="-92" y="-15" width="184" height="26" rx="8" fill="${colColor}" fill-opacity="0.14" stroke="${colColor}" stroke-opacity="0.45" />`
+          + `<text x="0" y="2" text-anchor="middle" fill="${colColor}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(shortTitle)}</text>`
+          + `</g>`
+        );
+      });
+
+      // Curved cross-chapter edges
+      for (const e of visibleEdges) {
+        const a = positions.get(e.source);
+        const b = positions.get(e.target);
+        if (!a || !b) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const bend = Math.abs(dx) < 40 ? 68 : Math.min(110, Math.abs(dx) * 0.25);
+        const cx = (a.x + b.x) / 2 + (Math.abs(dx) < 40 ? bend : 0);
+        const cy = (a.y + b.y) / 2 - (Math.abs(dx) >= 40 ? Math.min(80, Math.abs(dx) * 0.14) : 0);
+        const stroke = chapterColor(a.chapter);
+        svgParts.push(
+          `<path class="graph-edge" data-source="${escapeHtml(e.source)}" data-target="${escapeHtml(e.target)}" `
+          + `d="M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}" stroke="${stroke}" stroke-opacity="0.32" stroke-width="1.5" />`
+        );
+      }
+
+      // Nodes
+      for (const c of visible) {
+        const pos = positions.get(c.id);
+        const col = chapterColor(c.chapter);
+        const deg = neighbors.get(c.id)?.size || 0;
+        const r = Math.min(18, 9 + deg * 1.4);
+        const label = (c.tipNumber ? `#${c.tipNumber} ` : '') + (c.tipName || c.question || '');
+        const shortLabel = label.length > 26 ? label.slice(0, 24) + '…' : label;
+        svgParts.push(
+          `<g class="graph-node" data-id="${escapeHtml(c.id)}" transform="translate(${pos.x}, ${pos.y})">`
+          + `<circle r="${r}" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="${deg > 0 ? 2.2 : 1.4}" />`
+          + `<circle r="4" fill="${col}" />`
+          + `<text x="${r + 7}" y="4" fill="var(--text-primary)" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">${escapeHtml(shortLabel)}</text>`
+          + `</g>`
+        );
+      }
+      svgParts.push('</g>');
+      svg.innerHTML = svgParts.join('');
+
+      // Fit nicely on initial render
+      const wrap = document.getElementById('graphCanvasWrap');
+      const totalW = Math.max(400, chKeys.length * colGap + 220);
+      const fitScale = Math.min(1.0, Math.max(0.45, (wrap.clientWidth - 40) / totalW));
+      zoom = fitScale;
+      panX = 16;
+      panY = 16;
+      updateTransform();
+
+      svg.querySelectorAll('.graph-node').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectNode(el.dataset.id);
+        });
+      });
+
+      if (selectedId && visibleSet.has(selectedId)) {
+        selectNode(selectedId);
+      }
+    }
+
+    function populateFilters() {
+      const sel = document.getElementById('mapChapterFilter');
+      const chNums = [...new Set(CARDS.map(c => Number(c.chapter) || 1))].sort((a, b) => a - b);
+      const legend = document.getElementById('chapterLegend');
+      chNums.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = String(ch);
+        opt.textContent = CHAPTERS[String(ch)] ? `Ch ${ch}: ${CHAPTERS[String(ch)]}` : `Chapter ${ch}`;
+        sel.appendChild(opt);
+
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-[var(--bg-surface)]/90 backdrop-blur transition';
+        pill.style.borderColor = chapterColor(ch);
+        pill.style.color = chapterColor(ch);
+        pill.textContent = `Ch ${ch}`;
+        pill.addEventListener('click', () => {
+          sel.value = sel.value === String(ch) ? 'all' : String(ch);
+          renderGraph();
+        });
+        legend.appendChild(pill);
+      });
+    }
+
+    // Pan & Wheel Zoom
+    const wrapEl = document.getElementById('graphCanvasWrap');
+    wrapEl.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.graph-node')) return;
+      dragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      updateTransform();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    wrapEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      zoom = Math.max(0.35, Math.min(2.2, zoom * factor));
+      updateTransform();
+    }, { passive: false });
+    wrapEl.addEventListener('click', (e) => {
+      if (!e.target.closest('.graph-node')) selectNode(null);
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = Math.min(2.2, zoom * 1.18); updateTransform(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = Math.max(0.35, zoom / 1.18); updateTransform(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => renderGraph());
+    document.getElementById('inspClearBtn').addEventListener('click', () => selectNode(null));
+    document.getElementById('mapSearchInput').addEventListener('input', renderGraph);
+    document.getElementById('mapChapterFilter').addEventListener('change', renderGraph);
+    document.getElementById('connectedOnlyToggle').addEventListener('change', renderGraph);
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    applyTheme(localStorage.getItem('cabin_hub_theme_v1') || 'dark');
+    if (IS_LOCAL && MAP_DATA.book) {
+      const backLink = document.getElementById('backToBookLink');
+      backLink.href = `/?book=${encodeURIComponent(MAP_DATA.book)}`;
+      backLink.classList.remove('hidden');
+      backLink.classList.add('inline-flex');
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key.toLowerCase() === 'b') window.location.href = backLink.href;
+      });
+    }
+    populateFilters();
+    renderGraph();
+  </script>
+</body>
+</html>

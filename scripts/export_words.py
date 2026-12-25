@@ -111,6 +111,40 @@ def _highlight_term_html(sentence: str, term: str) -> str:
     return "".join(parts)
 
 
+def build_cloze_items(captures: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Build deterministic fill-in-the-blank (Cloze) prompts from captured words and their book sentences."""
+    items: list[dict[str, Any]] = []
+    seen_terms: set[str] = set()
+    for cap in captures:
+        term = str(cap.get("term") or "").strip()
+        if not term or term.lower() in seen_terms:
+            continue
+        sentence = str(cap.get("contextSentence") or cap.get("bookContext") or "").strip()
+        pattern = re.compile(r"\b" + re.escape(term) + r"\b", re.IGNORECASE) if re.match(r"^[A-Za-z0-9]", term) else re.compile(re.escape(term), re.IGNORECASE)
+        if sentence and pattern.search(sentence):
+            blanked = pattern.sub("____________", sentence, count=1)
+        else:
+            meaning = str(cap.get("meaning") or cap.get("simpleMeaning") or "").strip()
+            if not meaning:
+                continue
+            blanked = f"Definition prompt: {meaning} → ____________"
+        seen_terms.add(term.lower())
+        items.append(
+            {
+                "term": term,
+                "blanked": blanked,
+                "partOfSpeech": str(cap.get("partOfSpeech") or "").strip(),
+                "arabicHint": str(cap.get("arabicHint") or "").strip(),
+                "ipa": str(cap.get("ipa") or "").strip(),
+                "firstLetter": term[0].upper(),
+                "length": len(term),
+                "page": cap.get("page"),
+                "chapter": cap.get("chapter"),
+            }
+        )
+    return items
+
+
 def export_captures_csv(
     captures: list[dict[str, Any]],
     *,
@@ -158,9 +192,12 @@ def _build_pdf_html(
     font_face_css: str,
     cards: list[dict[str, Any]] | None = None,
     readers: list[str] | None = None,
-) -> tuple[str, str, str]:
+    notes: list[dict[str, Any]] | None = None,
+    include_cloze: bool = False,
+) -> tuple[str, str, str, str]:
     cards_list = list(cards or [])
     readers_list = [r.strip() for r in (readers or []) if r and r.strip()]
+    notes_list = list(notes or [])
     chapters_set = {int(c["chapter"]) for c in captures if isinstance(c.get("chapter"), int)}
     chapters_set.update(int(c["chapter"]) for c in cards_list if isinstance(c.get("chapter"), int))
     chapters = sorted(chapters_set)
@@ -442,6 +479,90 @@ def _build_pdf_html(
       padding: 1pt 5pt;
       color: #334155;
     }}
+    .notes-box {{
+      background-color: #f5f3ff;
+      border: 1pt solid #ddd6fe;
+      border-left: 3.5pt solid #7c3aed;
+      padding: 8pt 10pt;
+      margin-bottom: 12pt;
+    }}
+    .notes-title {{
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6pt;
+      color: #5b21b6;
+      margin-bottom: 5pt;
+    }}
+    .note-row {{
+      font-size: 8.6pt;
+      color: #1e293b;
+      margin-bottom: 4pt;
+    }}
+    .note-badge-q {{
+      font-size: 7pt;
+      font-weight: 700;
+      color: #9a3412;
+      background-color: #ffedd5;
+      padding: 1pt 5pt;
+    }}
+    .note-badge-i {{
+      font-size: 7pt;
+      font-weight: 700;
+      color: #065f46;
+      background-color: #d1fae5;
+      padding: 1pt 5pt;
+    }}
+    .cloze-bank {{
+      background-color: #f8fafc;
+      border: 1pt solid #cbd5e1;
+      border-left: 3.5pt solid #6366f1;
+      padding: 8pt 10pt;
+      margin-bottom: 12pt;
+    }}
+    .cloze-bank-title {{
+      font-size: 7.4pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6pt;
+      color: #4338ca;
+      margin-bottom: 5pt;
+    }}
+    .cloze-pill {{
+      display: inline;
+      background-color: #eef2ff;
+      border: 0.8pt solid #a5b4fc;
+      color: #1e1b4b;
+      font-size: 8.8pt;
+      font-weight: 700;
+      padding: 2pt 7pt;
+    }}
+    .cloze-item {{
+      border: 1pt solid #e2e8f0;
+      border-left: 3pt solid #6366f1;
+      background-color: #ffffff;
+      padding: 8pt 11pt;
+      margin-bottom: 8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }}
+    .cloze-sentence {{
+      font-size: 9.6pt;
+      color: #0f172a;
+      margin-bottom: 4pt;
+    }}
+    .cloze-hint {{
+      font-size: 8pt;
+      color: #64748b;
+    }}
+    .cloze-key {{
+      margin-top: 14pt;
+      padding: 7pt 10pt;
+      background-color: #f1f5f9;
+      border: 0.8pt dashed #94a3b8;
+      font-size: 8pt;
+      color: #475569;
+    }}
     """
 
     cards_html: list[str] = []
@@ -615,6 +736,58 @@ def _build_pdf_html(
             f'</div>'
         )
 
+    notes_html = ""
+    if notes_list:
+        note_rows: list[str] = []
+        for n in notes_list:
+            is_q = n.get("kind") == "question"
+            badge = '<span class="note-badge-q">QUESTION</span>' if is_q else '<span class="note-badge-i">AHA-MOMENT</span>'
+            loc = f"Ch {n.get('chapter')} · p.{n.get('page')}" if n.get("chapter") else f"p.{n.get('page')}"
+            status_txt = " (Resolved)" if n.get("resolved") else ""
+            note_rows.append(
+                f'<div class="note-row">{badge} &nbsp;<b>{html.escape(str(n.get("text") or ""))}</b> '
+                f'<span class="cloze-hint">[{html.escape(loc)}{status_txt}]</span></div>'
+            )
+        notes_html = (
+            f'<div class="notes-box">'
+            f'<div class="notes-title">Session Questions &amp; Key Insights ({len(notes_list)})</div>'
+            f'{"".join(note_rows)}'
+            f'</div>'
+        )
+
+    cloze_items = build_cloze_items(captures) if include_cloze else []
+    part3_html = ""
+    if cloze_items:
+        part_num = 3 if (captures and cards_list) else 2
+        bank_terms = sorted((c["term"] for c in cloze_items), key=lambda s: s.lower())
+        bank_pills = " &nbsp; ".join(f'<span class="cloze-pill">{html.escape(t)}</span>' for t in bank_terms)
+        q_blocks: list[str] = []
+        key_parts: list[str] = []
+        for idx, ci in enumerate(cloze_items, start=1):
+            hint_bits = []
+            if ci["partOfSpeech"]:
+                hint_bits.append(ci["partOfSpeech"])
+            hint_bits.append(f'starts with "{ci["firstLetter"]}" ({ci["length"]} letters)')
+            if ci["page"]:
+                hint_bits.append(f'p.{ci["page"]}')
+            ar_bit = f' · <span class="arabic-text" dir="rtl">{html.escape(ci["arabicHint"])}</span>' if ci["arabicHint"] else ""
+            q_blocks.append(
+                f'<div class="cloze-item">'
+                f'<div class="cloze-sentence"><b>{idx}.</b> {html.escape(ci["blanked"])}</div>'
+                f'<div class="cloze-hint">Hint: {html.escape(" · ".join(hint_bits))}{ar_bit}</div>'
+                f'</div>'
+            )
+            key_parts.append(f'<b>{idx}.</b> {html.escape(ci["term"])}')
+        part3_html = (
+            f'<html><body>'
+            f'<div class="section-banner"><div class="section-eyebrow">Part {part_num} · Active Recall Quiz</div>'
+            f'<div class="section-title">Fill-in-the-Blank Practice Worksheet ({len(cloze_items)})</div></div>'
+            f'<div class="cloze-bank"><div class="cloze-bank-title">Word Bank</div><div>{bank_pills}</div></div>'
+            f'{"".join(q_blocks)}'
+            f'<div class="cloze-key"><b>Answer Key:</b> &nbsp;{" &nbsp;|&nbsp; ".join(key_parts)}</div>'
+            f'</body></html>'
+        )
+
     part1_html = f"""
     <html>
       <body>
@@ -639,6 +812,7 @@ def _build_pdf_html(
           </tr>
         </table>
         {readers_html}
+        {notes_html}
         <div class="tip-strip">
           {tip_text}
         </div>
@@ -652,7 +826,7 @@ def _build_pdf_html(
         if (captures and flashcards_html)
         else ""
     )
-    return part1_html, part2_html, css
+    return part1_html, part2_html, part3_html, css
 
 
 def _draw_hero_header(
@@ -783,13 +957,16 @@ def export_captures_pdf(
     generated_at: str | None = None,
     cards: list[dict[str, Any]] | None = None,
     readers: list[str] | None = None,
+    notes: list[dict[str, Any]] | None = None,
+    include_cloze: bool = False,
 ) -> bytes:
-    """Render a print-ready, editorial A4 PDF study sheet of captured words (and optional flashcards & readers)."""
+    """Render a print-ready, editorial A4 PDF study sheet of captured words (and optional flashcards, cloze quiz, notes & readers)."""
     cards_list = list(cards or [])
     readers_list = [r.strip() for r in (readers or []) if r and r.strip()]
+    notes_list = list(notes or [])
     date_label = generated_at or datetime.now(timezone.utc).astimezone().strftime("%b %d, %Y")
     archive, font_css = _build_font_archive()
-    part1_html, part2_html, css = _build_pdf_html(
+    part1_html, part2_html, part3_html, css = _build_pdf_html(
         captures,
         book_title=book_title,
         book_subtitle=book_subtitle,
@@ -799,6 +976,8 @@ def export_captures_pdf(
         font_face_css=font_css,
         cards=cards_list,
         readers=readers_list,
+        notes=notes_list,
+        include_cloze=include_cloze,
     )
 
     mediabox = pymupdf.paper_rect("a4")
@@ -806,7 +985,7 @@ def export_captures_pdf(
     writer = pymupdf.DocumentWriter(buf)
     page_idx = 0
 
-    for section_html in [h for h in (part1_html, part2_html) if h]:
+    for section_html in [h for h in (part1_html, part2_html, part3_html) if h]:
         story = pymupdf.Story(html=section_html, user_css=css, archive=archive)
         more = 1
         guard = 0
