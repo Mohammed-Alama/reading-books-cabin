@@ -23,6 +23,8 @@ const el = {
   spotlightPlayPauseLabel: document.getElementById('spotlightPlayPauseLabel'),
   spotlightSlowerBtn: document.getElementById('spotlightSlowerBtn'),
   spotlightFasterBtn: document.getElementById('spotlightFasterBtn'),
+  spotlightSkipBtn: document.getElementById('spotlightSkipBtn'),
+  spotlightAutoSkipBtn: document.getElementById('spotlightAutoSkipBtn'),
   spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
   spotlightCloseBtn: document.getElementById('spotlightCloseBtn'),
   hintsToggleBtn: document.getElementById('hintsToggleBtn'),
@@ -112,6 +114,7 @@ const appState = {
   spotlightOn: false,
   spotlightPlaying: false,
   spotlightSpeed: 2,
+  spotlightAutoSkip: true,
   spotlightFollowMouse: false,
   spotlightY: 220,
   readers: [],
@@ -317,8 +320,93 @@ function updateSpotlightHudUI() {
       : 'spot-speed-btn px-2 py-0.5 rounded font-mono font-bold text-jb-muted hover:text-jb-bright transition';
   });
 
+  el.spotlightAutoSkipBtn.classList.toggle('border-jb-teal', appState.spotlightAutoSkip);
+  el.spotlightAutoSkipBtn.classList.toggle('text-jb-teal', appState.spotlightAutoSkip);
+  el.spotlightAutoSkipBtn.classList.toggle('border-jb-border', !appState.spotlightAutoSkip);
+  el.spotlightAutoSkipBtn.classList.toggle('text-jb-muted', !appState.spotlightAutoSkip);
+
   el.spotlightMouseBtn.classList.toggle('border-jb-teal', appState.spotlightFollowMouse);
   el.spotlightMouseBtn.classList.toggle('text-jb-teal', appState.spotlightFollowMouse);
+}
+
+function getNearbyRenderedTextRects() {
+  const rects = [];
+  const slots = el.pdfPagesContainer.querySelectorAll('.pdf-page-slot.is-rendered');
+  for (const slot of slots) {
+    const sr = slot.getBoundingClientRect();
+    if (sr.bottom < -120 || sr.top > window.innerHeight + 1400) continue;
+    const spans = slot.querySelectorAll('.textLayer span');
+    for (const sp of spans) {
+      if (!sp.textContent || !sp.textContent.trim()) continue;
+      const r = sp.getBoundingClientRect();
+      if (r.height > 2 && r.width > 1) {
+        rects.push({ top: r.top, bottom: r.bottom });
+      }
+    }
+  }
+  return rects;
+}
+
+function hasTextNearSpotlightBand() {
+  const bandHalf = 46;
+  const bandTop = appState.spotlightY - bandHalf - 10;
+  const bandBottom = appState.spotlightY + bandHalf + 10;
+  const rects = getNearbyRenderedTextRects();
+  if (!rects.length) return true; // Don't race ahead while page text layer is still loading
+  return rects.some((r) => r.bottom >= bandTop && r.top <= bandBottom);
+}
+
+async function skipSpotlightWhitespace() {
+  if (!appState.spotlightOn) return;
+  const bandHalf = 46;
+  const searchAfterY = appState.spotlightY + bandHalf - 4;
+  const rects = getNearbyRenderedTextRects();
+
+  // Find the closest text line strictly below the current reading band
+  let nextTop = Infinity;
+  for (const r of rects) {
+    if (r.top > searchAfterY && r.top < nextTop) {
+      nextTop = r.top;
+    }
+  }
+
+  const stage = el.pdfStage;
+  const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
+  const comfortY = Math.round(window.innerHeight * 0.34);
+
+  if (nextTop < Infinity) {
+    if (nextTop + 20 <= window.innerHeight - 110) {
+      updateSpotlightPosition(nextTop + 20);
+    } else {
+      const scrollNeeded = (nextTop + 20) - comfortY;
+      stage.scrollTop = Math.min(maxScroll, Math.max(0, stage.scrollTop + scrollNeeded));
+      updateSpotlightPosition(comfortY);
+    }
+    return;
+  }
+
+  // Fallback: jump cleanly to the next page and align onto its first text line
+  if (viewer.numPages && appState.page < viewer.numPages) {
+    const targetPage = appState.page + 1;
+    goToPage(targetPage, 'auto');
+    await viewer.renderPage(targetPage);
+    const nextSlot = el.pdfPagesContainer.querySelector(`.pdf-page-slot[data-page="${targetPage}"]`);
+    if (nextSlot) {
+      let firstTop = Infinity;
+      for (const sp of nextSlot.querySelectorAll('.textLayer span')) {
+        if (!sp.textContent || !sp.textContent.trim()) continue;
+        const r = sp.getBoundingClientRect();
+        if (r.height > 2 && r.top < firstTop) firstTop = r.top;
+      }
+      if (firstTop < Infinity) {
+        const scrollNeeded = (firstTop + 20) - comfortY;
+        stage.scrollTop = Math.min(maxScroll, Math.max(0, stage.scrollTop + scrollNeeded));
+        updateSpotlightPosition(comfortY);
+      } else {
+        updateSpotlightPosition(comfortY);
+      }
+    }
+  }
 }
 
 function stopSpotlightAuto(silent = false) {
@@ -345,7 +433,9 @@ function stepSpotlightAuto() {
   spotlightLastTs = now;
 
   const speedCfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
-  const deltaPx = speedCfg.pxPerSec * dt;
+  const inWhitespace = appState.spotlightAutoSkip && !hasTextNearSpotlightBand();
+  const effectivePxPerSec = inWhitespace ? Math.max(260, speedCfg.pxPerSec * 4) : speedCfg.pxPerSec;
+  const deltaPx = effectivePxPerSec * dt;
   const stage = el.pdfStage;
   const scrollZoneY = Math.round(window.innerHeight * 0.58);
   const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
@@ -1056,6 +1146,12 @@ function bindEvents() {
   el.spotlightPlayPauseBtn.addEventListener('click', toggleSpotlightAuto);
   el.spotlightSlowerBtn.addEventListener('click', () => setSpotlightSpeed(appState.spotlightSpeed - 1));
   el.spotlightFasterBtn.addEventListener('click', () => setSpotlightSpeed(appState.spotlightSpeed + 1));
+  el.spotlightSkipBtn.addEventListener('click', () => skipSpotlightWhitespace());
+  el.spotlightAutoSkipBtn.addEventListener('click', () => {
+    appState.spotlightAutoSkip = !appState.spotlightAutoSkip;
+    updateSpotlightHudUI();
+    showToast(appState.spotlightAutoSkip ? 'Auto-Skip blank gaps ON' : 'Auto-Skip blank gaps OFF');
+  });
   document.querySelectorAll('.spot-speed-btn').forEach((btn) => {
     btn.addEventListener('click', () => setSpotlightSpeed(Number(btn.dataset.spotSpeed)));
   });
@@ -1282,6 +1378,9 @@ function bindEvents() {
     } else if (ev.key === '.' && appState.spotlightOn) {
       ev.preventDefault();
       setSpotlightSpeed(appState.spotlightSpeed + 1);
+    } else if (key === 'n' && appState.spotlightOn) {
+      ev.preventDefault();
+      skipSpotlightWhitespace();
     } else if (key === 'm' && appState.spotlightOn) {
       ev.preventDefault();
       appState.spotlightFollowMouse = !appState.spotlightFollowMouse;
