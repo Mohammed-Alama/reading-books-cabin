@@ -1,0 +1,183 @@
+:root {
+  --bg-app: #16171a;
+  --bg-surface: #232528;
+  --bg-elevated: #2d3035;
+  --border-color: #3d4047;
+  --text-primary: #f0f1f4;
+  --text-secondary: #bcbec4;
+  --text-muted: #868a91;
+  --jb-amber: #e5a93c;
+  --jb-teal: #38b2ac;
+  --jb-green: #6aab73;
+  --jb-rose: #e06c75;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(134, 138, 145, 0.35); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(134, 138, 145, 0.6); }
+
+/* Zen / Presenter Mode */
+body.zen-mode #sessionSidebar {
+  display: none !important;
+}
+
+body.sidebar-collapsed #sessionSidebar {
+  display: none !important;
+}
+
+/* PDF Stage & Page Host */
+#pdfStage {
+  position: relative;
+  background: radial-gradient(circle at top, #202226 0%, #151619 100%);
+}
+
+#pdfPageHost {
+  position: relative;
+  display: inline-block;
+  margin: 0 auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  user-select: text;
+}
+
+#pdfCanvas {
+  display: block;
+  transition: filter 0.2s ease;
+}
+
+/* Smart PDF Reading Themes (applied ONLY to the canvas) */
+#pdfCanvas.pdf-theme-paper {
+  filter: none;
+}
+#pdfCanvas.pdf-theme-sepia {
+  filter: sepia(0.32) contrast(0.95) brightness(0.96);
+}
+#pdfCanvas.pdf-theme-dark {
+  filter: invert(0.88) hue-rotate(180deg) contrast(0.96);
+}
+
+/* PDF.js Text Layer Alignment */
+#textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-size-adjust: none;
+  z-index: 2;
+  opacity: 1;
+}
+
+#textLayer span,
+#textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+#textLayer ::selection {
+  background: rgba(229, 169, 60, 0.36);
+}
+
+/* Persistent Highlight Overlays */
+#highlightLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.capture-highlight {
+  position: absolute;
+  border-radius: 3px;
+  background: rgba(229, 169, 60, 0.32);
+  border-bottom: 2px solid rgba(229, 169, 60, 0.85);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.capture-highlight:hover {
+  background: rgba(229, 169, 60, 0.5);
+}
+
+.capture-highlight.is-curated {
+  background: rgba(56, 178, 172, 0.28);
+  border-bottom-color: rgba(56, 178, 172, 0.85);
+}
+
+/* Spotlight Reading Ruler */
+#spotlightOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+#spotlightTopMask,
+#spotlightBottomMask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(10, 11, 14, 0.48);
+  transition: height 0.06s linear, top 0.06s linear;
+}
+
+#spotlightBand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(229, 169, 60, 0.45);
+  border-bottom: 1px solid rgba(229, 169, 60, 0.45);
+  box-shadow: 0 0 24px rgba(229, 169, 60, 0.12);
+  transition: top 0.06s linear;
+}
+
+/* Floating Capture Popover */
+#capturePopover {
+  position: fixed;
+  z-index: 40;
+  width: min(360px, calc(100vw - 24px));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-color);
+}
+
+/* Compact Sidebar Flip Card */
+.mini-card {
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+.mini-card:hover {
+  border-color: var(--jb-amber);
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.08rem 0.35rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 0.3rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
