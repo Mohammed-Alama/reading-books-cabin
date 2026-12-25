@@ -173,11 +173,15 @@
         </div>
       `).join('');
 
+      const isLocalReader = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
       const order = { active: 0, planned: 1, completed: 2 };
       const sorted = [...tracks].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
 
       document.getElementById('tracksGrid').innerHTML = sorted.map(t => {
         const pct = t.totalChapters ? Math.round((t.completedChapters / t.totalChapters) * 100) : 0;
+        const readLiveBtn = isLocalReader
+          ? `<a href="/?book=${encodeURIComponent(t.slug)}" class="block w-full py-2.5 px-3 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-jb-amber text-xs sm:text-sm font-bold text-center transition">📖 Read Book Live</a>`
+          : '';
         const dlButtons = [];
         if (t.downloads && t.downloads.apkg) {
           dlButtons.push(`<a href="${escapeHtml(t.downloads.apkg)}" download class="px-3 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] transition">Download Anki (.apkg)</a>`);
@@ -217,6 +221,7 @@
               ${sessionsHtml}
             </div>
             <div class="space-y-2.5">
+              ${readLiveBtn}
               <div class="grid grid-cols-2 gap-2.5">
                 <a href="${escapeHtml(t.deckUrl)}" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1e1f22] text-xs sm:text-sm font-bold text-center transition">Live Flashcards</a>
                 <a href="${escapeHtml(t.vocabUrl)}" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold text-center transition">English Vocab</a>

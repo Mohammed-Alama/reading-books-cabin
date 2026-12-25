@@ -996,10 +996,10 @@ function bindEvents() {
       promptManualAddWord();
     } else if (key === 'g') {
       ev.preventDefault();
-      window.open(el.headerFullDeckLink.href, '_blank', 'noopener');
+      window.location.href = el.headerFullDeckLink.href;
     } else if (key === 'v') {
       ev.preventDefault();
-      window.open(el.sidebarVocabLink.href, '_blank', 'noopener');
+      window.location.href = el.sidebarVocabLink.href;
     } else if (key === 'x') {
       ev.preventDefault();
       document.body.classList.remove('zen-mode', 'sidebar-collapsed');
@@ -1042,7 +1042,9 @@ async function boot() {
     renderReadersUI();
     applyPdfTheme(saved.pdfTheme || 'dark');
 
+    const requestedBook = new URLSearchParams(window.location.search).get('book');
     const defaultTrack =
+      appState.tracks.find((t) => t.slug === requestedBook) ||
       appState.tracks.find((t) => t.slug === saved.book) ||
       appState.tracks.find((t) => t.status === 'active') ||
       appState.tracks[0];

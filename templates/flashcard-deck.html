@@ -127,7 +127,10 @@
   <!-- TOP NAVIGATION BAR -->
   <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <a id="backToBookLink" href="/" title="Return to Live PDF Book Reader (B)" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-jb-amber text-xs font-bold shrink-0 transition">
+          <span>← Book</span><span class="kbd">B</span>
+        </a>
         <a href="../../index.html" title="Back to Cabin Hub" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
           ← Hub
         </a>
@@ -1085,7 +1088,22 @@
         else if (e.key === '1') { rateCurrentCard('review'); }
         else if (e.key === '2') { rateCurrentCard('discussed'); }
         else if (e.key === '3') { rateCurrentCard('mastered'); }
+        else if (e.key.toLowerCase() === 'b') {
+          const backLink = document.getElementById('backToBookLink');
+          if (backLink && !backLink.classList.contains('hidden')) {
+            window.location.href = backLink.href;
+          }
+        }
       });
+    }
+
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      const backLink = document.getElementById('backToBookLink');
+      if (backLink) {
+        backLink.href = `/?book=${encodeURIComponent(BOOK_SLUG)}`;
+        backLink.classList.remove('hidden');
+        backLink.classList.add('inline-flex');
+      }
     }
 
     populateChapterSelects();

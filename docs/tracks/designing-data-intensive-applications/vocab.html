@@ -64,7 +64,10 @@
 <body class="min-h-screen flex flex-col">
   <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <a id="backToBookLink" href="/" title="Return to Live PDF Book Reader (B)" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-jb-amber text-xs font-bold shrink-0 transition">
+          <span>← Book</span>
+        </a>
         <a href="../../index.html" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-elevated)] hover:border-jb-amber text-xs font-medium text-[var(--text-primary)] shrink-0 transition">
           ← Hub
         </a>
@@ -287,6 +290,19 @@
     document.getElementById('sessionFilter').addEventListener('change', renderVocab);
 
     applyTheme(localStorage.getItem('cabin_hub_theme_v1') || 'dark');
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      const backLink = document.getElementById('backToBookLink');
+      if (backLink && VOCAB_DATA.book) {
+        backLink.href = `/?book=${encodeURIComponent(VOCAB_DATA.book)}`;
+        backLink.classList.remove('hidden');
+        backLink.classList.add('inline-flex');
+      }
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key.toLowerCase() === 'b' && backLink) window.location.href = backLink.href;
+      });
+    }
     populateFilters();
     renderVocab();
   </script>
