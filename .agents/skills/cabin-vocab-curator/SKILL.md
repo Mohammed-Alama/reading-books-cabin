@@ -14,7 +14,8 @@ Turn unfamiliar English words encountered during live read-aloud sessions into p
 ## Step 1: Collect Raw Captures
 
 Support any of three input paths:
-1. **Highlighted local PDF (default today):**
+1. **Live Reader App `captures.json` inbox (default during calls):** During Google Meet sessions run `uv run python scripts/reader_app.py --open` — every highlighted word/idiom saves directly into `tracks/<book-slug>/sessions/<nn-slug>/captures.json` with `source: "live-app"`, `status: "new"`, page number, highlight `rects`, and full surrounding sentence. Read that file and process items where `status == "new"`.
+2. **Highlighted local PDF (fallback for external PDF viewers):**
    ```bash
    uv run python scripts/extract_pdf_highlights.py highlights \
      --pdf books/<book-slug>.pdf --book <book-slug> --chapter <N> \
@@ -22,7 +23,6 @@ Support any of three input paths:
      --out tracks/<book-slug>/sessions/<nn-slug>/captures.json
    ```
    If the script reports `0 annotations found`, tell the host clearly and ask for a manual word list.
-2. **Existing `captures.json` inbox** (written by the future Live Reader App): read `tracks/<book-slug>/sessions/<nn-slug>/captures.json` and filter items where `status == "new"`.
 3. **Manual word list pasted by the host:** normalize each word into `tracks/<book-slug>/sessions/<nn-slug>/captures.json` with `source: "manual"` and `status: "new"` (fetching single-sentence book context via `extract_pdf_highlights.py pages` if page numbers are given).
 
 ## Step 2: Curate Into `tracks/<book-slug>/vocab/glossary.json`

@@ -17,8 +17,10 @@ This repository is the operating hub for the **Reading Tech Books** cabin on Hir
   - `vocab/` — `glossary.json` (structured English vocab entries) and `glossary.md` (readable study sheet).
   - `decks/` — `cards.json` (conceptual, scenario, and vocab flashcards) and `exports/` (`<slug>.apkg` + `<slug>.csv`).
 - `templates/` — Reusable JetBrains-styled HTML templates (`hub.html`, `flashcard-deck.html`, `vocab-sheet.html`).
+- `reader/` — Localhost Live PDF Reading & Word-Capture web UI (`index.html`, `styles.css`, `pdf-viewer.js`, `app.js`) for Google Meet screen sharing (not published to `docs/`).
 - `scripts/` — Deterministic Python utilities managed via `uv`:
   - `scripts/schemas.py` — Validates `cabin/config.yaml` and all track YAML/JSON files.
+  - `scripts/reader_store.py` & `scripts/reader_app.py` — Localhost Live Reader server (`127.0.0.1:8765`) streaming `books/*.pdf`, looking up words, and saving captures directly to `captures.json`.
   - `scripts/extract_pdf_highlights.py` — `highlights`, `toc`, and `pages` subcommands.
   - `scripts/export_anki.py` — Generates deterministic-GUID `.apkg` and UTF-8 BOM `.csv` decks.
   - `scripts/build_site.py` — Builds static GitHub Pages output into `docs/`.
@@ -60,6 +62,9 @@ This repository is the operating hub for the **Reading Tech Books** cabin on Hir
 ## Standard CLI Commands
 
 ```bash
+# Launch the Live PDF Reading & Word-Capture App for Google Meet screen sharing
+uv run python scripts/reader_app.py --open
+
 # Validate every YAML/JSON contract in the repo
 uv run python scripts/schemas.py --check-all
 
