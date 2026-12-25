@@ -929,7 +929,16 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     } else {
       el.popPos.classList.add('hidden');
     }
-    el.popMeaning.textContent = savedInfo.meaning || 'Press P to hear Google Voice or press N to add a note.';
+    if (savedInfo.meaning) {
+      el.popMeaning.textContent = savedInfo.meaning;
+      el.popMeaning.classList.remove('hidden');
+    } else if (instantTech) {
+      el.popMeaning.textContent = '';
+      el.popMeaning.classList.add('hidden');
+    } else {
+      el.popMeaning.textContent = 'Press P to hear Google Voice or press N to add a note.';
+      el.popMeaning.classList.remove('hidden');
+    }
     if (savedInfo.arabicHint) {
       el.popArabic.textContent = savedInfo.arabicHint;
       el.popArabic.classList.remove('hidden');
@@ -940,6 +949,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     el.popPos.classList.add('hidden');
     el.popIpa.textContent = 'Looking up pronunciation...';
     el.popMeaning.textContent = 'Checking glossary & dictionary...';
+    el.popMeaning.classList.remove('hidden');
     el.popArabic.classList.add('hidden');
   }
   el.popNoteInput.value = existingCapture ? (existingCapture.note || '') : '';
@@ -963,7 +973,16 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
       el.popPos.textContent = info.partOfSpeech;
       el.popPos.classList.remove('hidden');
     }
-    el.popMeaning.textContent = info.meaning || 'Quick lookup unavailable (idiom or offline) — press P to hear Google Voice or press N to add a note.';
+    if (info.meaning) {
+      el.popMeaning.textContent = info.meaning;
+      el.popMeaning.classList.remove('hidden');
+    } else if (info.techMeaning) {
+      el.popMeaning.textContent = '';
+      el.popMeaning.classList.add('hidden');
+    } else {
+      el.popMeaning.textContent = 'Quick lookup unavailable (idiom or offline) — press P to hear Google Voice or press N to add a note.';
+      el.popMeaning.classList.remove('hidden');
+    }
     if (info.techMeaning) {
       el.popTechMeaning.textContent = info.techMeaning;
       el.popTechBox.classList.remove('hidden');
