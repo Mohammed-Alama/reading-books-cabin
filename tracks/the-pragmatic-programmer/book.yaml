@@ -1,0 +1,55 @@
+slug: "the-pragmatic-programmer"
+title: "The Pragmatic Programmer"
+subtitle: "Your Journey to Mastery, 20th Anniversary Edition"
+authors:
+  - "David Thomas"
+  - "Andrew Hunt"
+localPdf: "books/the-pragmatic-programmer.pdf"
+status: "active"
+currentChapter: 2
+chapters:
+  - number: 1
+    title: "A Pragmatic Philosophy"
+    startPage: 34
+    endPage: 72
+    status: "completed"
+  - number: 2
+    title: "A Pragmatic Approach"
+    startPage: 73
+    endPage: 142
+    status: "in_progress"
+  - number: 3
+    title: "The Basic Tools"
+    startPage: 143
+    endPage: 187
+    status: "upcoming"
+  - number: 4
+    title: "Pragmatic Paranoia"
+    startPage: 188
+    endPage: 225
+    status: "upcoming"
+  - number: 5
+    title: "Bend, or Break"
+    startPage: 226
+    endPage: 288
+    status: "upcoming"
+  - number: 6
+    title: "Concurrency"
+    startPage: 289
+    endPage: 323
+    status: "upcoming"
+  - number: 7
+    title: "While You Are Coding"
+    startPage: 324
+    endPage: 402
+    status: "upcoming"
+  - number: 8
+    title: "Before the Project"
+    startPage: 403
+    endPage: 434
+    status: "upcoming"
+  - number: 9
+    title: "Pragmatic Projects"
+    startPage: 435
+    endPage: 468
+    status: "upcoming"

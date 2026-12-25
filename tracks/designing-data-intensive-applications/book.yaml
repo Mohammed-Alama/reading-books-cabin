@@ -1,0 +1,69 @@
+slug: "designing-data-intensive-applications"
+title: "Designing Data-Intensive Applications"
+subtitle: "The Big Ideas Behind Reliable, Scalable, and Maintainable Systems"
+authors:
+  - "Martin Kleppmann"
+localPdf: "books/designing-data-intensive-applications.pdf"
+status: "planned"
+currentChapter: 1
+chapters:
+  - number: 1
+    title: "Reliable, Scalable, and Maintainable Applications"
+    startPage: 25
+    endPage: 48
+    status: "upcoming"
+  - number: 2
+    title: "Data Models and Query Languages"
+    startPage: 49
+    endPage: 90
+    status: "upcoming"
+  - number: 3
+    title: "Storage and Retrieval"
+    startPage: 91
+    endPage: 132
+    status: "upcoming"
+  - number: 4
+    title: "Encoding and Evolution"
+    startPage: 133
+    endPage: 166
+    status: "upcoming"
+  - number: 5
+    title: "Replication"
+    startPage: 173
+    endPage: 220
+    status: "upcoming"
+  - number: 6
+    title: "Partitioning"
+    startPage: 221
+    endPage: 242
+    status: "upcoming"
+  - number: 7
+    title: "Transactions"
+    startPage: 243
+    endPage: 294
+    status: "upcoming"
+  - number: 8
+    title: "The Trouble with Distributed Systems"
+    startPage: 295
+    endPage: 342
+    status: "upcoming"
+  - number: 9
+    title: "Consistency and Consensus"
+    startPage: 343
+    endPage: 406
+    status: "upcoming"
+  - number: 10
+    title: "Batch Processing"
+    startPage: 411
+    endPage: 460
+    status: "upcoming"
+  - number: 11
+    title: "Stream Processing"
+    startPage: 461
+    endPage: 510
+    status: "upcoming"
+  - number: 12
+    title: "The Future of Data Systems"
+    startPage: 511
+    endPage: 574
+    status: "upcoming"

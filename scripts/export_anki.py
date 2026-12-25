@@ -5,9 +5,13 @@ import csv
 import hashlib
 import html
 from pathlib import Path
+import sys
 from typing import Any
 
 import genanki
+
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.schemas import (
     load_json,

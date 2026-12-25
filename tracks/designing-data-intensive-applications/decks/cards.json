@@ -1,0 +1,20 @@
+{
+  "book": "designing-data-intensive-applications",
+  "title": "Designing Data-Intensive Applications",
+  "subtitle": "Live Read-Aloud Study Deck",
+  "chapters": {
+    "1": "Ch 1: Reliable, Scalable, and Maintainable Applications",
+    "2": "Ch 2: Data Models and Query Languages",
+    "3": "Ch 3: Storage and Retrieval",
+    "4": "Ch 4: Encoding and Evolution",
+    "5": "Ch 5: Replication",
+    "6": "Ch 6: Partitioning",
+    "7": "Ch 7: Transactions",
+    "8": "Ch 8: The Trouble with Distributed Systems",
+    "9": "Ch 9: Consistency and Consensus",
+    "10": "Ch 10: Batch Processing",
+    "11": "Ch 11: Stream Processing",
+    "12": "Ch 12: The Future of Data Systems"
+  },
+  "cards": []
+}

@@ -10,6 +10,9 @@ from typing import Any
 
 import pymupdf
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from scripts.schemas import validate_captures_json
 
 # PyMuPDF annotation type codes for highlights, underlines, squigglies, strikeouts, and notes
