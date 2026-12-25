@@ -16,6 +16,7 @@ import pymupdf
 if str(Path(__file__).resolve().parent.parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from scripts.export_words import collect_track_captures, export_captures_csv, export_captures_pdf
 from scripts.extract_pdf_highlights import _find_surrounding_sentence, _normalize_slug
 from scripts.schemas import load_json, load_yaml, validate_captures_json, validate_reading_hints_json
 
@@ -61,22 +62,39 @@ def fetch_dictionary_api(word: str, timeout: float = 2.0) -> dict[str, str] | No
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, list) or not data:
         return None
-    entry = data[0]
-    ipa = entry.get("phonetic") or ""
+    ipa = ""
     audio_url = ""
-    for phon in entry.get("phonetics") or []:
-        if not ipa and phon.get("text"):
-            ipa = phon["text"]
-        if not audio_url and phon.get("audio"):
-            audio_url = phon["audio"]
+    candidates: list[tuple[int, int, str, str]] = []
+    obscure_re = re.compile(r'^\s*\((?:with\s+"|archaic|obsolete|rare|dialect|dated|historical)', re.IGNORECASE)
+
+    for e_idx, entry in enumerate(data):
+        if not ipa and entry.get("phonetic"):
+            ipa = entry["phonetic"]
+        for phon in entry.get("phonetics") or []:
+            if not ipa and phon.get("text"):
+                ipa = phon["text"]
+            if not audio_url and phon.get("audio"):
+                audio_url = phon["audio"]
+        for m_idx, m in enumerate(entry.get("meanings") or []):
+            defs = [d.get("definition", "").strip() for d in (m.get("definitions") or []) if d.get("definition")]
+            if not defs:
+                continue
+            pos = (m.get("partOfSpeech") or "").strip()
+            # Prefer a clear, non-archaic definition within this part of speech
+            chosen_def = next((d for d in defs if not obscure_re.search(d)), defs[0])
+            # Score: heavily penalize obscure/rare single-def meanings; reward richer everyday senses
+            score = len(defs) * 10
+            if obscure_re.search(chosen_def):
+                score -= 50
+            if pos in ("adjective", "verb", "noun", "adverb"):
+                score += 5
+            candidates.append((score, -(e_idx * 100 + m_idx), pos, chosen_def))
+
     part_of_speech = ""
     meaning = ""
-    for m in entry.get("meanings") or []:
-        defs = m.get("definitions") or []
-        if defs and defs[0].get("definition"):
-            part_of_speech = m.get("partOfSpeech") or ""
-            meaning = defs[0]["definition"]
-            break
+    if candidates:
+        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        _, _, part_of_speech, meaning = candidates[0]
     return {
         "ipa": ipa,
         "partOfSpeech": part_of_speech,
@@ -339,6 +357,12 @@ class ReaderStore:
         context_sentence: str = "",
         note: str = "",
         rects: list[dict[str, float]] | None = None,
+        ipa: str | None = None,
+        part_of_speech: str | None = None,
+        meaning: str | None = None,
+        arabic_hint: str | None = None,
+        syllables: str | None = None,
+        lookup_source: str | None = None,
     ) -> dict[str, Any]:
         cleaned_term = re.sub(r"\s+", " ", (term or "")).strip(" \t\r\n.,;:!?\"'()[]{}")
         if not cleaned_term:
@@ -356,6 +380,38 @@ class ReaderStore:
         clean_rects = self._sanitize_rects(rects)
         now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
+        # Auto-enrich dictionary metadata if the client didn't supply it yet
+        resolved_ipa = (ipa or "").strip()
+        resolved_pos = (part_of_speech or "").strip()
+        resolved_meaning = (meaning or "").strip()
+        resolved_arabic = (arabic_hint or "").strip()
+        resolved_syllables = (syllables or "").strip()
+        resolved_source = (lookup_source or "").strip()
+        if not resolved_meaning and not resolved_ipa and not resolved_pos:
+            looked = self.lookup_word(slug, cleaned_term)
+            resolved_ipa = (looked.get("ipa") or "").strip()
+            resolved_pos = (looked.get("partOfSpeech") or "").strip()
+            resolved_meaning = (looked.get("meaning") or "").strip()
+            resolved_arabic = (looked.get("arabicHint") or "").strip()
+            resolved_syllables = (looked.get("syllables") or "").strip()
+            resolved_source = (looked.get("source") or "").strip()
+
+        def _apply_dict_fields(target: dict[str, Any], overwrite_empty_only: bool = False) -> None:
+            pairs = (
+                ("ipa", resolved_ipa),
+                ("partOfSpeech", resolved_pos),
+                ("meaning", resolved_meaning),
+                ("arabicHint", resolved_arabic),
+                ("syllables", resolved_syllables),
+                ("lookupSource", resolved_source),
+            )
+            for key, val in pairs:
+                if not val:
+                    continue
+                if overwrite_empty_only and target.get(key):
+                    continue
+                target[key] = val
+
         with self._lock:
             payload = self.get_captures(slug, session_id)
             captures: list[dict[str, Any]] = list(payload.get("captures", []))
@@ -368,6 +424,7 @@ class ReaderStore:
                     existing["contextSentence"] = sentence
                 if clean_rects:
                     existing["rects"] = clean_rects
+                _apply_dict_fields(existing, overwrite_empty_only=True)
                 result_item = existing
             else:
                 result_item = {
@@ -383,6 +440,7 @@ class ReaderStore:
                 }
                 if clean_rects:
                     result_item["rects"] = clean_rects
+                _apply_dict_fields(result_item, overwrite_empty_only=False)
                 captures.append(result_item)
 
             new_payload = {"book": slug, "sessionId": session_id, "captures": captures}
@@ -398,6 +456,12 @@ class ReaderStore:
         capture_id: str,
         note: str | None = None,
         status: str | None = None,
+        ipa: str | None = None,
+        part_of_speech: str | None = None,
+        meaning: str | None = None,
+        arabic_hint: str | None = None,
+        syllables: str | None = None,
+        lookup_source: str | None = None,
     ) -> dict[str, Any]:
         cap_path = self._captures_path(slug, session_id)
         with self._lock:
@@ -410,6 +474,16 @@ class ReaderStore:
                 target["note"] = str(note).strip()
             if status is not None:
                 target["status"] = str(status)
+            for key, val in (
+                ("ipa", ipa),
+                ("partOfSpeech", part_of_speech),
+                ("meaning", meaning),
+                ("arabicHint", arabic_hint),
+                ("syllables", syllables),
+                ("lookupSource", lookup_source),
+            ):
+                if val is not None and str(val).strip():
+                    target[key] = str(val).strip()
             new_payload = {"book": slug, "sessionId": session_id, "captures": captures}
             validate_captures_json(new_payload, str(cap_path))
             cap_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -428,6 +502,39 @@ class ReaderStore:
             cap_path.parent.mkdir(parents=True, exist_ok=True)
             cap_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             return True
+
+    def export_words(self, slug: str, fmt: str, session_id: str | None = None) -> tuple[bytes, str, str]:
+        """Export captured words for one session or the full book as PDF or UTF-8 BOM CSV."""
+        track_dir = self._track_dir(slug)
+        if session_id is not None:
+            validate_slug(session_id, "session id")
+        book, captures, label = collect_track_captures(track_dir, session_id=session_id)
+
+        # Lazily enrich any older captures missing dictionary fields before exporting
+        enriched: list[dict[str, Any]] = []
+        for item in captures:
+            entry = dict(item)
+            if not entry.get("meaning") and not entry.get("ipa") and entry.get("term"):
+                info = self.lookup_word(slug, str(entry["term"]))
+                for k in ("ipa", "partOfSpeech", "meaning", "arabicHint", "syllables"):
+                    if info.get(k) and not entry.get(k):
+                        entry[k] = info[k]
+            enriched.append(entry)
+
+        suffix = session_id if session_id else "all-words"
+        if fmt == "csv":
+            data = export_captures_csv(enriched, book_title=book["title"], session_id=label)
+            return data, "text/csv; charset=utf-8", f"{slug}-{suffix}-words.csv"
+        if fmt == "pdf":
+            data = export_captures_pdf(
+                enriched,
+                book_title=book["title"],
+                book_subtitle=book.get("subtitle", ""),
+                session_label=label,
+                authors=book.get("authors", []),
+            )
+            return data, "application/pdf", f"{slug}-{suffix}-words.pdf"
+        raise ValueError(f"Unsupported export format: {fmt!r}")
 
     def lookup_word(self, slug: str, word: str) -> dict[str, Any]:
         cleaned = re.sub(r"\s+", " ", (word or "")).strip(" \t\r\n.,;:!?\"'()[]{}")

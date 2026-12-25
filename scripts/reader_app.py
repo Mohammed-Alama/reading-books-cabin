@@ -246,9 +246,54 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                         context_sentence=body.get("contextSentence", ""),
                         note=body.get("note", ""),
                         rects=body.get("rects"),
+                        ipa=body.get("ipa"),
+                        part_of_speech=body.get("partOfSpeech"),
+                        meaning=body.get("meaning"),
+                        arabic_hint=body.get("arabicHint"),
+                        syllables=body.get("syllables"),
+                        lookup_source=body.get("lookupSource"),
                     )
                     self._send_json(HTTPStatus.CREATED, {"capture": item})
                     return
+
+            if (
+                method in ("GET", "HEAD")
+                and len(raw_segments) == 6
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "sessions"
+                and raw_segments[5] in ("export.csv", "export.pdf")
+            ):
+                slug, session_id = raw_segments[2], raw_segments[4]
+                fmt = "csv" if raw_segments[5].endswith(".csv") else "pdf"
+                data, ctype, filename = self.server.store.export_words(slug, fmt=fmt, session_id=session_id)
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
+
+            if (
+                method in ("GET", "HEAD")
+                and len(raw_segments) == 4
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] in ("export-words.csv", "export-words.pdf")
+            ):
+                slug = raw_segments[2]
+                fmt = "csv" if raw_segments[3].endswith(".csv") else "pdf"
+                data, ctype, filename = self.server.store.export_words(slug, fmt=fmt, session_id=None)
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
 
             if (
                 len(raw_segments) == 7
@@ -265,6 +310,12 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                         capture_id=cid,
                         note=body.get("note"),
                         status=body.get("status"),
+                        ipa=body.get("ipa"),
+                        part_of_speech=body.get("partOfSpeech"),
+                        meaning=body.get("meaning"),
+                        arabic_hint=body.get("arabicHint"),
+                        syllables=body.get("syllables"),
+                        lookup_source=body.get("lookupSource"),
                     )
                     self._send_json(HTTPStatus.OK, {"capture": updated})
                     return

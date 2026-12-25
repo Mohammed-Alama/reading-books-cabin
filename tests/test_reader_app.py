@@ -138,6 +138,41 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     status, _, body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures")
     assert json.loads(body)["captures"] == []
 
+    # Save capture with dictionary info and export session + book PDF/CSV
+    status, _, body = _request(
+        f"{base}/api/tracks/demo-book/sessions/02-chapter-2/captures",
+        method="POST",
+        payload={
+            "term": "certain",
+            "page": 2,
+            "ipa": "/ˈsɝtņ/",
+            "partOfSpeech": "adjective",
+            "meaning": "Sure, positive, not doubting.",
+            "arabicHint": "متأكد",
+            "note": "saved dictionary fields",
+        },
+    )
+    assert status == 201
+    saved_cap = json.loads(body)["capture"]
+    assert saved_cap["ipa"] == "/ˈsɝtņ/"
+    assert saved_cap["partOfSpeech"] == "adjective"
+    assert saved_cap["meaning"] == "Sure, positive, not doubting."
+
+    status, headers, csv_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.csv")
+    assert status == 200
+    assert "text/csv" in headers.get("Content-Type", "")
+    assert "attachment;" in headers.get("Content-Disposition", "")
+    assert "Sure, positive, not doubting." in csv_body.decode("utf-8-sig")
+
+    status, headers, pdf_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.pdf")
+    assert status == 200
+    assert headers.get("Content-Type") == "application/pdf"
+    assert pdf_body.startswith(b"%PDF-")
+
+    status, _, all_pdf_body = _request(f"{base}/api/tracks/demo-book/export-words.pdf")
+    assert status == 200
+    assert all_pdf_body.startswith(b"%PDF-")
+
     # Reject path traversal
     with pytest.raises(urllib.error.HTTPError) as exc:
         _request(f"{base}/api/tracks/..%2Fetc/pdf")

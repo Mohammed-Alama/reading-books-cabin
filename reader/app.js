@@ -50,6 +50,9 @@ const el = {
   tabSession: document.getElementById('tabSession'),
   capturesFileHint: document.getElementById('capturesFileHint'),
   manualAddWordBtn: document.getElementById('manualAddWordBtn'),
+  exportScopeSelect: document.getElementById('exportScopeSelect'),
+  exportWordsPdfBtn: document.getElementById('exportWordsPdfBtn'),
+  exportWordsCsvBtn: document.getElementById('exportWordsCsvBtn'),
   wordsEmptyState: document.getElementById('wordsEmptyState'),
   wordsList: document.getElementById('wordsList'),
   cardsThisChapterOnly: document.getElementById('cardsThisChapterOnly'),
@@ -733,23 +736,63 @@ function closePopover() {
 async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
   if (appState.spotlightPlaying) stopSpotlightAuto(true);
   const capturePage = page || appState.page;
-  appState.popoverPayload = { term, page: capturePage, rects, fallbackContext, existingCapture };
+  const savedInfo = existingCapture
+    ? {
+        ipa: existingCapture.ipa || '',
+        partOfSpeech: existingCapture.partOfSpeech || '',
+        meaning: existingCapture.meaning || '',
+        arabicHint: existingCapture.arabicHint || '',
+        syllables: existingCapture.syllables || '',
+        source: existingCapture.lookupSource || '',
+      }
+    : null;
+  const hasSavedDict = Boolean(savedInfo && (savedInfo.meaning || savedInfo.ipa || savedInfo.partOfSpeech));
+  appState.popoverPayload = {
+    term,
+    page: capturePage,
+    rects,
+    fallbackContext,
+    existingCapture,
+    lookupInfo: hasSavedDict ? savedInfo : null,
+  };
 
   el.popTerm.textContent = term;
-  el.popPos.classList.add('hidden');
-  el.popIpa.textContent = 'Looking up pronunciation...';
-  el.popMeaning.textContent = 'Checking glossary & dictionary...';
-  el.popArabic.classList.add('hidden');
+  if (hasSavedDict) {
+    el.popIpa.textContent = savedInfo.ipa || 'Press P for Google Voice pronunciation';
+    if (savedInfo.partOfSpeech) {
+      el.popPos.textContent = savedInfo.partOfSpeech;
+      el.popPos.classList.remove('hidden');
+    } else {
+      el.popPos.classList.add('hidden');
+    }
+    el.popMeaning.textContent = savedInfo.meaning || 'Press P to hear Google Voice or press N to add a note.';
+    if (savedInfo.arabicHint) {
+      el.popArabic.textContent = savedInfo.arabicHint;
+      el.popArabic.classList.remove('hidden');
+    } else {
+      el.popArabic.classList.add('hidden');
+    }
+  } else {
+    el.popPos.classList.add('hidden');
+    el.popIpa.textContent = 'Looking up pronunciation...';
+    el.popMeaning.textContent = 'Checking glossary & dictionary...';
+    el.popArabic.classList.add('hidden');
+  }
   el.popNoteInput.value = existingCapture ? (existingCapture.note || '') : '';
   el.popCaptureLabel.textContent = existingCapture ? '💾 Update Note' : '✨ Capture Word';
   el.popDeleteBtn.classList.toggle('hidden', !existingCapture);
 
   positionPopover(clientRect);
 
+  if (hasSavedDict && savedInfo.meaning && savedInfo.ipa) {
+    return;
+  }
+
   try {
     const slug = appState.activeTrack ? appState.activeTrack.slug : '';
     const info = await apiJson(`/api/lookup?book=${encodeURIComponent(slug)}&word=${encodeURIComponent(term)}`);
     if (!appState.popoverPayload || appState.popoverPayload.term !== term) return;
+    appState.popoverPayload.lookupInfo = info;
     el.popIpa.textContent = info.ipa || 'Press P for Google Voice pronunciation';
     if (info.partOfSpeech) {
       el.popPos.textContent = info.partOfSpeech;
@@ -761,8 +804,10 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
       el.popArabic.classList.remove('hidden');
     }
   } catch (_) {
-    el.popIpa.textContent = 'Press P for Google Voice pronunciation';
-    el.popMeaning.textContent = 'Ready to capture with full book sentence context.';
+    if (!hasSavedDict) {
+      el.popIpa.textContent = 'Press P for Google Voice pronunciation';
+      el.popMeaning.textContent = 'Ready to capture with full book sentence context.';
+    }
   }
 }
 
@@ -782,12 +827,21 @@ async function submitPopoverCapture() {
   if (!payload || !appState.activeTrack) return;
 
   const note = el.popNoteInput.value.trim();
+  const dict = payload.lookupInfo || {};
+  const dictFields = {
+    ipa: dict.ipa || '',
+    partOfSpeech: dict.partOfSpeech || '',
+    meaning: dict.meaning || '',
+    arabicHint: dict.arabicHint || '',
+    syllables: dict.syllables || '',
+    lookupSource: dict.source || '',
+  };
   try {
     if (payload.existingCapture) {
       const cid = encodeURIComponent(payload.existingCapture.id);
       const res = await apiJson(
         `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/sessions/${encodeURIComponent(appState.sessionId)}/captures/${cid}`,
-        { method: 'PATCH', body: JSON.stringify({ note }) }
+        { method: 'PATCH', body: JSON.stringify({ note, ...dictFields }) }
       );
       const idx = appState.captures.findIndex((c) => c.id === res.capture.id);
       if (idx >= 0) appState.captures[idx] = res.capture;
@@ -803,13 +857,14 @@ async function submitPopoverCapture() {
             contextSentence: payload.fallbackContext || '',
             note,
             rects: payload.rects || [],
+            ...dictFields,
           }),
         }
       );
       const idx = appState.captures.findIndex((c) => c.id === res.capture.id);
       if (idx >= 0) appState.captures[idx] = res.capture;
       else appState.captures.push(res.capture);
-      showToast(`Captured "${res.capture.term}" → captures.json`);
+      showToast(`Captured "${res.capture.term}" with meaning → captures.json`);
     }
 
     renderWordsList();
@@ -848,15 +903,20 @@ function renderWordsList() {
   el.wordsList.innerHTML = items.map((c) => `
     <article class="rounded-xl bg-jb-elevated border border-jb-border p-3 space-y-2">
       <div class="flex items-start justify-between gap-2">
-        <button data-jump-page="${c.page}" class="text-left group">
-          <span class="text-sm font-bold text-jb-bright group-hover:text-jb-amber transition">${escapeHtml(c.term)}</span>
-          <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-jb-surface border border-jb-border text-jb-muted">p.${c.page}</span>
+        <button data-jump-page="${c.page}" class="text-left group min-w-0">
+          <div class="flex items-center flex-wrap gap-1.5">
+            <span class="text-sm font-bold text-jb-bright group-hover:text-jb-amber transition">${escapeHtml(c.term)}</span>
+            ${c.partOfSpeech ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-teal-500/15 text-jb-teal border border-teal-500/30">${escapeHtml(c.partOfSpeech)}</span>` : ''}
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-jb-surface border border-jb-border text-jb-muted">p.${c.page}</span>
+          </div>
+          ${c.ipa ? `<div class="text-[11px] font-mono text-jb-teal mt-0.5">${escapeHtml(c.ipa)}${c.syllables ? ` <span class="text-jb-muted">· ${escapeHtml(c.syllables)}</span>` : ''}</div>` : ''}
         </button>
         <div class="flex items-center gap-1 shrink-0">
           <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce with Google Voice" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
           <button data-del-id="${escapeHtml(c.id)}" title="Remove capture" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
         </div>
       </div>
+      ${c.meaning ? `<div class="rounded-lg bg-jb-surface border border-jb-border px-2.5 py-1.5 text-[11px] text-jb-bright leading-relaxed">${escapeHtml(c.meaning)}${c.arabicHint ? `<div class="mt-1 text-jb-teal text-right" dir="rtl">${escapeHtml(c.arabicHint)}</div>` : ''}</div>` : ''}
       ${c.contextSentence ? `<p class="text-[11px] italic text-jb-text line-clamp-2">“${escapeHtml(c.contextSentence)}”</p>` : ''}
       ${c.note ? `<p class="text-[11px] text-jb-teal font-medium">Note: ${escapeHtml(c.note)}</p>` : ''}
     </article>
@@ -871,6 +931,24 @@ function renderWordsList() {
   el.wordsList.querySelectorAll('[data-del-id]').forEach((btn) => {
     btn.addEventListener('click', () => deleteCaptureById(btn.dataset.delId));
   });
+}
+
+function triggerWordExport(fmt) {
+  if (!appState.activeTrack) return;
+  const slug = encodeURIComponent(appState.activeTrack.slug);
+  const scope = el.exportScopeSelect.value;
+  const url =
+    scope === 'book'
+      ? `/api/tracks/${slug}/export-words.${fmt}`
+      : `/api/tracks/${slug}/sessions/${encodeURIComponent(appState.sessionId)}/export.${fmt}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  const label = fmt === 'pdf' ? 'PDF study sheet' : 'UTF-8 CSV';
+  showToast(`Downloading ${label} (${scope === 'book' ? 'all book sessions' : appState.sessionId})...`);
 }
 
 // =========================================================================
@@ -1239,6 +1317,8 @@ function bindEvents() {
   });
 
   el.manualAddWordBtn.addEventListener('click', promptManualAddWord);
+  el.exportWordsPdfBtn.addEventListener('click', () => triggerWordExport('pdf'));
+  el.exportWordsCsvBtn.addEventListener('click', () => triggerWordExport('csv'));
 
   el.popListenBtn.addEventListener('click', () => {
     if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
