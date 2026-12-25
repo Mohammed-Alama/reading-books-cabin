@@ -181,3 +181,21 @@ def test_rejects_path_traversal_identifiers(tmp_path: Path):
         store.get_captures("../etc", "01-chapter-1")
     with pytest.raises(InvalidIdentifierError):
         store.get_captures("demo-book", "../../evil")
+
+
+def test_tts_uses_google_fetcher_and_caches(tmp_path: Path):
+    calls: list[str] = []
+
+    def mock_tts(text: str, lang: str = "en") -> bytes:
+        calls.append(f"{lang}:{text}")
+        return b"\xff\xf3\x84fake-mp3-bytes"
+
+    store = ReaderStore(_seed_reader_repo(tmp_path), tts_fetcher=mock_tts)
+    audio1 = store.get_tts_audio("Model")
+    audio2 = store.get_tts_audio("  model  ")
+    assert audio1 == b"\xff\xf3\x84fake-mp3-bytes"
+    assert audio2 == audio1
+    assert calls == ["en:model"]
+
+    with pytest.raises(ValueError):
+        store.get_tts_audio("   ")

@@ -21,6 +21,24 @@ from scripts.schemas import load_json, load_yaml, validate_captures_json
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
+GOOGLE_TTS_URL = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl={lang}&q={q}"
+
+
+def fetch_google_tts(text: str, lang: str = "en", timeout: float = 4.0) -> bytes:
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()[:200]
+    if not cleaned:
+        raise ValueError("TTS text cannot be empty")
+    safe_lang = "en" if not re.match(r"^[a-z]{2}(-[A-Z]{2})?$", lang or "") else lang
+    url = GOOGLE_TTS_URL.format(lang=urllib.parse.quote(safe_lang), q=urllib.parse.quote(cleaned))
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            "Referer": "https://translate.google.com/",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
 
 
 class InvalidIdentifierError(ValueError):
@@ -74,11 +92,31 @@ class ReaderStore:
         self,
         repo_root: Path,
         dictionary_fetcher: Callable[[str], dict[str, str] | None] | None = None,
+        tts_fetcher: Callable[[str, str], bytes] | None = None,
     ) -> None:
         self.repo_root = repo_root.resolve()
         self._lock = threading.Lock()
         self._lookup_cache: dict[str, dict[str, Any]] = {}
+        self._tts_cache: dict[tuple[str, str], bytes] = {}
         self._dictionary_fetcher = dictionary_fetcher or fetch_dictionary_api
+        self._tts_fetcher = tts_fetcher or fetch_google_tts
+
+    def get_tts_audio(self, text: str, lang: str = "en") -> bytes:
+        cleaned = re.sub(r"\s+", " ", (text or "")).strip().lower()[:200]
+        if not cleaned:
+            raise ValueError("Word for TTS cannot be empty")
+        safe_lang = "en" if not re.match(r"^[a-z]{2}(-[A-Z]{2})?$", lang or "") else lang
+        key = (safe_lang, cleaned)
+        if key in self._tts_cache:
+            return self._tts_cache[key]
+        audio = self._tts_fetcher(cleaned, safe_lang)
+        if not audio:
+            raise RuntimeError("Empty TTS response")
+        with self._lock:
+            if len(self._tts_cache) > 400:
+                self._tts_cache.clear()
+            self._tts_cache[key] = audio
+        return audio
 
     def _track_dir(self, slug: str) -> Path:
         validate_slug(slug, "track slug")

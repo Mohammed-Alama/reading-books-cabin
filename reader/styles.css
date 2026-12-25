@@ -25,56 +25,91 @@ html, body {
   overflow: hidden;
 }
 
-/* Custom thin scrollbars */
-::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(134, 138, 145, 0.35); border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(134, 138, 145, 0.6); }
 
-/* Zen / Presenter Mode */
-body.zen-mode #sessionSidebar {
-  display: none !important;
-}
-
+body.zen-mode #sessionSidebar,
 body.sidebar-collapsed #sessionSidebar {
   display: none !important;
 }
 
-/* PDF Stage & Page Host */
+/* Continuous Scroll PDF Stage */
 #pdfStage {
   position: relative;
   background: radial-gradient(circle at top, #202226 0%, #151619 100%);
+  scroll-behavior: auto;
 }
 
-#pdfPageHost {
+#pdfPagesContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 48px;
+}
+
+.pdf-page-slot {
   position: relative;
-  display: inline-block;
-  margin: 0 auto;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   overflow: hidden;
-  background: #ffffff;
+  background: #232528;
   user-select: text;
+  flex-shrink: 0;
 }
 
-#pdfCanvas {
+.pdf-page-slot.is-rendered {
+  background: #ffffff;
+}
+
+.pdf-page-slot canvas {
   display: block;
   transition: filter 0.2s ease;
 }
 
-/* Smart PDF Reading Themes (applied ONLY to the canvas) */
-#pdfCanvas.pdf-theme-paper {
+.pdf-page-badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 4;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(22, 23, 26, 0.72);
+  color: #bcbec4;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.pdf-page-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Smart PDF Reading Themes (applied ONLY to page canvases) */
+#pdfPagesContainer.pdf-theme-paper .pdf-page-slot canvas {
   filter: none;
 }
-#pdfCanvas.pdf-theme-sepia {
+#pdfPagesContainer.pdf-theme-sepia .pdf-page-slot canvas {
   filter: sepia(0.32) contrast(0.95) brightness(0.96);
 }
-#pdfCanvas.pdf-theme-dark {
+#pdfPagesContainer.pdf-theme-dark .pdf-page-slot canvas {
   filter: invert(0.88) hue-rotate(180deg) contrast(0.96);
 }
 
 /* PDF.js Text Layer Alignment */
-#textLayer {
+.pdf-page-slot .textLayer {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -84,8 +119,8 @@ body.sidebar-collapsed #sessionSidebar {
   opacity: 1;
 }
 
-#textLayer span,
-#textLayer br {
+.pdf-page-slot .textLayer span,
+.pdf-page-slot .textLayer br {
   color: transparent;
   position: absolute;
   white-space: pre;
@@ -93,12 +128,12 @@ body.sidebar-collapsed #sessionSidebar {
   transform-origin: 0% 0%;
 }
 
-#textLayer ::selection {
-  background: rgba(229, 169, 60, 0.36);
+.pdf-page-slot .textLayer ::selection {
+  background: rgba(229, 169, 60, 0.38);
 }
 
 /* Persistent Highlight Overlays */
-#highlightLayer {
+.pdf-page-slot .highlight-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -108,15 +143,15 @@ body.sidebar-collapsed #sessionSidebar {
 .capture-highlight {
   position: absolute;
   border-radius: 3px;
-  background: rgba(229, 169, 60, 0.32);
-  border-bottom: 2px solid rgba(229, 169, 60, 0.85);
+  background: rgba(229, 169, 60, 0.34);
+  border-bottom: 2px solid rgba(229, 169, 60, 0.9);
   pointer-events: auto;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .capture-highlight:hover {
-  background: rgba(229, 169, 60, 0.5);
+  background: rgba(229, 169, 60, 0.52);
 }
 
 .capture-highlight.is-curated {
@@ -155,14 +190,13 @@ body.sidebar-collapsed #sessionSidebar {
 #capturePopover {
   position: fixed;
   z-index: 40;
-  width: min(360px, calc(100vw - 24px));
+  width: min(390px, calc(100vw - 24px));
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-color);
 }
 
-/* Compact Sidebar Flip Card */
 .mini-card {
   cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition: border-color 0.2s ease;
 }
 .mini-card:hover {
   border-color: var(--jb-amber);
@@ -172,12 +206,19 @@ body.sidebar-collapsed #sessionSidebar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.08rem 0.35rem;
+  padding: 0.05rem 0.32rem;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.25;
   border-radius: 0.3rem;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(22, 23, 26, 0.55);
+  color: inherit;
+}
+
+.kbd-dark {
+  border-color: rgba(22, 23, 26, 0.32);
+  background: rgba(22, 23, 26, 0.16);
+  color: #16171a;
 }

@@ -14,110 +14,315 @@ async function loadPdfJs() {
   return pdfjsLibPromise;
 }
 
+/**
+ * Virtualized continuous-scroll PDF.js viewer.
+ * Creates lightweight page slots for the entire book so users can scroll smoothly
+ * across pages while only keeping nearby pages rendered on canvas.
+ */
 export class PdfViewer {
-  constructor({ hostEl, canvasEl, textLayerEl, highlightLayerEl }) {
-    this.hostEl = hostEl;
-    this.canvasEl = canvasEl;
-    this.textLayerEl = textLayerEl;
-    this.highlightLayerEl = highlightLayerEl;
+  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick }) {
+    this.stageEl = stageEl;
+    this.pagesContainerEl = pagesContainerEl;
+    this.onVisiblePageChange = onVisiblePageChange;
+    this.onHighlightClick = onHighlightClick;
+
     this.pdfDoc = null;
     this.currentPage = 1;
     this.scale = 1.25;
-    this.renderSeq = 0;
-    this.activeRenderTask = null;
-  }
+    this.baseWidth = 612;
+    this.baseHeight = 792;
+    this.slots = new Map(); // pageNum -> { el, canvas, textLayer, highlightLayer, placeholder, renderedScale, rendering }
+    this.capturesByPage = new Map();
+    this.observer = null;
+    this.scrollRaf = null;
+    this.loadGeneration = 0;
 
-  async loadDocument(pdfUrl) {
-    const pdfjsLib = await loadPdfJs();
-    if (this.pdfDoc) {
-      try {
-        await this.pdfDoc.destroy();
-      } catch (_) {}
-      this.pdfDoc = null;
-    }
-    const loadingTask = pdfjsLib.getDocument({
-      url: pdfUrl,
-      disableRange: false,
-      disableStream: false,
-    });
-    this.pdfDoc = await loadingTask.promise;
-    return this.pdfDoc.numPages;
+    this.stageEl.addEventListener('scroll', () => {
+      if (this.scrollRaf) return;
+      this.scrollRaf = requestAnimationFrame(() => {
+        this.scrollRaf = null;
+        this._updateMostVisiblePage();
+      });
+    }, { passive: true });
   }
 
   get numPages() {
     return this.pdfDoc ? this.pdfDoc.numPages : 0;
   }
 
+  async loadDocument(pdfUrl, initialScale = 1.25, initialPage = 1) {
+    const gen = ++this.loadGeneration;
+    this._teardownSlots();
+
+    const pdfjsLib = await loadPdfJs();
+    if (this.pdfDoc) {
+      try { await this.pdfDoc.destroy(); } catch (_) {}
+      this.pdfDoc = null;
+    }
+
+    const loadingTask = pdfjsLib.getDocument({
+      url: pdfUrl,
+      disableRange: false,
+      disableStream: false,
+    });
+    const doc = await loadingTask.promise;
+    if (gen !== this.loadGeneration) {
+      try { await doc.destroy(); } catch (_) {}
+      return 0;
+    }
+
+    this.pdfDoc = doc;
+    this.scale = initialScale;
+    const firstPage = await doc.getPage(Math.min(Math.max(1, initialPage), doc.numPages));
+    const vp = firstPage.getViewport({ scale: 1.0 });
+    this.baseWidth = vp.width;
+    this.baseHeight = vp.height;
+
+    this._buildAllSlots();
+    const targetPage = Math.max(1, Math.min(doc.numPages, initialPage));
+    this.currentPage = targetPage;
+    this.scrollToPage(targetPage, 'auto');
+    await this.renderPage(targetPage);
+    if (targetPage < doc.numPages) {
+      this.renderPage(targetPage + 1).catch(() => {});
+    }
+    return doc.numPages;
+  }
+
+  _teardownSlots() {
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+    this.slots.clear();
+    this.pagesContainerEl.innerHTML = '';
+  }
+
+  _buildAllSlots() {
+    this._teardownSlots();
+    if (!this.pdfDoc) return;
+
+    const w = Math.floor(this.baseWidth * this.scale);
+    const h = Math.floor(this.baseHeight * this.scale);
+    const frag = document.createDocumentFragment();
+
+    for (let p = 1; p <= this.pdfDoc.numPages; p++) {
+      const slotEl = document.createElement('div');
+      slotEl.className = 'pdf-page-slot';
+      slotEl.dataset.page = String(p);
+      slotEl.style.width = `${w}px`;
+      slotEl.style.height = `${h}px`;
+
+      const badge = document.createElement('span');
+      badge.className = 'pdf-page-badge';
+      badge.textContent = `p.${p}`;
+
+      const placeholder = document.createElement('div');
+      placeholder.className = 'pdf-page-placeholder';
+      placeholder.textContent = `Page ${p}`;
+
+      const canvas = document.createElement('canvas');
+      const textLayer = document.createElement('div');
+      textLayer.className = 'textLayer';
+      const highlightLayer = document.createElement('div');
+      highlightLayer.className = 'highlight-layer';
+
+      slotEl.append(placeholder, canvas, textLayer, highlightLayer, badge);
+      frag.appendChild(slotEl);
+
+      this.slots.set(p, {
+        el: slotEl,
+        canvas,
+        textLayer,
+        highlightLayer,
+        placeholder,
+        renderedScale: null,
+        rendering: false,
+      });
+    }
+
+    this.pagesContainerEl.appendChild(frag);
+
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const p = Number(entry.target.dataset.page);
+            this.renderPage(p).catch(() => {});
+          }
+        }
+      },
+      { root: this.stageEl, rootMargin: '900px 0px', threshold: 0.01 }
+    );
+
+    for (const slot of this.slots.values()) {
+      this.observer.observe(slot.el);
+    }
+  }
+
+  async setScale(newScale) {
+    if (!this.pdfDoc) return;
+    const anchorPage = this.currentPage;
+    this.scale = Math.max(0.75, Math.min(2.25, Number(newScale.toFixed(2))));
+
+    const w = Math.floor(this.baseWidth * this.scale);
+    const h = Math.floor(this.baseHeight * this.scale);
+
+    for (const slot of this.slots.values()) {
+      slot.renderedScale = null;
+      slot.el.classList.remove('is-rendered');
+      slot.el.style.width = `${w}px`;
+      slot.el.style.height = `${h}px`;
+      slot.canvas.width = 0;
+      slot.canvas.height = 0;
+      slot.textLayer.innerHTML = '';
+      slot.highlightLayer.innerHTML = '';
+      slot.placeholder.style.display = 'flex';
+    }
+
+    this.scrollToPage(anchorPage, 'auto');
+    await this.renderPage(anchorPage);
+    if (anchorPage > 1) this.renderPage(anchorPage - 1).catch(() => {});
+    if (anchorPage < this.pdfDoc.numPages) this.renderPage(anchorPage + 1).catch(() => {});
+  }
+
   async computeFitWidthScale(pageNum, availableWidth) {
     if (!this.pdfDoc) return 1.25;
-    const page = await this.pdfDoc.getPage(pageNum);
+    const page = await this.pdfDoc.getPage(Math.min(Math.max(1, pageNum), this.pdfDoc.numPages));
     const baseViewport = page.getViewport({ scale: 1.0 });
-    const target = Math.max(360, availableWidth - 48);
+    const target = Math.max(360, availableWidth - 56);
     return Math.max(0.75, Math.min(2.25, Number((target / baseViewport.width).toFixed(2))));
   }
 
-  async renderPage(pageNum, scale, capturesForPage = [], onHighlightClick = null) {
+  scrollToPage(pageNum, behavior = 'smooth') {
     if (!this.pdfDoc) return;
-    const clampedPage = Math.max(1, Math.min(this.pdfDoc.numPages, pageNum));
-    this.currentPage = clampedPage;
-    this.scale = scale;
-
-    const seq = ++this.renderSeq;
-    if (this.activeRenderTask) {
-      try {
-        this.activeRenderTask.cancel();
-      } catch (_) {}
-      this.activeRenderTask = null;
+    const clamped = Math.max(1, Math.min(this.pdfDoc.numPages, pageNum));
+    const slot = this.slots.get(clamped);
+    if (!slot) return;
+    this.currentPage = clamped;
+    const top = Math.max(0, slot.el.offsetTop - 16);
+    this.stageEl.scrollTo({ top, behavior });
+    this.renderPage(clamped).catch(() => {});
+    if (clamped < this.pdfDoc.numPages) {
+      this.renderPage(clamped + 1).catch(() => {});
     }
-
-    const pdfjsLib = await loadPdfJs();
-    const page = await this.pdfDoc.getPage(clampedPage);
-    if (seq !== this.renderSeq) return;
-
-    const viewport = page.getViewport({ scale });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    this.hostEl.style.width = `${Math.floor(viewport.width)}px`;
-    this.hostEl.style.height = `${Math.floor(viewport.height)}px`;
-
-    this.canvasEl.width = Math.floor(viewport.width * dpr);
-    this.canvasEl.height = Math.floor(viewport.height * dpr);
-    this.canvasEl.style.width = `${Math.floor(viewport.width)}px`;
-    this.canvasEl.style.height = `${Math.floor(viewport.height)}px`;
-
-    const ctx = this.canvasEl.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const renderTask = page.render({ canvasContext: ctx, viewport });
-    this.activeRenderTask = renderTask;
-    try {
-      await renderTask.promise;
-    } catch (err) {
-      if (err && err.name === 'RenderingCancelledException') return;
-      throw err;
-    }
-    if (seq !== this.renderSeq) return;
-
-    // Render aligned selectable TextLayer
-    this.textLayerEl.innerHTML = '';
-    this.textLayerEl.style.setProperty('--scale-factor', String(viewport.scale));
-    const textContent = await page.getTextContent();
-    if (seq !== this.renderSeq) return;
-
-    const textLayer = new pdfjsLib.TextLayer({
-      textContentSource: textContent,
-      container: this.textLayerEl,
-      viewport,
-    });
-    await textLayer.render();
-    if (seq !== this.renderSeq) return;
-
-    this.renderHighlights(capturesForPage, onHighlightClick);
+    this._pruneDistantPages(clamped);
   }
 
-  renderHighlights(capturesForPage = [], onHighlightClick = null) {
-    this.highlightLayerEl.innerHTML = '';
-    for (const item of capturesForPage) {
+  async renderPage(pageNum) {
+    if (!this.pdfDoc) return;
+    const slot = this.slots.get(pageNum);
+    if (!slot) return;
+    const targetScale = this.scale;
+    const gen = this.loadGeneration;
+    if (slot.rendering || slot.renderedScale === targetScale) return;
+
+    slot.rendering = true;
+    try {
+      const pdfjsLib = await loadPdfJs();
+      const page = await this.pdfDoc.getPage(pageNum);
+      if (gen !== this.loadGeneration || this.scale !== targetScale) return;
+
+      const viewport = page.getViewport({ scale: targetScale });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.floor(viewport.width);
+      const cssH = Math.floor(viewport.height);
+
+      slot.el.style.width = `${cssW}px`;
+      slot.el.style.height = `${cssH}px`;
+      slot.canvas.width = Math.floor(cssW * dpr);
+      slot.canvas.height = Math.floor(cssH * dpr);
+      slot.canvas.style.width = `${cssW}px`;
+      slot.canvas.style.height = `${cssH}px`;
+
+      const ctx = slot.canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      if (gen !== this.loadGeneration || this.scale !== targetScale) return;
+
+      slot.textLayer.innerHTML = '';
+      slot.textLayer.style.setProperty('--scale-factor', String(viewport.scale));
+      const textContent = await page.getTextContent();
+      if (gen !== this.loadGeneration || this.scale !== targetScale) return;
+
+      const textLayer = new pdfjsLib.TextLayer({
+        textContentSource: textContent,
+        container: slot.textLayer,
+        viewport,
+      });
+      await textLayer.render();
+      if (gen !== this.loadGeneration || this.scale !== targetScale) return;
+
+      slot.renderedScale = targetScale;
+      slot.placeholder.style.display = 'none';
+      slot.el.classList.add('is-rendered');
+      this._renderHighlightsForSlot(pageNum, slot);
+    } finally {
+      slot.rendering = false;
+    }
+  }
+
+  _pruneDistantPages(centerPage) {
+    for (const [p, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null && Math.abs(p - centerPage) > 8) {
+        slot.renderedScale = null;
+        slot.el.classList.remove('is-rendered');
+        slot.canvas.width = 0;
+        slot.canvas.height = 0;
+        slot.textLayer.innerHTML = '';
+        slot.highlightLayer.innerHTML = '';
+        slot.placeholder.style.display = 'flex';
+      }
+    }
+  }
+
+  _updateMostVisiblePage() {
+    if (!this.pdfDoc || this.slots.size === 0) return;
+    const targetY = this.stageEl.scrollTop + this.stageEl.clientHeight * 0.28;
+    let bestPage = this.currentPage;
+    let bestDist = Infinity;
+
+    // Fast binary-ish scan around currentPage, falling back to full scan on large scrollbar drags
+    for (const [p, slot] of this.slots.entries()) {
+      const top = slot.el.offsetTop;
+      const bottom = top + slot.el.offsetHeight;
+      if (targetY >= top && targetY <= bottom) {
+        bestPage = p;
+        break;
+      }
+      const mid = (top + bottom) / 2;
+      const dist = Math.abs(mid - targetY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestPage = p;
+      }
+    }
+
+    if (bestPage !== this.currentPage) {
+      this.currentPage = bestPage;
+      this._pruneDistantPages(bestPage);
+      if (this.onVisiblePageChange) this.onVisiblePageChange(bestPage);
+    }
+  }
+
+  setCaptures(captures = []) {
+    this.capturesByPage.clear();
+    for (const item of captures) {
+      const list = this.capturesByPage.get(item.page) || [];
+      list.push(item);
+      this.capturesByPage.set(item.page, list);
+    }
+    for (const [p, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null) {
+        this._renderHighlightsForSlot(p, slot);
+      }
+    }
+  }
+
+  _renderHighlightsForSlot(pageNum, slot) {
+    slot.highlightLayer.innerHTML = '';
+    const items = this.capturesByPage.get(pageNum) || [];
+    for (const item of items) {
       if (!Array.isArray(item.rects) || item.rects.length === 0) continue;
       for (const rect of item.rects) {
         const box = document.createElement('div');
@@ -128,13 +333,13 @@ export class PdfViewer {
         box.style.height = `${rect.h * 100}%`;
         box.title = `${item.term}${item.note ? ` — ${item.note}` : ''}`;
         box.dataset.captureId = item.id;
-        if (onHighlightClick) {
+        if (this.onHighlightClick) {
           box.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            onHighlightClick(item, box.getBoundingClientRect());
+            this.onHighlightClick(item, box.getBoundingClientRect());
           });
         }
-        this.highlightLayerEl.appendChild(box);
+        slot.highlightLayer.appendChild(box);
       }
     }
   }
@@ -146,9 +351,15 @@ export class PdfViewer {
     if (!raw || raw.length > 80) return null;
 
     const range = sel.getRangeAt(0);
-    if (!this.textLayerEl.contains(range.commonAncestorContainer)) return null;
+    const containerNode =
+      range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+    const slotEl = containerNode ? containerNode.closest('.pdf-page-slot') : null;
+    if (!slotEl || !this.pagesContainerEl.contains(slotEl)) return null;
 
-    const hostRect = this.hostEl.getBoundingClientRect();
+    const page = Number(slotEl.dataset.page) || this.currentPage;
+    const hostRect = slotEl.getBoundingClientRect();
     if (!hostRect.width || !hostRect.height) return null;
 
     const rects = [];
@@ -165,6 +376,6 @@ export class PdfViewer {
 
     const clientRect = range.getBoundingClientRect();
     const fallbackContext = (range.startContainer.textContent || '').trim();
-    return { term: raw, rects, clientRect, fallbackContext };
+    return { term: raw, page, rects, clientRect, fallbackContext };
   }
 }

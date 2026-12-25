@@ -11,6 +11,7 @@ const el = {
   pageCountLabel: document.getElementById('pageCountLabel'),
   zoomOutBtn: document.getElementById('zoomOutBtn'),
   zoomResetBtn: document.getElementById('zoomResetBtn'),
+  zoomPercentText: document.getElementById('zoomPercentText'),
   zoomInBtn: document.getElementById('zoomInBtn'),
   spotlightBtn: document.getElementById('spotlightBtn'),
   spotlightOverlay: document.getElementById('spotlightOverlay'),
@@ -22,13 +23,13 @@ const el = {
   headerTimerBtn: document.getElementById('headerTimerBtn'),
   headerTimerDot: document.getElementById('headerTimerDot'),
   headerTimerLabel: document.getElementById('headerTimerLabel'),
+  headerFullDeckLink: document.getElementById('headerFullDeckLink'),
+  sidebarFullDeckLink: document.getElementById('sidebarFullDeckLink'),
+  sidebarVocabLink: document.getElementById('sidebarVocabLink'),
   zenBtn: document.getElementById('zenBtn'),
   sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
   pdfStage: document.getElementById('pdfStage'),
-  pdfPageHost: document.getElementById('pdfPageHost'),
-  pdfCanvas: document.getElementById('pdfCanvas'),
-  textLayer: document.getElementById('textLayer'),
-  highlightLayer: document.getElementById('highlightLayer'),
+  pdfPagesContainer: document.getElementById('pdfPagesContainer'),
   missingPdfBanner: document.getElementById('missingPdfBanner'),
   missingPdfText: document.getElementById('missingPdfText'),
   pdfLoadingBanner: document.getElementById('pdfLoadingBanner'),
@@ -54,6 +55,7 @@ const el = {
   miniNextBtn: document.getElementById('miniNextBtn'),
   sidebarTimerDisplay: document.getElementById('sidebarTimerDisplay'),
   timerToggleBtn: document.getElementById('timerToggleBtn'),
+  timerToggleText: document.getElementById('timerToggleText'),
   timerResetBtn: document.getElementById('timerResetBtn'),
   muteTimerBtn: document.getElementById('muteTimerBtn'),
   currentReaderLabel: document.getElementById('currentReaderLabel'),
@@ -69,16 +71,10 @@ const el = {
   popArabic: document.getElementById('popArabic'),
   popNoteInput: document.getElementById('popNoteInput'),
   popCaptureBtn: document.getElementById('popCaptureBtn'),
+  popCaptureLabel: document.getElementById('popCaptureLabel'),
   popDeleteBtn: document.getElementById('popDeleteBtn'),
   toast: document.getElementById('toast'),
 };
-
-const viewer = new PdfViewer({
-  hostEl: el.pdfPageHost,
-  canvasEl: el.pdfCanvas,
-  textLayerEl: el.textLayer,
-  highlightLayerEl: el.highlightLayer,
-});
 
 const appState = {
   tracks: [],
@@ -97,9 +93,10 @@ const appState = {
   readers: [],
   activeReaderIdx: 0,
   popoverPayload: null,
-  popoverAudioUrl: '',
 };
 
+let activeAudio = null;
+let cachedVoices = [];
 let timerDuration = 300;
 let timerRemaining = 300;
 let timerInterval = null;
@@ -107,6 +104,17 @@ let timerRunning = false;
 let timerMuted = false;
 let stateSaveTimer = null;
 let toastTimer = null;
+
+const viewer = new PdfViewer({
+  stageEl: el.pdfStage,
+  pagesContainerEl: el.pdfPagesContainer,
+  onVisiblePageChange: (pageNum) => {
+    appState.page = pageNum;
+    syncPageIndicators(pageNum);
+    scheduleStateSave();
+  },
+  onHighlightClick: (item, rect) => openExistingCapturePopover(item, rect),
+});
 
 function showToast(msg) {
   el.toast.textContent = msg;
@@ -168,29 +176,56 @@ function scheduleStateSave() {
 }
 
 // =========================================================================
-// PRONUNCIATION (Audio MP3 -> Web Speech API fallback)
+// GOOGLE VOICE PRONUNCIATION (/api/tts -> Google browser voice fallback)
 // =========================================================================
-function pronounce(term, audioUrl = '') {
-  if (audioUrl) {
-    try {
-      const audio = new Audio(audioUrl);
-      audio.play().catch(() => speakFallback(term));
-      return;
-    } catch (_) {}
+function refreshVoices() {
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
   }
-  speakFallback(term);
+}
+if ('speechSynthesis' in window) {
+  refreshVoices();
+  window.speechSynthesis.onvoiceschanged = refreshVoices;
 }
 
-function speakFallback(term) {
+function pickGoogleEnglishVoice() {
+  if (!cachedVoices.length) refreshVoices();
+  return (
+    cachedVoices.find((v) => /google us english/i.test(v.name)) ||
+    cachedVoices.find((v) => /google.*english/i.test(v.name)) ||
+    cachedVoices.find((v) => /^en-US$/i.test(v.lang)) ||
+    cachedVoices.find((v) => /^en/i.test(v.lang)) ||
+    null
+  );
+}
+
+function speakGoogleBrowserFallback(term) {
   if (!('speechSynthesis' in window)) {
     showToast('Speech synthesis unavailable in this browser');
     return;
   }
   window.speechSynthesis.cancel();
   const utt = new SpeechSynthesisUtterance(term);
-  utt.lang = 'en-US';
-  utt.rate = 0.92;
+  const voice = pickGoogleEnglishVoice();
+  if (voice) utt.voice = voice;
+  utt.lang = voice ? voice.lang : 'en-US';
+  utt.rate = 0.94;
   window.speechSynthesis.speak(utt);
+}
+
+function pronounce(term) {
+  const cleaned = String(term || '').trim();
+  if (!cleaned) return;
+  if (activeAudio) {
+    try { activeAudio.pause(); } catch (_) {}
+    activeAudio = null;
+  }
+  const url = `/api/tts?word=${encodeURIComponent(cleaned)}&lang=en`;
+  const audio = new Audio(url);
+  activeAudio = audio;
+  audio.play().catch(() => {
+    speakGoogleBrowserFallback(cleaned);
+  });
 }
 
 // =========================================================================
@@ -198,8 +233,8 @@ function speakFallback(term) {
 // =========================================================================
 function applyPdfTheme(theme) {
   appState.pdfTheme = theme;
-  el.pdfCanvas.classList.remove('pdf-theme-paper', 'pdf-theme-sepia', 'pdf-theme-dark');
-  el.pdfCanvas.classList.add(`pdf-theme-${theme}`);
+  el.pdfPagesContainer.classList.remove('pdf-theme-paper', 'pdf-theme-sepia', 'pdf-theme-dark');
+  el.pdfPagesContainer.classList.add(`pdf-theme-${theme}`);
   document.querySelectorAll('.pdf-theme-btn').forEach((btn) => {
     if (btn.dataset.pdfTheme === theme) {
       btn.className = 'pdf-theme-btn px-2 py-1 rounded-md font-semibold bg-jb-amber text-[#16171a] transition';
@@ -233,7 +268,7 @@ function toggleSpotlight() {
 }
 
 // =========================================================================
-// BOOK, CHAPTER, PAGE & CAPTURES LOADING
+// BOOK, CHAPTER, SCROLL PAGE SYNC & ATTACHED DECK LINKS
 // =========================================================================
 function inferChapterForPage(track, page) {
   const chapters = track?.chapters || [];
@@ -247,8 +282,33 @@ function inferChapterForPage(track, page) {
 
 function defaultSessionForTrack(track) {
   const chNum = track.currentChapter || 1;
-  const padded = String(chNum).padStart(2, '0');
-  return `${padded}-chapter-${chNum}`;
+  return `${String(chNum).padStart(2, '0')}-chapter-${chNum}`;
+}
+
+function updateAttachedSiteLinks(slug) {
+  const deckHref = `/site/tracks/${encodeURIComponent(slug)}/deck.html`;
+  const vocabHref = `/site/tracks/${encodeURIComponent(slug)}/vocab.html`;
+  el.headerFullDeckLink.href = deckHref;
+  el.sidebarFullDeckLink.href = deckHref;
+  el.sidebarVocabLink.href = vocabHref;
+}
+
+function syncPageIndicators(pageNum) {
+  el.pageInput.value = String(pageNum);
+  el.zoomPercentText.textContent = `${Math.round(appState.scale * 100)}%`;
+  if (!appState.activeTrack) return;
+
+  const chNum = inferChapterForPage(appState.activeTrack, pageNum);
+  const chObj = (appState.activeTrack.chapters || []).find((c) => c.number === chNum);
+  if (chObj && chObj.startPage) {
+    el.chapterSelect.value = String(chObj.startPage);
+  }
+  const prevLabel = el.cardsChapterFilterLabel.textContent;
+  const nextLabel = `Chapter ${chNum} only`;
+  if (prevLabel !== nextLabel) {
+    el.cardsChapterFilterLabel.textContent = nextLabel;
+    refreshMiniCards();
+  }
 }
 
 async function selectTrack(slug, savedState = {}) {
@@ -256,14 +316,13 @@ async function selectTrack(slug, savedState = {}) {
   if (!track) return;
   appState.activeTrack = track;
   el.bookSelect.value = track.slug;
+  updateAttachedSiteLinks(track.slug);
 
-  // Populate chapters
   const chapters = track.chapters || [];
   el.chapterSelect.innerHTML = chapters.length
     ? chapters.map((c) => `<option value="${c.startPage || 1}">Ch ${c.number}: ${escapeHtml(c.title)} (p.${c.startPage || '?'})</option>`).join('')
     : '<option value="1">Chapter 1</option>';
 
-  // Populate session datalist
   const suggested = defaultSessionForTrack(track);
   const allSessions = [...new Set([...(track.sessions || []), suggested])];
   el.sessionDatalist.innerHTML = allSessions.map((s) => `<option value="${escapeHtml(s)}"></option>`).join('');
@@ -280,7 +339,7 @@ async function selectTrack(slug, savedState = {}) {
   await Promise.all([loadSessionCaptures(), loadTrackCards()]);
 
   if (!track.pdfAvailable) {
-    el.pdfPageHost.classList.add('hidden');
+    el.pdfPagesContainer.classList.add('hidden');
     el.pdfLoadingBanner.classList.add('hidden');
     el.missingPdfBanner.classList.remove('hidden');
     el.missingPdfText.textContent = `Expected local PDF at "${track.localPdf || `books/${track.slug}.pdf`}". Place the PDF inside books/ and refresh.`;
@@ -289,39 +348,44 @@ async function selectTrack(slug, savedState = {}) {
   }
 
   el.missingPdfBanner.classList.add('hidden');
-  el.pdfPageHost.classList.add('hidden');
+  el.pdfPagesContainer.classList.add('hidden');
   el.pdfLoadingBanner.classList.remove('hidden');
 
   try {
-    const numPages = await viewer.loadDocument(`/api/tracks/${encodeURIComponent(track.slug)}/pdf`);
+    el.pdfPagesContainer.classList.remove('hidden');
+    const numPages = await viewer.loadDocument(
+      `/api/tracks/${encodeURIComponent(track.slug)}/pdf`,
+      appState.scale,
+      appState.page
+    );
     el.pageCountLabel.textContent = String(numPages);
     appState.page = Math.min(appState.page, numPages);
     el.pdfLoadingBanner.classList.add('hidden');
-    el.pdfPageHost.classList.remove('hidden');
-    await renderCurrentPage();
+    viewer.setCaptures(appState.captures);
+    syncPageIndicators(appState.page);
   } catch (err) {
     el.pdfLoadingBanner.classList.add('hidden');
+    el.pdfPagesContainer.classList.add('hidden');
     el.missingPdfBanner.classList.remove('hidden');
     el.missingPdfText.textContent = `Could not render PDF: ${err.message}`;
   }
 }
 
-async function renderCurrentPage() {
-  if (!appState.activeTrack || !viewer.numPages) return;
+function goToPage(pageNum, behavior = 'smooth') {
+  if (!viewer.numPages) return;
+  const clamped = Math.max(1, Math.min(viewer.numPages, pageNum));
   closePopover();
-  el.pageInput.value = String(appState.page);
-  el.zoomResetBtn.textContent = `${Math.round(appState.scale * 100)}%`;
+  appState.page = clamped;
+  viewer.scrollToPage(clamped, behavior);
+  syncPageIndicators(clamped);
+  scheduleStateSave();
+}
 
-  const chNum = inferChapterForPage(appState.activeTrack, appState.page);
-  const chObj = (appState.activeTrack.chapters || []).find((c) => c.number === chNum);
-  if (chObj && chObj.startPage) {
-    el.chapterSelect.value = String(chObj.startPage);
-  }
-  el.cardsChapterFilterLabel.textContent = `Chapter ${chNum} only`;
-  refreshMiniCards();
-
-  const pageCaptures = appState.captures.filter((c) => c.page === appState.page);
-  await viewer.renderPage(appState.page, appState.scale, pageCaptures, openExistingCapturePopover);
+async function applyZoom(nextScale) {
+  if (!viewer.numPages) return;
+  appState.scale = Math.max(0.75, Math.min(2.25, Number(nextScale.toFixed(2))));
+  el.zoomPercentText.textContent = `${Math.round(appState.scale * 100)}%`;
+  await viewer.setScale(appState.scale);
   scheduleStateSave();
 }
 
@@ -333,10 +397,7 @@ async function loadSessionCaptures() {
   );
   appState.captures = data.captures || [];
   renderWordsList();
-  if (viewer.numPages) {
-    const pageCaptures = appState.captures.filter((c) => c.page === appState.page);
-    viewer.renderHighlights(pageCaptures, openExistingCapturePopover);
-  }
+  viewer.setCaptures(appState.captures);
 }
 
 async function loadTrackCards() {
@@ -367,12 +428,11 @@ function positionPopover(anchorRect) {
 function closePopover() {
   el.capturePopover.classList.add('hidden');
   appState.popoverPayload = null;
-  appState.popoverAudioUrl = '';
 }
 
-async function openCapturePopover({ term, rects, clientRect, fallbackContext = '', existingCapture = null }) {
-  appState.popoverPayload = { term, rects, fallbackContext, existingCapture };
-  appState.popoverAudioUrl = '';
+async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
+  const capturePage = page || appState.page;
+  appState.popoverPayload = { term, page: capturePage, rects, fallbackContext, existingCapture };
 
   el.popTerm.textContent = term;
   el.popPos.classList.add('hidden');
@@ -380,7 +440,7 @@ async function openCapturePopover({ term, rects, clientRect, fallbackContext = '
   el.popMeaning.textContent = 'Checking glossary & dictionary...';
   el.popArabic.classList.add('hidden');
   el.popNoteInput.value = existingCapture ? (existingCapture.note || '') : '';
-  el.popCaptureBtn.textContent = existingCapture ? '💾 Update Note (Enter)' : '✨ Capture Word (Enter)';
+  el.popCaptureLabel.textContent = existingCapture ? '💾 Update Note' : '✨ Capture Word';
   el.popDeleteBtn.classList.toggle('hidden', !existingCapture);
 
   positionPopover(clientRect);
@@ -389,23 +449,18 @@ async function openCapturePopover({ term, rects, clientRect, fallbackContext = '
     const slug = appState.activeTrack ? appState.activeTrack.slug : '';
     const info = await apiJson(`/api/lookup?book=${encodeURIComponent(slug)}&word=${encodeURIComponent(term)}`);
     if (!appState.popoverPayload || appState.popoverPayload.term !== term) return;
-    appState.popoverAudioUrl = info.audioUrl || '';
-    el.popIpa.textContent = info.ipa || (info.source === 'offline' ? 'Click Listen for browser pronunciation' : '');
+    el.popIpa.textContent = info.ipa || 'Press P for Google Voice pronunciation';
     if (info.partOfSpeech) {
       el.popPos.textContent = info.partOfSpeech;
       el.popPos.classList.remove('hidden');
     }
-    if (info.meaning) {
-      el.popMeaning.textContent = info.meaning;
-    } else {
-      el.popMeaning.textContent = 'Quick lookup unavailable (idiom or offline) — click Listen or add your own note.';
-    }
+    el.popMeaning.textContent = info.meaning || 'Quick lookup unavailable (idiom or offline) — press P to hear Google Voice or press N to add a note.';
     if (info.arabicHint) {
       el.popArabic.textContent = info.arabicHint;
       el.popArabic.classList.remove('hidden');
     }
   } catch (_) {
-    el.popIpa.textContent = 'Offline — click Listen for browser speech';
+    el.popIpa.textContent = 'Press P for Google Voice pronunciation';
     el.popMeaning.textContent = 'Ready to capture with full book sentence context.';
   }
 }
@@ -413,6 +468,7 @@ async function openCapturePopover({ term, rects, clientRect, fallbackContext = '
 function openExistingCapturePopover(item, rect) {
   openCapturePopover({
     term: item.term,
+    page: item.page,
     rects: item.rects || [],
     clientRect: rect,
     fallbackContext: item.contextSentence || '',
@@ -442,7 +498,7 @@ async function submitPopoverCapture() {
           method: 'POST',
           body: JSON.stringify({
             term: payload.term,
-            page: appState.page,
+            page: payload.page || appState.page,
             contextSentence: payload.fallbackContext || '',
             note,
             rects: payload.rects || [],
@@ -456,8 +512,7 @@ async function submitPopoverCapture() {
     }
 
     renderWordsList();
-    const pageCaptures = appState.captures.filter((c) => c.page === appState.page);
-    viewer.renderHighlights(pageCaptures, openExistingCapturePopover);
+    viewer.setCaptures(appState.captures);
     window.getSelection()?.removeAllRanges();
     closePopover();
   } catch (err) {
@@ -474,8 +529,7 @@ async function deleteCaptureById(captureId) {
     );
     appState.captures = appState.captures.filter((c) => c.id !== captureId);
     renderWordsList();
-    const pageCaptures = appState.captures.filter((c) => c.page === appState.page);
-    viewer.renderHighlights(pageCaptures, openExistingCapturePopover);
+    viewer.setCaptures(appState.captures);
     closePopover();
     showToast('Capture removed');
   } catch (err) {
@@ -498,8 +552,8 @@ function renderWordsList() {
           <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-jb-surface border border-jb-border text-jb-muted">p.${c.page}</span>
         </button>
         <div class="flex items-center gap-1 shrink-0">
-          <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
-          <button data-del-id="${escapeHtml(c.id)}" title="Delete capture" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
+          <button data-speak-term="${escapeHtml(c.term)}" title="Pronounce with Google Voice" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-amber">🔊</button>
+          <button data-del-id="${escapeHtml(c.id)}" title="Remove capture" class="px-2 py-1 rounded-md bg-jb-surface border border-jb-border hover:border-jb-rose text-[11px] text-jb-muted hover:text-jb-rose">✕</button>
         </div>
       </div>
       ${c.contextSentence ? `<p class="text-[11px] italic text-jb-text line-clamp-2">“${escapeHtml(c.contextSentence)}”</p>` : ''}
@@ -508,10 +562,7 @@ function renderWordsList() {
   `).join('');
 
   el.wordsList.querySelectorAll('[data-jump-page]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      appState.page = Number(btn.dataset.jumpPage);
-      renderCurrentPage();
-    });
+    btn.addEventListener('click', () => goToPage(Number(btn.dataset.jumpPage), 'smooth'));
   });
   el.wordsList.querySelectorAll('[data-speak-term]').forEach((btn) => {
     btn.addEventListener('click', () => pronounce(btn.dataset.speakTerm));
@@ -549,7 +600,7 @@ function renderMiniCard() {
   el.miniCardAnswer.textContent = card.answer;
   el.miniCardDiscussion.textContent = card.discussion || 'How does this apply to your work?';
   el.miniCardBack.classList.toggle('hidden', !appState.cardFlipped);
-  el.miniCardFaceHint.textContent = appState.cardFlipped ? 'Showing answer' : 'Click to flip';
+  el.miniCardFaceHint.textContent = appState.cardFlipped ? 'Showing answer (X)' : 'Flip (X)';
 }
 
 // =========================================================================
@@ -563,7 +614,7 @@ function updateTimerUI() {
   const text = formatTime(timerRemaining);
   el.headerTimerLabel.textContent = text;
   el.sidebarTimerDisplay.textContent = text;
-  el.timerToggleBtn.textContent = timerRunning ? 'Pause Timer' : 'Start Timer';
+  el.timerToggleText.textContent = timerRunning ? 'Pause Timer' : 'Start Timer';
   el.headerTimerDot.className = timerRunning
     ? 'w-2 h-2 rounded-full bg-jb-teal animate-pulse'
     : 'w-2 h-2 rounded-full bg-jb-muted';
@@ -649,8 +700,20 @@ function switchSidebarTab(tabName) {
   });
 }
 
+function promptManualAddWord() {
+  const word = window.prompt('Enter an English word or idiom to capture on this page:');
+  if (!word || !word.trim()) return;
+  openCapturePopover({
+    term: word.trim(),
+    page: appState.page,
+    rects: [],
+    clientRect: el.manualAddWordBtn.getBoundingClientRect(),
+    fallbackContext: '',
+  });
+}
+
 // =========================================================================
-// EVENT BINDINGS
+// EVENT BINDINGS & FULL KEYBOARD CONTROL
 // =========================================================================
 function bindEvents() {
   el.bookSelect.addEventListener('change', () => selectTrack(el.bookSelect.value));
@@ -664,43 +727,25 @@ function bindEvents() {
   });
 
   el.chapterSelect.addEventListener('change', () => {
-    appState.page = Number(el.chapterSelect.value) || 1;
-    renderCurrentPage();
+    goToPage(Number(el.chapterSelect.value) || 1, 'auto');
   });
 
-  el.prevPageBtn.addEventListener('click', () => {
-    if (appState.page > 1) {
-      appState.page--;
-      renderCurrentPage();
-    }
-  });
-  el.nextPageBtn.addEventListener('click', () => {
-    if (viewer.numPages && appState.page < viewer.numPages) {
-      appState.page++;
-      renderCurrentPage();
-    }
-  });
+  el.prevPageBtn.addEventListener('click', () => goToPage(appState.page - 1, 'smooth'));
+  el.nextPageBtn.addEventListener('click', () => goToPage(appState.page + 1, 'smooth'));
   el.pageInput.addEventListener('change', () => {
     const target = Number(el.pageInput.value);
     if (target >= 1 && target <= viewer.numPages) {
-      appState.page = target;
-      renderCurrentPage();
+      goToPage(target, 'auto');
     } else {
       el.pageInput.value = String(appState.page);
     }
   });
 
-  el.zoomOutBtn.addEventListener('click', () => {
-    appState.scale = Math.max(0.75, Number((appState.scale - 0.15).toFixed(2)));
-    renderCurrentPage();
-  });
-  el.zoomInBtn.addEventListener('click', () => {
-    appState.scale = Math.min(2.25, Number((appState.scale + 0.15).toFixed(2)));
-    renderCurrentPage();
-  });
+  el.zoomOutBtn.addEventListener('click', () => applyZoom(appState.scale - 0.15));
+  el.zoomInBtn.addEventListener('click', () => applyZoom(appState.scale + 0.15));
   el.zoomResetBtn.addEventListener('click', async () => {
-    appState.scale = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
-    renderCurrentPage();
+    const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
+    applyZoom(fit);
   });
 
   document.querySelectorAll('.pdf-theme-btn').forEach((btn) => {
@@ -725,30 +770,22 @@ function bindEvents() {
     btn.addEventListener('click', () => switchSidebarTab(btn.dataset.tab));
   });
 
-  // PDF text selection -> floating capture popover
-  const handleTextSelection = () => {
+  // PDF text selection on ANY scrolled page -> floating capture popover
+  const handleTextSelection = (ev) => {
+    if (!ev.target.closest('.textLayer')) return;
     setTimeout(() => {
       const selPayload = viewer.getSelectionPayload();
       if (!selPayload) return;
       openCapturePopover(selPayload);
     }, 20);
   };
-  el.textLayer.addEventListener('mouseup', handleTextSelection);
-  el.textLayer.addEventListener('dblclick', handleTextSelection);
+  el.pdfPagesContainer.addEventListener('mouseup', handleTextSelection);
+  el.pdfPagesContainer.addEventListener('dblclick', handleTextSelection);
 
-  el.manualAddWordBtn.addEventListener('click', () => {
-    const word = window.prompt('Enter an English word or idiom to capture on this page:');
-    if (!word || !word.trim()) return;
-    openCapturePopover({
-      term: word.trim(),
-      rects: [],
-      clientRect: el.manualAddWordBtn.getBoundingClientRect(),
-      fallbackContext: '',
-    });
-  });
+  el.manualAddWordBtn.addEventListener('click', promptManualAddWord);
 
   el.popListenBtn.addEventListener('click', () => {
-    if (appState.popoverPayload) pronounce(appState.popoverPayload.term, appState.popoverAudioUrl);
+    if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
   });
   el.popCloseBtn.addEventListener('click', closePopover);
   el.popCaptureBtn.addEventListener('click', submitPopoverCapture);
@@ -762,38 +799,42 @@ function bindEvents() {
       ev.preventDefault();
       submitPopoverCapture();
     } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      el.popNoteInput.blur();
       closePopover();
     }
   });
 
-  // Close popover on outside click
   document.addEventListener('mousedown', (ev) => {
     if (el.capturePopover.classList.contains('hidden')) return;
-    if (el.capturePopover.contains(ev.target) || el.textLayer.contains(ev.target)) return;
-    if (ev.target.closest('.capture-highlight')) return;
+    if (el.capturePopover.contains(ev.target)) return;
+    if (ev.target.closest('.textLayer') || ev.target.closest('.capture-highlight')) return;
     closePopover();
   });
 
   // Mini Flashcards
   el.cardsThisChapterOnly.addEventListener('change', refreshMiniCards);
   const flipMini = () => {
+    if (!appState.filteredCards.length) return;
     appState.cardFlipped = !appState.cardFlipped;
     renderMiniCard();
   };
-  el.miniCardBox.addEventListener('click', flipMini);
-  el.miniFlipBtn.addEventListener('click', flipMini);
-  el.miniPrevBtn.addEventListener('click', () => {
+  const prevMini = () => {
     if (!appState.filteredCards.length) return;
     appState.cardIndex = (appState.cardIndex - 1 + appState.filteredCards.length) % appState.filteredCards.length;
     appState.cardFlipped = false;
     renderMiniCard();
-  });
-  el.miniNextBtn.addEventListener('click', () => {
+  };
+  const nextMini = () => {
     if (!appState.filteredCards.length) return;
     appState.cardIndex = (appState.cardIndex + 1) % appState.filteredCards.length;
     appState.cardFlipped = false;
     renderMiniCard();
-  });
+  };
+  el.miniCardBox.addEventListener('click', flipMini);
+  el.miniFlipBtn.addEventListener('click', flipMini);
+  el.miniPrevBtn.addEventListener('click', prevMini);
+  el.miniNextBtn.addEventListener('click', nextMini);
 
   // Timer
   el.headerTimerBtn.addEventListener('click', toggleTimer);
@@ -836,56 +877,128 @@ function bindEvents() {
     scheduleStateSave();
   });
 
-  // Keyboard shortcuts
-  document.addEventListener('keydown', (ev) => {
-    if (!el.capturePopover.classList.contains('hidden')) {
+  // Keyboard-driven shortcuts (every single one labeled on screen!)
+  document.addEventListener('keydown', async (ev) => {
+    const tag = (ev.target && ev.target.tagName ? ev.target.tagName : '').toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+    const popoverOpen = !el.capturePopover.classList.contains('hidden');
+
+    if (popoverOpen) {
       if (ev.key === 'Escape') {
+        ev.preventDefault();
         closePopover();
         return;
       }
-      if (ev.key === 'Enter' && document.activeElement !== el.popNoteInput) {
-        ev.preventDefault();
-        submitPopoverCapture();
-        return;
+      if (!isTyping) {
+        const k = ev.key.toLowerCase();
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          submitPopoverCapture();
+          return;
+        }
+        if (k === 'p') {
+          ev.preventDefault();
+          if (appState.popoverPayload) pronounce(appState.popoverPayload.term);
+          return;
+        }
+        if (k === 'n') {
+          ev.preventDefault();
+          el.popNoteInput.focus();
+          return;
+        }
+        if ((k === 'd' || ev.key === 'Backspace' || ev.key === 'Delete') && appState.popoverPayload?.existingCapture) {
+          ev.preventDefault();
+          deleteCaptureById(appState.popoverPayload.existingCapture.id);
+          return;
+        }
       }
+      return;
     }
 
-    const tag = ev.target.tagName.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (isTyping) return;
+    const key = ev.key.toLowerCase();
 
-    if (ev.key === 'ArrowRight') {
+    if (ev.shiftKey && ev.key === 'ArrowUp' && appState.spotlightOn) {
       ev.preventDefault();
-      if (viewer.numPages && appState.page < viewer.numPages) {
-        appState.page++;
-        renderCurrentPage();
-      }
-    } else if (ev.key === 'ArrowLeft') {
-      ev.preventDefault();
-      if (appState.page > 1) {
-        appState.page--;
-        renderCurrentPage();
-      }
-    } else if (ev.key === '+' || ev.key === '=') {
-      appState.scale = Math.min(2.25, Number((appState.scale + 0.15).toFixed(2)));
-      renderCurrentPage();
-    } else if (ev.key === '-') {
-      appState.scale = Math.max(0.75, Number((appState.scale - 0.15).toFixed(2)));
-      renderCurrentPage();
-    } else if (ev.key.toLowerCase() === 'l') {
-      toggleSpotlight();
-    } else if (ev.shiftKey && ev.key === 'ArrowUp' && appState.spotlightOn) {
-      ev.preventDefault();
-      updateSpotlightPosition(appState.spotlightY - 24);
+      updateSpotlightPosition(appState.spotlightY - 28);
     } else if (ev.shiftKey && ev.key === 'ArrowDown' && appState.spotlightOn) {
       ev.preventDefault();
-      updateSpotlightPosition(appState.spotlightY + 24);
-    } else if (ev.key.toLowerCase() === 't') {
+      updateSpotlightPosition(appState.spotlightY + 28);
+    } else if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      goToPage(appState.page + 1, 'smooth');
+    } else if (ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      goToPage(appState.page - 1, 'smooth');
+    } else if (key === 'j') {
+      ev.preventDefault();
+      el.pdfStage.scrollBy({ top: 180, behavior: 'smooth' });
+    } else if (key === 'k') {
+      ev.preventDefault();
+      el.pdfStage.scrollBy({ top: -180, behavior: 'smooth' });
+    } else if (ev.key === '+' || ev.key === '=') {
+      ev.preventDefault();
+      applyZoom(appState.scale + 0.15);
+    } else if (ev.key === '-') {
+      ev.preventDefault();
+      applyZoom(appState.scale - 0.15);
+    } else if (key === '0') {
+      ev.preventDefault();
+      const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
+      applyZoom(fit);
+    } else if (key === 'l') {
+      ev.preventDefault();
+      toggleSpotlight();
+    } else if (key === 't') {
+      ev.preventDefault();
       toggleTimer();
-    } else if (ev.key.toLowerCase() === 'f') {
+    } else if (key === 'r') {
+      ev.preventDefault();
+      nextReader();
+    } else if (key === 'f') {
+      ev.preventDefault();
       document.body.classList.toggle('zen-mode');
-    } else if (ev.key.toLowerCase() === 'b') {
+      showToast(document.body.classList.contains('zen-mode') ? 'Zen Mode ON (F to exit)' : 'Zen Mode OFF');
+    } else if (key === 'b') {
+      ev.preventDefault();
       document.body.classList.remove('zen-mode');
       document.body.classList.toggle('sidebar-collapsed');
+    } else if (key === '1') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('words');
+    } else if (key === '2') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('cards');
+    } else if (key === '3') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('session');
+    } else if (key === 'a') {
+      ev.preventDefault();
+      promptManualAddWord();
+    } else if (key === 'g') {
+      ev.preventDefault();
+      window.open(el.headerFullDeckLink.href, '_blank', 'noopener');
+    } else if (key === 'v') {
+      ev.preventDefault();
+      window.open(el.sidebarVocabLink.href, '_blank', 'noopener');
+    } else if (key === 'x') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('cards');
+      flipMini();
+    } else if (ev.key === '[') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('cards');
+      prevMini();
+    } else if (ev.key === ']') {
+      ev.preventDefault();
+      document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+      switchSidebarTab('cards');
+      nextMini();
     }
   });
 }

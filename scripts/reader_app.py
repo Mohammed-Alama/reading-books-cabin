@@ -25,6 +25,9 @@ CONTENT_TYPES = {
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".csv": "text/csv; charset=utf-8",
+    ".apkg": "application/octet-stream",
+    ".mp3": "audio/mpeg",
 }
 
 RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
@@ -39,10 +42,12 @@ class CabinReaderServer(ThreadingHTTPServer):
         handler_class: type[BaseHTTPRequestHandler],
         store: ReaderStore,
         reader_dir: Path,
+        docs_dir: Path,
         quiet: bool = False,
     ) -> None:
         self.store = store
         self.reader_dir = reader_dir.resolve()
+        self.docs_dir = docs_dir.resolve()
         self.quiet = quiet
         super().__init__(server_address, handler_class)
 
@@ -72,9 +77,9 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("Request body must be a JSON object")
         return data
 
-    def _serve_static(self, rel_name: str) -> None:
-        target = (self.server.reader_dir / rel_name).resolve()
-        if not target.is_relative_to(self.server.reader_dir) or not target.is_file():
+    def _serve_file_from(self, base_dir: Path, rel_path: str) -> None:
+        target = (base_dir / rel_path).resolve()
+        if not target.is_relative_to(base_dir) or not target.is_file():
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Asset not found"})
             return
         data = target.read_bytes()
@@ -86,6 +91,16 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
+
+    def _serve_static(self, rel_name: str) -> None:
+        self._serve_file_from(self.server.reader_dir, rel_name)
+
+    def _serve_site(self, rel_segments: list[str]) -> None:
+        if any(seg in ("", ".", "..") or "/" in seg or "\\" in seg for seg in rel_segments):
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid site path"})
+            return
+        rel = "/".join(rel_segments) if rel_segments else "index.html"
+        self._serve_file_from(self.server.docs_dir, rel)
 
     def _serve_pdf(self, slug: str) -> None:
         pdf_path = self.server.store.get_pdf_path(slug)
@@ -163,6 +178,9 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
             if method in ("GET", "HEAD") and len(raw_segments) == 2 and raw_segments[0] == "assets":
                 self._serve_static(raw_segments[1])
                 return
+            if method in ("GET", "HEAD") and len(raw_segments) >= 1 and raw_segments[0] == "site":
+                self._serve_site(raw_segments[1:])
+                return
 
             # API routes
             if method == "GET" and raw_segments == ["api", "tracks"]:
@@ -239,6 +257,26 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, self.server.store.lookup_word(slug, word))
                 return
 
+            if method in ("GET", "HEAD") and raw_segments == ["api", "tts"]:
+                word = (query.get("word") or [""])[0]
+                lang = (query.get("lang") or ["en"])[0]
+                try:
+                    audio = self.server.store.get_tts_audio(word, lang=lang)
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"Google TTS unavailable: {exc}"})
+                    return
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(audio)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(audio)
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown route: {parsed.path}"})
         except (InvalidIdentifierError, SchemaError, ValueError, json.JSONDecodeError) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
@@ -268,13 +306,23 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = 8765,
     reader_dir: Path | None = None,
+    docs_dir: Path | None = None,
     dictionary_fetcher: Callable[[str], dict[str, str] | None] | None = None,
+    tts_fetcher: Callable[[str, str], bytes] | None = None,
     quiet: bool = False,
 ) -> CabinReaderServer:
     root = repo_root.resolve()
     assets_dir = (reader_dir or (root / "reader")).resolve()
-    store = ReaderStore(root, dictionary_fetcher=dictionary_fetcher)
-    return CabinReaderServer((host, port), ReaderRequestHandler, store=store, reader_dir=assets_dir, quiet=quiet)
+    site_dir = (docs_dir or (root / "docs")).resolve()
+    store = ReaderStore(root, dictionary_fetcher=dictionary_fetcher, tts_fetcher=tts_fetcher)
+    return CabinReaderServer(
+        (host, port),
+        ReaderRequestHandler,
+        store=store,
+        reader_dir=assets_dir,
+        docs_dir=site_dir,
+        quiet=quiet,
+    )
 
 
 def main() -> int:

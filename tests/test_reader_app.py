@@ -19,10 +19,24 @@ def live_server(tmp_path: Path):
     (reader_dir / "index.html").write_text("<!doctype html><html><body>Reader OK</body></html>", encoding="utf-8")
     (reader_dir / "styles.css").write_text("body { margin: 0; }", encoding="utf-8")
 
+    docs_dir = repo / "docs" / "tracks" / "demo-book"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "deck.html").write_text("<!doctype html><html><body>Big Deck OK</body></html>", encoding="utf-8")
+
     def stub_fetcher(_word: str):
         return None
 
-    server = create_server(repo_root=repo, host="127.0.0.1", port=0, reader_dir=reader_dir, dictionary_fetcher=stub_fetcher)
+    def stub_tts(_word: str, _lang: str = "en") -> bytes:
+        return b"\xff\xf3\x84stub-mp3"
+
+    server = create_server(
+        repo_root=repo,
+        host="127.0.0.1",
+        port=0,
+        reader_dir=reader_dir,
+        dictionary_fetcher=stub_fetcher,
+        tts_fetcher=stub_tts,
+    )
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -128,3 +142,20 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     with pytest.raises(urllib.error.HTTPError) as exc:
         _request(f"{base}/api/tracks/..%2Fetc/pdf")
     assert exc.value.code == 400
+
+
+def test_serves_google_tts_and_attached_full_deck_site(live_server):
+    base, _ = live_server
+
+    status, headers, audio = _request(f"{base}/api/tts?word=orthogonality")
+    assert status == 200
+    assert headers.get("Content-Type") == "audio/mpeg"
+    assert audio == b"\xff\xf3\x84stub-mp3"
+
+    status, _, deck_body = _request(f"{base}/site/tracks/demo-book/deck.html")
+    assert status == 200
+    assert b"Big Deck OK" in deck_body
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        _request(f"{base}/site/..%2Fcabin/config.yaml")
+    assert exc.value.code in (400, 404)
