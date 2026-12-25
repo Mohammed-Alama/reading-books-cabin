@@ -863,13 +863,24 @@ export class PdfViewer {
         const aboveY = item.y - chipH - gapY;
         // Candidate 2: Directly below word ONLY if empty gap exists below it (e.g., paragraph last line)
         const belowY = item.y + item.h + gapY;
-        // Candidate 3: Right page margin aligned with this line (only if margin is wide enough & clear)
+        // Candidate 3: Right page margin aligned with THIS line's empty space (never clips or truncates!)
+        let lineRightEdge = bodyRightEdge;
+        const lineSpans = textBoxes.filter((tb) => tb.y < item.y + item.h + 0.015 && tb.y + tb.h > item.y - 0.015);
+        if (lineSpans.length) {
+          lineRightEdge = Math.max(...lineSpans.map((tb) => tb.x + tb.w));
+        }
+        const mLeft = Math.min(marginLeft, lineRightEdge + 0.012);
+        const mAvailW = Math.max(0, 0.99 - mLeft);
+        const mNeedsWrap = chipW > mAvailW && mAvailW >= 0.08;
+        const mBoxW = Math.min(chipW, mAvailW);
+        const mBoxH = mNeedsWrap ? chipH * 1.9 : chipH;
+
         const canPlaceAbove = aboveY > 0.04 && !overlapsText(aboveX, aboveY, chipW, chipH) && !overlapsPlaced(aboveX, aboveY, chipW, chipH);
         const canPlaceBelow = belowY + chipH < 0.96 && !overlapsText(aboveX, belowY, chipW, chipH) && !overlapsPlaced(aboveX, belowY, chipW, chipH);
         const canPlaceMargin =
-          marginWidth >= 0.095 &&
-          !overlapsText(marginLeft, item.y, Math.min(chipW, marginWidth), chipH) &&
-          !overlapsPlaced(marginLeft, item.y, Math.min(chipW, marginWidth), chipH);
+          mAvailW >= 0.08 &&
+          !overlapsText(mLeft, item.y, mBoxW, mBoxH) &&
+          !overlapsPlaced(mLeft, item.y, mBoxW, mBoxH);
 
         let placement = null;
         if (canPlaceAbove) {
@@ -877,7 +888,7 @@ export class PdfViewer {
         } else if (canPlaceBelow) {
           placement = { x: aboveX, y: belowY, w: chipW, h: chipH, mode: 'inline' };
         } else if (canPlaceMargin) {
-          placement = { x: marginLeft, y: item.y, w: Math.min(chipW, marginWidth), h: chipH, mode: 'margin' };
+          placement = { x: mLeft, y: item.y, w: mBoxW, h: mBoxH, maxW: mAvailW, mode: 'margin' };
         }
 
         if (placement) {
@@ -888,7 +899,7 @@ export class PdfViewer {
           ruby.style.left = `${placement.x * 100}%`;
           ruby.style.top = `${placement.y * 100}%`;
           if (placement.mode === 'margin') {
-            ruby.style.maxWidth = `${(marginWidth - 0.005) * 100}%`;
+            ruby.style.maxWidth = `${(placement.maxW - 0.004) * 100}%`;
           }
           ruby.textContent = chipText;
           ruby.title = `${item.word}: ${item.seenMeta || item.guide} — Click to hear Google Voice`;
