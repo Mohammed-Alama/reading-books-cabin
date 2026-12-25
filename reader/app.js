@@ -110,7 +110,7 @@ const appState = {
 
 let activeAudio = null;
 let cachedVoices = [];
-let spotlightRaf = null;
+let spotlightTimer = null;
 let spotlightLastTs = null;
 let spotlightScrollCarry = 0;
 
@@ -311,9 +311,9 @@ function updateSpotlightHudUI() {
 function stopSpotlightAuto(silent = false) {
   if (!appState.spotlightPlaying) return;
   appState.spotlightPlaying = false;
-  if (spotlightRaf) {
-    cancelAnimationFrame(spotlightRaf);
-    spotlightRaf = null;
+  if (spotlightTimer) {
+    clearInterval(spotlightTimer);
+    spotlightTimer = null;
   }
   spotlightLastTs = null;
   spotlightScrollCarry = 0;
@@ -321,11 +321,15 @@ function stopSpotlightAuto(silent = false) {
   if (!silent) showToast('Spotlight paused — select any word freely (Space to resume)');
 }
 
-function stepSpotlightAuto(ts) {
+function stepSpotlightAuto() {
   if (!appState.spotlightOn || !appState.spotlightPlaying) return;
-  if (spotlightLastTs === null) spotlightLastTs = ts;
-  const dt = Math.min(0.1, (ts - spotlightLastTs) / 1000);
-  spotlightLastTs = ts;
+  const now = performance.now();
+  if (spotlightLastTs === null) {
+    spotlightLastTs = now;
+    return;
+  }
+  const dt = Math.min(0.15, (now - spotlightLastTs) / 1000);
+  spotlightLastTs = now;
 
   const speedCfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
   const deltaPx = speedCfg.pxPerSec * dt;
@@ -343,7 +347,6 @@ function stepSpotlightAuto(ts) {
     }
     updateSpotlightPosition(nextY);
   } else {
-    // Accumulate sub-pixel deltas so slow speeds glide smoothly without stalling on integer scrollTop
     spotlightScrollCarry += deltaPx;
     const wholePx = Math.floor(spotlightScrollCarry);
     if (wholePx >= 1) {
@@ -351,8 +354,6 @@ function stepSpotlightAuto(ts) {
       spotlightScrollCarry -= wholePx;
     }
   }
-
-  spotlightRaf = requestAnimationFrame(stepSpotlightAuto);
 }
 
 function startSpotlightAuto() {
@@ -363,10 +364,10 @@ function startSpotlightAuto() {
   if (appState.spotlightPlaying) return;
   appState.spotlightPlaying = true;
   appState.spotlightFollowMouse = false;
-  spotlightLastTs = null;
+  spotlightLastTs = performance.now();
   spotlightScrollCarry = 0;
   updateSpotlightHudUI();
-  spotlightRaf = requestAnimationFrame(stepSpotlightAuto);
+  spotlightTimer = setInterval(stepSpotlightAuto, 25);
   const cfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
   showToast(`Spotlight auto-moving · Speed ${appState.spotlightSpeed} (${cfg.label})`);
 }
