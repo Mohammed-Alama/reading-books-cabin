@@ -610,9 +610,10 @@ async function selectTrack(slug, savedState = {}) {
 function goToPage(pageNum, behavior = 'smooth') {
   if (!viewer.numPages) return;
   const clamped = Math.max(1, Math.min(viewer.numPages, pageNum));
+  const effectiveBehavior = Math.abs(clamped - appState.page) > 3 ? 'auto' : behavior;
   closePopover();
   appState.page = clamped;
-  viewer.scrollToPage(clamped, behavior);
+  viewer.scrollToPage(clamped, effectiveBehavior);
   syncPageIndicators(clamped);
   scheduleStateSave();
 }
@@ -964,7 +965,7 @@ function renderMiniCard() {
       btn.addEventListener('click', () => {
         const rel = related[Number(btn.dataset.relIdx)];
         if (!rel) return;
-        goToPage(Number(rel.page), 'smooth');
+        goToPage(Number(rel.page), 'auto');
         if (rel.cardId) {
           const targetCard = appState.allCards.find((c) => c.id === rel.cardId);
           if (targetCard) openCardInSidebar(targetCard, false);
