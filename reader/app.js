@@ -24,6 +24,7 @@ const el = {
   spotlightPlayPauseLabel: document.getElementById('spotlightPlayPauseLabel'),
   spotlightSlowerBtn: document.getElementById('spotlightSlowerBtn'),
   spotlightFasterBtn: document.getElementById('spotlightFasterBtn'),
+  spotlightSpeedLabel: document.getElementById('spotlightSpeedLabel'),
   spotlightSkipBtn: document.getElementById('spotlightSkipBtn'),
   spotlightAutoSkipBtn: document.getElementById('spotlightAutoSkipBtn'),
   spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
@@ -168,13 +169,15 @@ let spotlightTimer = null;
 let spotlightLastTs = null;
 let spotlightScrollCarry = 0;
 
-// 5 speed levels in pixels per second (tuned for live English read-aloud pacing)
+// 7 speed levels in pixels per second (calibrated from A1 gentle read-aloud up to fast scanning)
 const SPOTLIGHT_SPEEDS = {
-  1: { pxPerSec: 12, label: 'Slow' },
-  2: { pxPerSec: 22, label: 'Steady' },
-  3: { pxPerSec: 36, label: 'Normal' },
-  4: { pxPerSec: 54, label: 'Brisk' },
-  5: { pxPerSec: 80, label: 'Fast' },
+  1: { pxPerSec: 3.5, label: 'A1 Gentle' },
+  2: { pxPerSec: 6.5, label: 'A2 Easy' },
+  3: { pxPerSec: 10.5, label: 'B1 Slow' },
+  4: { pxPerSec: 16.5, label: 'B2 Steady' },
+  5: { pxPerSec: 25, label: 'C1 Smooth' },
+  6: { pxPerSec: 38, label: 'Brisk' },
+  7: { pxPerSec: 56, label: 'Fast' },
 };
 let timerDuration = 600;
 let timerRemaining = 600;
@@ -494,9 +497,11 @@ function updateSpotlightHudUI() {
   document.querySelectorAll('.spot-speed-btn').forEach((btn) => {
     const active = Number(btn.dataset.spotSpeed) === appState.spotlightSpeed;
     btn.className = active
-      ? 'spot-speed-btn px-2 py-0.5 rounded font-mono font-bold bg-jb-amber text-[#16171a] transition'
-      : 'spot-speed-btn px-2 py-0.5 rounded font-mono font-bold text-jb-muted hover:text-jb-bright transition';
+      ? 'spot-speed-btn px-1.5 py-0.5 rounded font-mono font-bold bg-jb-amber text-[#16171a] transition'
+      : 'spot-speed-btn px-1.5 py-0.5 rounded font-mono font-bold text-jb-muted hover:text-jb-bright transition';
   });
+  const activeCfg = SPOTLIGHT_SPEEDS[appState.spotlightSpeed] || SPOTLIGHT_SPEEDS[2];
+  el.spotlightSpeedLabel.textContent = activeCfg.label;
 
   el.spotlightAutoSkipBtn.classList.toggle('border-jb-teal', appState.spotlightAutoSkip);
   el.spotlightAutoSkipBtn.classList.toggle('text-jb-teal', appState.spotlightAutoSkip);
@@ -659,7 +664,7 @@ function toggleSpotlightAuto() {
 }
 
 function setSpotlightSpeed(level) {
-  const clamped = Math.max(1, Math.min(5, Number(level) || 2));
+  const clamped = Math.max(1, Math.min(7, Number(level) || 2));
   appState.spotlightSpeed = clamped;
   updateSpotlightHudUI();
   scheduleStateSave();
@@ -1930,7 +1935,7 @@ function bindEvents() {
     } else if (ev.code === 'Space' && appState.spotlightOn) {
       ev.preventDefault();
       toggleSpotlightAuto();
-    } else if (appState.spotlightOn && ['1', '2', '3', '4', '5'].includes(ev.key)) {
+    } else if (appState.spotlightOn && ['1', '2', '3', '4', '5', '6', '7'].includes(ev.key)) {
       ev.preventDefault();
       setSpotlightSpeed(Number(ev.key));
     } else if (ev.key === ',' && appState.spotlightOn) {
@@ -2040,7 +2045,7 @@ async function boot() {
       el.readersInput.value = appState.readers.join('\n');
     }
     if (saved.spotlightSpeed) {
-      appState.spotlightSpeed = Math.max(1, Math.min(5, Number(saved.spotlightSpeed) || 2));
+      appState.spotlightSpeed = Math.max(1, Math.min(7, Number(saved.spotlightSpeed) || 2));
     }
     renderReadersUI();
     updateSpotlightHudUI();
