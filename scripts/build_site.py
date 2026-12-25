@@ -134,6 +134,7 @@ def build_site(repo_root: Path, templates_dir: Path | None = None, out_dir: Path
         },
     )
     (out_dir / "index.html").write_text(hub_html, encoding="utf-8")
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
     return out_dir
 
 
