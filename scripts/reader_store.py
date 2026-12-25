@@ -33,6 +33,7 @@ from scripts.schemas import (
     validate_notes_json,
     validate_reading_hints_json,
 )
+from scripts.pronunciation import get_pronunciation
 from scripts.tech_terms import lookup_tech_meaning
 from scripts.word_card_png import render_word_card_png
 
@@ -370,15 +371,32 @@ class ReaderStore:
             hints_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             return True
 
+    def _ensure_pronunciation(self, item: dict[str, Any]) -> dict[str, Any]:
+        term = str(item.get("term") or "").strip()
+        if not term:
+            return item
+        if not item.get("ipa") or not item.get("syllables"):
+            pron = get_pronunciation(term)
+            if not item.get("ipa") and pron.get("ipa"):
+                item["ipa"] = pron["ipa"]
+            if not item.get("syllables") and pron.get("syllables"):
+                item["syllables"] = pron["syllables"]
+        return item
+
     def get_captures(self, slug: str, session_id: str) -> dict[str, Any]:
         cap_path = self._captures_path(slug, session_id)
         if not cap_path.exists():
             return {"book": slug, "sessionId": session_id, "captures": []}
-        return load_json(cap_path)
+        data = load_json(cap_path)
+        for c in data.get("captures", []):
+            self._ensure_pronunciation(c)
+        return data
 
     def get_all_captures(self, slug: str) -> dict[str, Any]:
         track_dir = self._track_dir(slug)
         _, captures, _ = collect_track_captures(track_dir, session_id=None)
+        for c in captures:
+            self._ensure_pronunciation(c)
         return {"book": slug, "captures": captures}
 
     def _infer_chapter(self, book: dict[str, Any], page: int) -> int:
@@ -477,6 +495,12 @@ class ReaderStore:
             resolved_arabic = (looked.get("arabicHint") or "").strip()
             resolved_syllables = (looked.get("syllables") or "").strip()
             resolved_source = (looked.get("source") or "").strip()
+
+        # Mandatory pronunciation guarantee: every captured word ALWAYS gets IPA & syllables
+        if not resolved_ipa or not resolved_syllables:
+            pron = get_pronunciation(cleaned_term)
+            resolved_ipa = resolved_ipa or pron.get("ipa", "")
+            resolved_syllables = resolved_syllables or pron.get("syllables", "")
 
         def _apply_dict_fields(target: dict[str, Any], overwrite_empty_only: bool = False) -> None:
             pairs = (
@@ -734,11 +758,12 @@ class ReaderStore:
         if cap is None:
             raise FileNotFoundError(f"Capture not found: {capture_id}")
         entry = dict(cap)
-        if entry.get("term") and (not entry.get("meaning") or not entry.get("arabicHint") or not entry.get("techMeaning")):
+        if entry.get("term") and (not entry.get("meaning") or not entry.get("arabicHint") or not entry.get("techMeaning") or not entry.get("ipa")):
             info = self.lookup_word(slug, str(entry["term"]))
             for k in ("ipa", "partOfSpeech", "meaning", "techMeaning", "arabicHint", "syllables"):
                 if info.get(k) and not entry.get(k):
                     entry[k] = info[k]
+        self._ensure_pronunciation(entry)
         png = render_word_card_png(
             term=str(entry.get("term") or ""),
             ipa=str(entry.get("ipa") or ""),
@@ -793,11 +818,12 @@ class ReaderStore:
                 tm = lookup_tech_meaning(str(entry["term"]))
                 if tm:
                     entry["techMeaning"] = tm
-            if (not entry.get("meaning") or not entry.get("arabicHint")) and entry.get("term"):
+            if (not entry.get("meaning") or not entry.get("arabicHint") or not entry.get("ipa")) and entry.get("term"):
                 info = self.lookup_word(slug, str(entry["term"]))
                 for k in ("ipa", "partOfSpeech", "meaning", "techMeaning", "arabicHint", "syllables"):
                     if info.get(k) and not entry.get(k):
                         entry[k] = info[k]
+            self._ensure_pronunciation(entry)
             enriched.append(entry)
 
         suffix = session_id if session_id else "all-words"
@@ -846,6 +872,7 @@ class ReaderStore:
             return {"source": "offline", "term": "", "ipa": "", "partOfSpeech": "", "meaning": "", "techMeaning": "", "arabicHint": "", "audioUrl": ""}
 
         tech_meaning = lookup_tech_meaning(cleaned)
+        fallback_pron = get_pronunciation(cleaned)
 
         # 1. Check track glossary.json first
         try:
@@ -859,8 +886,8 @@ class ReaderStore:
                         return {
                             "source": "glossary",
                             "term": entry["term"],
-                            "ipa": entry.get("ipa", ""),
-                            "syllables": entry.get("syllables", ""),
+                            "ipa": entry.get("ipa", "") or fallback_pron["ipa"],
+                            "syllables": entry.get("syllables", "") or fallback_pron["syllables"],
                             "partOfSpeech": entry.get("partOfSpeech", ""),
                             "meaning": entry.get("simpleMeaning", ""),
                             "techMeaning": tech_meaning,
@@ -894,11 +921,15 @@ class ReaderStore:
             fetched = f_dict.result()
             arabic_hint = f_ar.result()
 
+        resolved_ipa = ((fetched or {}).get("ipa") or "").strip() or fallback_pron["ipa"]
+        resolved_syl = fallback_pron["syllables"]
+
         if (fetched and fetched.get("meaning")) or arabic_hint:
             result = {
                 "source": "dictionary" if (fetched and fetched.get("meaning")) else "translate",
                 "term": cleaned,
-                "ipa": (fetched or {}).get("ipa", ""),
+                "ipa": resolved_ipa,
+                "syllables": resolved_syl,
                 "partOfSpeech": (fetched or {}).get("partOfSpeech", ""),
                 "meaning": (fetched or {}).get("meaning", ""),
                 "techMeaning": tech_meaning,
@@ -911,7 +942,8 @@ class ReaderStore:
         return {
             "source": "offline",
             "term": cleaned,
-            "ipa": "",
+            "ipa": resolved_ipa,
+            "syllables": resolved_syl,
             "partOfSpeech": "",
             "meaning": "",
             "techMeaning": tech_meaning,

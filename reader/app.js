@@ -1,5 +1,5 @@
 import { PdfViewer } from '/assets/pdf-viewer.js';
-import { getWordReadingHint, lookupClientSoftwareMeaning } from '/assets/word-hints.js';
+import { getWordReadingHint, lookupClientSoftwareMeaning, splitSyllables } from '/assets/word-hints.js';
 
 const el = {
   bookSelect: document.getElementById('bookSelect'),
@@ -1462,8 +1462,12 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
   } else {
     el.popTechBox.classList.add('hidden');
   }
+  const instantPron = getWordReadingHint(term, null, 'a1');
+  const instantGuide = (instantPron && instantPron.guide) || splitSyllables(term).join('·');
+  const formatPronLine = (ipaStr, sylStr) => [ipaStr, sylStr].filter(Boolean).join(' · ') || instantGuide;
+
   if (hasSavedDict) {
-    el.popIpa.textContent = savedInfo.ipa || 'Press P for Google Voice pronunciation';
+    el.popIpa.textContent = formatPronLine(savedInfo.ipa, savedInfo.syllables || instantGuide);
     if (savedInfo.partOfSpeech) {
       el.popPos.textContent = savedInfo.partOfSpeech;
       el.popPos.classList.remove('hidden');
@@ -1488,7 +1492,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     }
   } else {
     el.popPos.classList.add('hidden');
-    el.popIpa.textContent = 'Looking up pronunciation...';
+    el.popIpa.textContent = instantGuide || 'Looking up pronunciation...';
     el.popMeaning.textContent = 'Checking glossary & dictionary...';
     el.popMeaning.classList.remove('hidden');
     el.popArabic.classList.add('hidden');
@@ -1509,7 +1513,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
     if (!appState.popoverPayload || appState.popoverPayload.term !== term) return;
     if (!info.techMeaning && instantTech) info.techMeaning = instantTech;
     appState.popoverPayload.lookupInfo = info;
-    el.popIpa.textContent = info.ipa || 'Press P for Google Voice pronunciation';
+    el.popIpa.textContent = formatPronLine(info.ipa, info.syllables || instantGuide);
     if (info.partOfSpeech) {
       el.popPos.textContent = info.partOfSpeech;
       el.popPos.classList.remove('hidden');

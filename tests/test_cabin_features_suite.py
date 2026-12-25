@@ -11,9 +11,29 @@ import yaml
 
 from scripts.build_site import build_site
 from scripts.export_words import build_cloze_items, export_captures_pdf
+from scripts.pronunciation import get_pronunciation
 from scripts.reader_app import create_server
 from scripts.schemas import load_json, load_yaml, validate_repo
 from scripts.word_card_png import render_word_card_png
+
+
+def test_mandatory_pronunciation_never_empty_for_words_compounds_and_phrases():
+    samples = [
+        "understandable",
+        "develop",
+        "orthogonality",
+        "reversibility",
+        "transaction-oriented",
+        "declaratively",
+        "idempotency",
+        "microservices",
+        "tracer bullet",
+        "xyzcoinedterm",
+    ]
+    for word in samples:
+        res = get_pronunciation(word)
+        assert res["ipa"].startswith("/") and res["ipa"].endswith("/") and len(res["ipa"]) > 2, f"Missing IPA for {word}"
+        assert res["syllables"].strip(), f"Missing syllables for {word}"
 
 
 def _build_temp_repo(tmp_path: Path) -> Path:
