@@ -1,0 +1,244 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+VALID_TRACK_STATUSES = {"active", "planned", "completed"}
+VALID_CHAPTER_STATUSES = {"completed", "in_progress", "upcoming"}
+VALID_CAPTURE_SOURCES = {"pdf-highlight", "live-app", "manual"}
+VALID_CAPTURE_STATUSES = {"new", "curated", "skipped"}
+VALID_CARD_STYLES = {"concept", "scenario", "vocab"}
+
+
+class SchemaError(ValueError):
+    """Raised when a Cabin OS YAML or JSON data file violates its contract."""
+
+
+def _require_dict(obj: Any, path: str, label: str) -> dict[str, Any]:
+    if not isinstance(obj, dict):
+        raise SchemaError(f"{path}: {label} must be an object/mapping")
+    return obj
+
+
+def _require_str(obj: dict[str, Any], key: str, path: str, label: str, allow_empty: bool = False) -> str:
+    if key not in obj or not isinstance(obj[key], str):
+        raise SchemaError(f"{path}: {label}.{key} must be a string")
+    if not allow_empty and not obj[key].strip():
+        raise SchemaError(f"{path}: {label}.{key} must be a non-empty string")
+    return obj[key]
+
+
+def _require_int(obj: dict[str, Any], key: str, path: str, label: str) -> int:
+    val = obj.get(key)
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise SchemaError(f"{path}: {label}.{key} must be an integer")
+    return val
+
+
+def _require_enum(obj: dict[str, Any], key: str, allowed: set[str], path: str, label: str) -> str:
+    val = _require_str(obj, key, path, label)
+    if val not in allowed:
+        raise SchemaError(f"{path}: {label}.{key} must be one of {sorted(allowed)}, got {val!r}")
+    return val
+
+
+def validate_cabin_config(data: Any, path: str = "cabin/config.yaml") -> None:
+    root = _require_dict(data, path, "root")
+    cabin = _require_dict(root.get("cabin"), path, "cabin")
+    _require_str(cabin, "name", path, "cabin")
+    _require_str(cabin, "platform", path, "cabin")
+    _require_str(cabin, "chatUrl", path, "cabin")
+    _require_str(cabin, "defaultSchedule", path, "cabin")
+    if "siteBaseUrl" in cabin and not isinstance(cabin["siteBaseUrl"], str):
+        raise SchemaError(f"{path}: cabin.siteBaseUrl must be a string")
+
+    tracks = root.get("tracks")
+    if not isinstance(tracks, list):
+        raise SchemaError(f"{path}: tracks must be a list")
+    for idx, item in enumerate(tracks):
+        t = _require_dict(item, path, f"tracks[{idx}]")
+        _require_str(t, "slug", path, f"tracks[{idx}]")
+        _require_enum(t, "status", VALID_TRACK_STATUSES, path, f"tracks[{idx}]")
+
+
+def validate_book_yaml(data: Any, path: str = "book.yaml") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "slug", path, "book")
+    _require_str(root, "title", path, "book")
+    _require_str(root, "subtitle", path, "book", allow_empty=True)
+    authors = root.get("authors")
+    if not isinstance(authors, list) or not all(isinstance(a, str) and a.strip() for a in authors):
+        raise SchemaError(f"{path}: book.authors must be a list of non-empty strings")
+    _require_str(root, "localPdf", path, "book", allow_empty=True)
+    _require_enum(root, "status", VALID_TRACK_STATUSES, path, "book")
+    _require_int(root, "currentChapter", path, "book")
+
+    chapters = root.get("chapters")
+    if not isinstance(chapters, list):
+        raise SchemaError(f"{path}: book.chapters must be a list")
+    for idx, ch in enumerate(chapters):
+        c = _require_dict(ch, path, f"chapters[{idx}]")
+        _require_int(c, "number", path, f"chapters[{idx}]")
+        _require_str(c, "title", path, f"chapters[{idx}]")
+        if "startPage" in c and c["startPage"] is not None:
+            _require_int(c, "startPage", path, f"chapters[{idx}]")
+        if "endPage" in c and c["endPage"] is not None:
+            _require_int(c, "endPage", path, f"chapters[{idx}]")
+        _require_enum(c, "status", VALID_CHAPTER_STATUSES, path, f"chapters[{idx}]")
+
+
+def validate_captures_json(data: Any, path: str = "captures.json") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "book", path, "captures")
+    _require_str(root, "sessionId", path, "captures")
+    items = root.get("captures")
+    if not isinstance(items, list):
+        raise SchemaError(f"{path}: captures must be a list")
+    seen_ids: set[str] = set()
+    for idx, item in enumerate(items):
+        c = _require_dict(item, path, f"captures[{idx}]")
+        cid = _require_str(c, "id", path, f"captures[{idx}]")
+        if cid in seen_ids:
+            raise SchemaError(f"{path}: duplicate capture id {cid!r}")
+        seen_ids.add(cid)
+        _require_str(c, "term", path, f"captures[{idx}]")
+        _require_int(c, "chapter", path, f"captures[{idx}]")
+        _require_int(c, "page", path, f"captures[{idx}]")
+        _require_str(c, "contextSentence", path, f"captures[{idx}]", allow_empty=True)
+        _require_str(c, "note", path, f"captures[{idx}]", allow_empty=True)
+        _require_str(c, "capturedAt", path, f"captures[{idx}]")
+        _require_enum(c, "source", VALID_CAPTURE_SOURCES, path, f"captures[{idx}]")
+        _require_enum(c, "status", VALID_CAPTURE_STATUSES, path, f"captures[{idx}]")
+
+
+def validate_glossary_json(data: Any, path: str = "glossary.json") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "book", path, "glossary")
+    entries = root.get("entries")
+    if not isinstance(entries, list):
+        raise SchemaError(f"{path}: entries must be a list")
+    seen_ids: set[str] = set()
+    for idx, item in enumerate(entries):
+        e = _require_dict(item, path, f"entries[{idx}]")
+        eid = _require_str(e, "id", path, f"entries[{idx}]")
+        if eid in seen_ids:
+            raise SchemaError(f"{path}: duplicate glossary id {eid!r}")
+        seen_ids.add(eid)
+        for field in (
+            "term",
+            "ipa",
+            "syllables",
+            "partOfSpeech",
+            "simpleMeaning",
+            "arabicHint",
+            "bookContext",
+            "workplaceExample",
+            "speakingPrompt",
+            "sessionId",
+        ):
+            _require_str(e, field, path, f"entries[{idx}]")
+        _require_int(e, "chapter", path, f"entries[{idx}]")
+        _require_int(e, "page", path, f"entries[{idx}]")
+        tags = e.get("tags")
+        if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+            raise SchemaError(f"{path}: entries[{idx}].tags must be a list of strings")
+
+
+def validate_cards_json(data: Any, path: str = "cards.json") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "book", path, "cards")
+    _require_str(root, "title", path, "cards")
+    _require_str(root, "subtitle", path, "cards", allow_empty=True)
+    chapters = root.get("chapters")
+    if not isinstance(chapters, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in chapters.items()):
+        raise SchemaError(f"{path}: chapters must be a string-to-string mapping")
+
+    cards = root.get("cards")
+    if not isinstance(cards, list):
+        raise SchemaError(f"{path}: cards must be a list")
+    seen_ids: set[str] = set()
+    for idx, item in enumerate(cards):
+        c = _require_dict(item, path, f"cards[{idx}]")
+        cid = _require_str(c, "id", path, f"cards[{idx}]")
+        if cid in seen_ids:
+            raise SchemaError(f"{path}: duplicate card id {cid!r}")
+        seen_ids.add(cid)
+        _require_int(c, "chapter", path, f"cards[{idx}]")
+        _require_enum(c, "cardStyle", VALID_CARD_STYLES, path, f"cards[{idx}]")
+        _require_str(c, "type", path, f"cards[{idx}]")
+        if "tipNumber" in c and c["tipNumber"] is not None:
+            _require_int(c, "tipNumber", path, f"cards[{idx}]")
+        _require_str(c, "tipName", path, f"cards[{idx}]")
+        _require_str(c, "question", path, f"cards[{idx}]")
+        _require_str(c, "answer", path, f"cards[{idx}]")
+        _require_str(c, "discussion", path, f"cards[{idx}]", allow_empty=True)
+        _require_str(c, "speakerNote", path, f"cards[{idx}]", allow_empty=True)
+        if "sourceRef" in c:
+            _require_str(c, "sourceRef", path, f"cards[{idx}]", allow_empty=True)
+        if "tags" in c:
+            if not isinstance(c["tags"], list) or not all(isinstance(t, str) for t in c["tags"]):
+                raise SchemaError(f"{path}: cards[{idx}].tags must be a list of strings")
+
+
+def load_yaml(path: Path) -> Any:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate_repo(root: Path) -> list[Path]:
+    checked: list[Path] = []
+    config_path = root / "cabin" / "config.yaml"
+    if not config_path.exists():
+        raise SchemaError(f"Missing required cabin config: {config_path}")
+    config = load_yaml(config_path)
+    validate_cabin_config(config, str(config_path))
+    checked.append(config_path)
+
+    for track_meta in config["tracks"]:
+        slug = track_meta["slug"]
+        track_dir = root / "tracks" / slug
+        book_path = track_dir / "book.yaml"
+        if not book_path.exists():
+            raise SchemaError(f"Track {slug!r} registered in cabin/config.yaml is missing {book_path}")
+        validate_book_yaml(load_yaml(book_path), str(book_path))
+        checked.append(book_path)
+
+        glossary_path = track_dir / "vocab" / "glossary.json"
+        if glossary_path.exists():
+            validate_glossary_json(load_json(glossary_path), str(glossary_path))
+            checked.append(glossary_path)
+
+        cards_path = track_dir / "decks" / "cards.json"
+        if cards_path.exists():
+            validate_cards_json(load_json(cards_path), str(cards_path))
+            checked.append(cards_path)
+
+        sessions_dir = track_dir / "sessions"
+        if sessions_dir.exists():
+            for cap_path in sorted(sessions_dir.glob("*/captures.json")):
+                validate_captures_json(load_json(cap_path), str(cap_path))
+                checked.append(cap_path)
+
+    return checked
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate Cabin OS YAML/JSON files.")
+    parser.add_argument("--root", type=Path, default=Path("."), help="Repository root path")
+    parser.add_argument("--check-all", action="store_true", help="Validate cabin config and all registered tracks")
+    args = parser.parse_args()
+    if args.check_all:
+        checked = validate_repo(args.root.resolve())
+        print(f"OK: validated {len(checked)} file(s).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
