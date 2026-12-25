@@ -1123,7 +1123,8 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        const tag = e.target.tagName.toLowerCase();
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
         if (e.code === 'Space') { e.preventDefault(); flipCard(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); }

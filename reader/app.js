@@ -1303,6 +1303,7 @@ function bindEvents() {
 
   // Keyboard-driven shortcuts (every single one labeled on screen!)
   document.addEventListener('keydown', async (ev) => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const tag = (ev.target && ev.target.tagName ? ev.target.tagName : '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
     const popoverOpen = !el.capturePopover.classList.contains('hidden');
