@@ -17,7 +17,12 @@ import pymupdf
 if str(Path(__file__).resolve().parent.parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.export_words import collect_track_captures, export_captures_csv, export_captures_pdf
+from scripts.export_words import (
+    collect_track_captures,
+    export_captures_csv,
+    export_captures_pdf,
+    select_track_cards_for_export,
+)
 from scripts.extract_pdf_highlights import _find_surrounding_sentence, _normalize_slug
 from scripts.schemas import load_json, load_yaml, validate_captures_json, validate_reading_hints_json
 
@@ -545,8 +550,15 @@ class ReaderStore:
             cap_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             return True
 
-    def export_words(self, slug: str, fmt: str, session_id: str | None = None) -> tuple[bytes, str, str]:
-        """Export captured words for one session or the full book as PDF or UTF-8 BOM CSV."""
+    def export_words(
+        self,
+        slug: str,
+        fmt: str,
+        session_id: str | None = None,
+        include_cards: bool = False,
+        chapter: int | None = None,
+    ) -> tuple[bytes, str, str]:
+        """Export captured words (and optional flashcards) for one session or the full book as PDF or UTF-8 BOM CSV."""
         track_dir = self._track_dir(slug)
         if session_id is not None:
             validate_slug(session_id, "session id")
@@ -568,14 +580,27 @@ class ReaderStore:
             data = export_captures_csv(enriched, book_title=book["title"], session_id=label)
             return data, "text/csv; charset=utf-8", f"{slug}-{suffix}-words.csv"
         if fmt == "pdf":
+            selected_cards = (
+                select_track_cards_for_export(
+                    track_dir,
+                    captures=enriched,
+                    session_id=session_id,
+                    chapter=chapter,
+                    book=book,
+                )
+                if include_cards
+                else []
+            )
             data = export_captures_pdf(
                 enriched,
                 book_title=book["title"],
                 book_subtitle=book.get("subtitle", ""),
                 session_label=label,
                 authors=book.get("authors", []),
+                cards=selected_cards,
             )
-            return data, "application/pdf", f"{slug}-{suffix}-words.pdf"
+            fname = f"{slug}-{suffix}-study-pack.pdf" if include_cards else f"{slug}-{suffix}-words.pdf"
+            return data, "application/pdf", fname
         raise ValueError(f"Unsupported export format: {fmt!r}")
 
     def lookup_word(self, slug: str, word: str) -> dict[str, Any]:

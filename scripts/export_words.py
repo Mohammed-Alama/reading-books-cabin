@@ -150,9 +150,19 @@ def _build_pdf_html(
     authors: list[str],
     date_label: str,
     font_face_css: str,
+    cards: list[dict[str, Any]] | None = None,
 ) -> tuple[str, str]:
-    chapters = sorted({int(c["chapter"]) for c in captures if isinstance(c.get("chapter"), int)})
-    pages = sorted({int(c["page"]) for c in captures if isinstance(c.get("page"), int)})
+    cards_list = list(cards or [])
+    chapters_set = {int(c["chapter"]) for c in captures if isinstance(c.get("chapter"), int)}
+    chapters_set.update(int(c["chapter"]) for c in cards_list if isinstance(c.get("chapter"), int))
+    chapters = sorted(chapters_set)
+    pages_set = {int(c["page"]) for c in captures if isinstance(c.get("page"), int)}
+    pages_set.update(
+        int(c["pdfAnchor"]["page"])
+        for c in cards_list
+        if isinstance(c.get("pdfAnchor"), dict) and isinstance(c["pdfAnchor"].get("page"), int)
+    )
+    pages = sorted(pages_set)
     ch_summary = ", ".join(f"Ch {ch}" for ch in chapters) if chapters else "—"
     page_summary = f"p.{pages[0]}–{pages[-1]}" if len(pages) > 1 else (f"p.{pages[0]}" if pages else "—")
     with_def = sum(1 for c in captures if (c.get("meaning") or "").strip())
@@ -315,15 +325,91 @@ def _build_pdf_html(
       color: #64748b;
       font-size: 10pt;
     }}
+    .section-banner {{
+      border-bottom: 1.5pt solid #e2e8f0;
+      padding-bottom: 4pt;
+      margin: 12pt 0 10pt 0;
+    }}
+    .section-eyebrow {{
+      font-size: 7.2pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8pt;
+      color: #0d9488;
+    }}
+    .section-title {{
+      font-size: 13pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 1pt;
+    }}
+    .flashcard-item {{
+      border: 1pt solid #e2e8f0;
+      border-left: 3.5pt solid #0d9488;
+      background-color: #ffffff;
+      padding: 10pt 12pt;
+      margin-bottom: 10pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }}
+    .fc-badge {{
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #0f766e;
+      background-color: #ccfbf1;
+      padding: 1.5pt 5.5pt;
+    }}
+    .fc-tip-name {{
+      font-size: 9pt;
+      font-weight: 700;
+      color: #475569;
+    }}
+    .fc-question {{
+      font-size: 10.6pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 5pt 0 6pt 0;
+    }}
+    .fc-answer-box {{
+      background-color: #f8fafc;
+      border: 0.8pt solid #e2e8f0;
+      padding: 6.5pt 9pt;
+      margin-bottom: 6pt;
+      font-size: 9.2pt;
+      color: #1e293b;
+    }}
+    .fc-discuss-box {{
+      background-color: #f0fdfa;
+      border: 0.8pt solid #99f6e4;
+      padding: 5.5pt 8.5pt;
+      font-size: 8.6pt;
+      color: #115e59;
+    }}
+    .fc-related-row {{
+      margin-top: 6pt;
+      font-size: 7.8pt;
+      color: #475569;
+    }}
+    .fc-rel-pill {{
+      background-color: #f1f5f9;
+      border: 0.6pt solid #cbd5e1;
+      padding: 1pt 5pt;
+      color: #334155;
+    }}
     """
 
     cards_html: list[str] = []
-    if not captures:
+    if not captures and not cards_list:
         cards_html.append(
             '<div class="empty-state"><b>No words captured in this selection yet.</b><br/>'
             'Click any word while reading in the Cabin Live Reader and press Enter to save its IPA, part of speech, meaning, and book sentence.</div>'
         )
-    else:
+    elif captures:
+        if cards_list:
+            cards_html.append(
+                f'<div class="section-banner"><div class="section-eyebrow">Part 1 · English Fluency</div>'
+                f'<div class="section-title">Captured Vocabulary ({len(captures)})</div></div>'
+            )
         for idx, item in enumerate(captures, start=1):
             term = html.escape(str(item.get("term") or ""))
             pos = html.escape(str(item.get("partOfSpeech") or "").strip())
@@ -385,7 +471,91 @@ def _build_pdf_html(
                 """
             )
 
-    body_html = f"""
+    flashcards_html: list[str] = []
+    if cards_list:
+        part_label = "Part 2 · Technical Comprehension" if captures else "Technical Comprehension"
+        flashcards_html.append(
+            f'<div class="section-banner"><div class="section-eyebrow">{part_label}</div>'
+            f'<div class="section-title">Flashcards &amp; Teach-Back Prompts ({len(cards_list)})</div></div>'
+        )
+        for idx, fc in enumerate(cards_list, start=1):
+            tip_num = fc.get("tipNumber")
+            ch = fc.get("chapter")
+            style = str(fc.get("cardStyle") or "concept").upper()
+            badge_parts = []
+            if tip_num:
+                badge_parts.append(f"TIP {tip_num}")
+            if ch:
+                badge_parts.append(f"CH {ch}")
+            badge_parts.append(style)
+            badge_text = " · ".join(badge_parts)
+            tip_name = html.escape(str(fc.get("tipName") or "").strip())
+            question = html.escape(str(fc.get("question") or "").strip())
+            answer = html.escape(str(fc.get("answer") or "").strip())
+            discussion = html.escape(str(fc.get("discussion") or "").strip())
+
+            anchor = fc.get("pdfAnchor") if isinstance(fc.get("pdfAnchor"), dict) else None
+            loc_str = ""
+            if anchor and anchor.get("page"):
+                sec_t = str(anchor.get("sectionTitle") or "").strip()
+                loc_str = f"p.{anchor['page']}" + (f" · {sec_t}" if sec_t else "")
+            elif fc.get("sourceRef"):
+                loc_str = str(fc["sourceRef"])
+            if len(loc_str) > 36:
+                loc_str = loc_str[:33] + "..."
+
+            related = fc.get("relatedSections") if isinstance(fc.get("relatedSections"), list) else []
+            rel_html = ""
+            if related:
+                pills = " &nbsp; ".join(
+                    f'<span class="fc-rel-pill">{html.escape(str(r.get("label") or ""))} (p.{r.get("page")})</span>'
+                    for r in related[:4]
+                    if r.get("label")
+                )
+                if pills:
+                    rel_html = f'<div class="fc-related-row"><b>Connected:</b> &nbsp;{pills}</div>'
+
+            disc_html = (
+                f'<div class="fc-discuss-box"><b>Teach-Back / Discussion:</b> {discussion}</div>'
+                if discussion
+                else ""
+            )
+
+            flashcards_html.append(
+                f"""
+                <div class="flashcard-item">
+                  <table class="card-header-table">
+                    <tr>
+                      <td class="card-header-left">
+                        <span class="idx-pill">#{idx:02d}</span>&nbsp;
+                        <span class="fc-badge">{html.escape(badge_text)}</span>
+                        {f'&nbsp;&nbsp;<span class="fc-tip-name">{tip_name}</span>' if tip_name else ''}
+                      </td>
+                      <td class="card-header-right">
+                        {f'<span class="loc-pill">{html.escape(loc_str)}</span>' if loc_str else ''}
+                      </td>
+                    </tr>
+                  </table>
+                  <div class="fc-question">{question}</div>
+                  <div class="fc-answer-box">
+                    <div class="meaning-label">Key Principle / Answer</div>
+                    <div>{answer}</div>
+                  </div>
+                  {disc_html}
+                  {rel_html}
+                </div>
+                """
+            )
+
+    second_stat_label = "Flashcards Included" if cards_list else "With Definitions"
+    second_stat_val = f"{len(cards_list)}" if cards_list else f"{with_def} / {len(captures)}"
+    tip_text = (
+        "<b>Study Pack Guide:</b> Review each English word aloud using the IPA &amp; Arabic anchor, then test yourself on the chapter flashcards and teach-back prompts without peeking at the answers."
+        if cards_list
+        else "<b>Fluency Practice Tip:</b> Say each word aloud twice using the IPA guide, read the book quote in context, and try using 2 words in your next standup or code review."
+    )
+
+    part1_html = f"""
     <html>
       <body>
         <table class="stats-table">
@@ -395,8 +565,8 @@ def _build_pdf_html(
               <div class="stat-value">{len(captures)}</div>
             </td>
             <td class="stat-cell">
-              <div class="stat-label">With Definitions</div>
-              <div class="stat-value">{with_def} / {len(captures)}</div>
+              <div class="stat-label">{second_stat_label}</div>
+              <div class="stat-value">{second_stat_val}</div>
             </td>
             <td class="stat-cell">
               <div class="stat-label">Chapters</div>
@@ -409,13 +579,19 @@ def _build_pdf_html(
           </tr>
         </table>
         <div class="tip-strip">
-          <b>Fluency Practice Tip:</b> Say each word aloud twice using the IPA guide, read the book quote in context, and try using 2 words in your next standup or code review.
+          {tip_text}
         </div>
         {"".join(cards_html)}
+        {"" if captures else "".join(flashcards_html)}
       </body>
     </html>
     """
-    return body_html, css
+    part2_html = (
+        f"<html><body>{''.join(flashcards_html)}</body></html>"
+        if (captures and flashcards_html)
+        else ""
+    )
+    return part1_html, part2_html, css
 
 
 def _draw_hero_header(
@@ -427,6 +603,7 @@ def _draw_hero_header(
     authors: list[str],
     date_label: str,
     word_count: int,
+    card_count: int = 0,
 ) -> None:
     """Draw a crisp JetBrains-inspired dark slate editorial banner at the top of page 1."""
     w = page.rect.width
@@ -439,9 +616,14 @@ def _draw_hero_header(
     page.draw_rect(pymupdf.Rect(0, banner_h - 1.5, w, banner_h), color=None, fill=(0.078, 0.722, 0.651))
 
     # Eyebrow
+    eyebrow = (
+        "READING TECH BOOKS  ·  STUDY PACK (VOCABULARY + FLASHCARDS)"
+        if card_count > 0
+        else "READING TECH BOOKS  ·  ENGLISH VOCABULARY STUDY SHEET"
+    )
     page.insert_text(
         (42, 26),
-        "READING TECH BOOKS  ·  ENGLISH VOCABULARY STUDY SHEET",
+        eyebrow,
         fontsize=8,
         fontname="hebo",
         color=(0.961, 0.620, 0.043),
@@ -470,7 +652,11 @@ def _draw_hero_header(
         )
 
     # Metadata chips along bottom of banner
-    meta_text = f"Session: {session_label}   |   {word_count} Word{'s' if word_count != 1 else ''}   |   Exported {date_label}"
+    meta_bits = [f"Session: {session_label}", f"{word_count} Word{'s' if word_count != 1 else ''}"]
+    if card_count > 0:
+        meta_bits.append(f"{card_count} Flashcard{'s' if card_count != 1 else ''}")
+    meta_bits.append(f"Exported {date_label}")
+    meta_text = "   |   ".join(meta_bits)
     page.insert_text(
         (42, 95),
         meta_text,
@@ -531,11 +717,13 @@ def export_captures_pdf(
     session_label: str = "Session",
     authors: list[str] | None = None,
     generated_at: str | None = None,
+    cards: list[dict[str, Any]] | None = None,
 ) -> bytes:
-    """Render a print-ready, editorial A4 PDF study sheet of captured words."""
+    """Render a print-ready, editorial A4 PDF study sheet of captured words (and optional flashcards)."""
+    cards_list = list(cards or [])
     date_label = generated_at or datetime.now(timezone.utc).astimezone().strftime("%b %d, %Y")
     archive, font_css = _build_font_archive()
-    body_html, css = _build_pdf_html(
+    part1_html, part2_html, css = _build_pdf_html(
         captures,
         book_title=book_title,
         book_subtitle=book_subtitle,
@@ -543,23 +731,27 @@ def export_captures_pdf(
         authors=authors or [],
         date_label=date_label,
         font_face_css=font_css,
+        cards=cards_list,
     )
 
     mediabox = pymupdf.paper_rect("a4")
-    story = pymupdf.Story(html=body_html, user_css=css, archive=archive)
-
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)
     page_idx = 0
-    more = 1
-    while more:
-        page_idx += 1
-        top_margin = 128 if page_idx == 1 else 46
-        where = pymupdf.Rect(42, top_margin, mediabox.width - 42, mediabox.height - 46)
-        dev = writer.begin_page(mediabox)
-        more, _ = story.place(where)
-        story.draw(dev)
-        writer.end_page()
+
+    for section_html in [h for h in (part1_html, part2_html) if h]:
+        story = pymupdf.Story(html=section_html, user_css=css, archive=archive)
+        more = 1
+        guard = 0
+        while more and guard < 200:
+            guard += 1
+            page_idx += 1
+            top_margin = 128 if page_idx == 1 else 46
+            where = pymupdf.Rect(42, top_margin, mediabox.width - 42, mediabox.height - 46)
+            dev = writer.begin_page(mediabox)
+            more, _ = story.place(where)
+            story.draw(dev)
+            writer.end_page()
     writer.close()
 
     # Second pass: stamp crisp vector hero banner on page 1 and running headers/footers on all pages
@@ -576,6 +768,7 @@ def export_captures_pdf(
                     authors=authors or [],
                     date_label=date_label,
                     word_count=len(captures),
+                    card_count=len(cards_list),
                 )
             _draw_running_chrome(
                 page,
@@ -631,15 +824,64 @@ def collect_track_captures(track_dir: Path, session_id: str | None = None) -> tu
     return book, captures, label
 
 
+def select_track_cards_for_export(
+    track_dir: Path,
+    *,
+    captures: list[dict[str, Any]],
+    session_id: str | None = None,
+    chapter: int | None = None,
+    book: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Select flashcards matching the requested chapter, session chapters, or entire book."""
+    cards_path = track_dir / "decks" / "cards.json"
+    if not cards_path.exists():
+        return []
+    all_cards = list(load_json(cards_path).get("cards", []))
+    if not all_cards:
+        return []
+
+    if chapter is not None:
+        return [c for c in all_cards if int(c.get("chapter") or 0) == int(chapter)]
+
+    if session_id is None:
+        return all_cards
+
+    # Infer chapters from captured words first, then session slug (e.g. 02-chapter-2), then currentChapter
+    target_chapters = {int(c["chapter"]) for c in captures if isinstance(c.get("chapter"), int)}
+    if not target_chapters:
+        m = re.search(r"chapter-(\d+)", session_id, re.IGNORECASE)
+        if m:
+            target_chapters.add(int(m.group(1)))
+        elif book and isinstance(book.get("currentChapter"), int):
+            target_chapters.add(int(book["currentChapter"]))
+
+    if not target_chapters:
+        return all_cards
+    return [c for c in all_cards if int(c.get("chapter") or 0) in target_chapters]
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Export captured vocabulary words to a styled PDF and UTF-8 CSV.")
+    parser = argparse.ArgumentParser(description="Export captured vocabulary words (and optional flashcards) to PDF and CSV.")
     parser.add_argument("--track", required=True, type=Path, help="Path to tracks/<book-slug>")
     parser.add_argument("--session", default=None, help="Optional session ID (omit to export all sessions in the track)")
+    parser.add_argument("--include-cards", action="store_true", help="Include matching flashcards in the exported PDF")
+    parser.add_argument("--chapter", type=int, default=None, help="Optional chapter number filter for flashcards")
     parser.add_argument("--out-dir", type=Path, default=None, help="Directory for exported files (default: track vocab/exports)")
     args = parser.parse_args()
 
     track_dir = args.track.resolve()
     book, captures, label = collect_track_captures(track_dir, session_id=args.session)
+    selected_cards = (
+        select_track_cards_for_export(
+            track_dir,
+            captures=captures,
+            session_id=args.session,
+            chapter=args.chapter,
+            book=book,
+        )
+        if args.include_cards
+        else []
+    )
     slug = book["slug"]
     suffix = args.session if args.session else "all-words"
     out_dir = (args.out_dir or (track_dir / "vocab" / "exports")).resolve()
@@ -652,13 +894,15 @@ def main() -> int:
         book_subtitle=book.get("subtitle", ""),
         session_label=label,
         authors=book.get("authors", []),
+        cards=selected_cards,
     )
 
     csv_path = out_dir / f"{slug}-{suffix}-words.csv"
-    pdf_path = out_dir / f"{slug}-{suffix}-words.pdf"
+    pdf_name = f"{slug}-{suffix}-study-pack.pdf" if selected_cards else f"{slug}-{suffix}-words.pdf"
+    pdf_path = out_dir / pdf_name
     csv_path.write_bytes(csv_bytes)
     pdf_path.write_bytes(pdf_bytes)
-    print(f"Exported {len(captures)} word(s) to:\n  PDF: {pdf_path}\n  CSV: {csv_path}")
+    print(f"Exported {len(captures)} word(s) and {len(selected_cards)} card(s) to:\n  PDF: {pdf_path}\n  CSV: {csv_path}")
     return 0
 
 

@@ -164,9 +164,10 @@ def test_capture_crud_lookup_state_and_safety(live_server):
     assert "attachment;" in headers.get("Content-Disposition", "")
     assert "Sure, positive, not doubting." in csv_body.decode("utf-8-sig")
 
-    status, headers, pdf_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.pdf")
+    status, headers, pdf_body = _request(f"{base}/api/tracks/demo-book/sessions/02-chapter-2/export.pdf?includeCards=1")
     assert status == 200
     assert headers.get("Content-Type") == "application/pdf"
+    assert "study-pack.pdf" in headers.get("Content-Disposition", "")
     assert pdf_body.startswith(b"%PDF-")
 
     status, _, all_pdf_body = _request(f"{base}/api/tracks/demo-book/export-words.pdf")

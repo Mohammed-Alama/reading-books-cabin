@@ -135,3 +135,52 @@ def test_upsert_capture_auto_enriches_dictionary_metadata_and_exports(tmp_path: 
     assert ptype == "application/pdf"
     assert pfname == "demo-book-02-chapter-2-words.pdf"
     assert pdf_bytes.startswith(b"%PDF-")
+
+
+def test_export_captures_pdf_with_flashcards_study_pack(tmp_path: Path):
+    repo = _seed_reader_repo(tmp_path)
+    cards_path = repo / "tracks" / "demo-book" / "decks" / "cards.json"
+    cards_path.write_text(
+        json.dumps(
+            {
+                "book": "demo-book",
+                "title": "Demo Book",
+                "subtitle": "Sub",
+                "chapters": {"1": "Philosophy", "2": "Approach"},
+                "cards": [
+                    {
+                        "id": "ch2-tip14",
+                        "chapter": 2,
+                        "cardStyle": "concept",
+                        "type": "Concept",
+                        "tipNumber": 14,
+                        "tipName": "Eliminate Effects Between Unrelated Things",
+                        "question": "Why does orthogonality reduce risk when changing code?",
+                        "answer": "Because decoupled components isolate side effects to a single module.",
+                        "discussion": "Share a time a tiny change broke an unrelated feature.",
+                        "speakerNote": "",
+                        "pdfAnchor": {"page": 2, "sectionTitle": "Topic 10. Orthogonality"},
+                        "relatedSections": [{"label": "Topic 3. Software Entropy", "page": 1}],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    store = ReaderStore(repo, dictionary_fetcher=lambda _w: None)
+    store.upsert_capture(slug="demo-book", session_id="02-chapter-2", term="orthogonality", page=2, meaning="Independence")
+
+    pdf_bytes, ctype, fname = store.export_words("demo-book", fmt="pdf", session_id="02-chapter-2", include_cards=True)
+    assert ctype == "application/pdf"
+    assert fname == "demo-book-02-chapter-2-study-pack.pdf"
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        full_text = "\n".join(p.get_text("text") for p in doc).replace("\xa0", " ").replace("\xad", "-")
+        assert "STUDY PACK (VOCABULARY + FLASHCARDS)" in full_text
+        assert "Captured Vocabulary (1)" in full_text
+        assert "Flashcards & Teach-Back Prompts (1)" in full_text
+        assert "Why does orthogonality reduce risk when changing code?" in full_text
+        assert "Share a time a tiny change broke an unrelated feature." in full_text
+        assert "Topic 3. Software Entropy (p.1)" in full_text
+    finally:
+        doc.close()

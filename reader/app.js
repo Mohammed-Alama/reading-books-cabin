@@ -51,8 +51,10 @@ const el = {
   capturesFileHint: document.getElementById('capturesFileHint'),
   manualAddWordBtn: document.getElementById('manualAddWordBtn'),
   exportScopeSelect: document.getElementById('exportScopeSelect'),
+  exportIncludeCards: document.getElementById('exportIncludeCards'),
   exportWordsPdfBtn: document.getElementById('exportWordsPdfBtn'),
   exportWordsCsvBtn: document.getElementById('exportWordsCsvBtn'),
+  cardsExportPdfBtn: document.getElementById('cardsExportPdfBtn'),
   wordsEmptyState: document.getElementById('wordsEmptyState'),
   wordsList: document.getElementById('wordsList'),
   cardsThisChapterOnly: document.getElementById('cardsThisChapterOnly'),
@@ -139,8 +141,8 @@ const SPOTLIGHT_SPEEDS = {
   4: { pxPerSec: 54, label: 'Brisk' },
   5: { pxPerSec: 80, label: 'Fast' },
 };
-let timerDuration = 300;
-let timerRemaining = 300;
+let timerDuration = 600;
+let timerRemaining = 600;
 let timerInterval = null;
 let timerRunning = false;
 let timerMuted = false;
@@ -934,21 +936,30 @@ function renderWordsList() {
   });
 }
 
-function triggerWordExport(fmt) {
+function triggerWordExport(fmt, forceIncludeCards = null) {
   if (!appState.activeTrack) return;
   const slug = encodeURIComponent(appState.activeTrack.slug);
   const scope = el.exportScopeSelect.value;
-  const url =
+  const includeCards = fmt === 'pdf' && (forceIncludeCards !== null ? forceIncludeCards : el.exportIncludeCards.checked);
+  let url =
     scope === 'book'
       ? `/api/tracks/${slug}/export-words.${fmt}`
       : `/api/tracks/${slug}/sessions/${encodeURIComponent(appState.sessionId)}/export.${fmt}`;
+  if (includeCards) {
+    const params = new URLSearchParams({ includeCards: '1' });
+    if (scope === 'session' && el.cardsThisChapterOnly.checked) {
+      const chNum = inferChapterForPage(appState.activeTrack, appState.page);
+      if (chNum) params.set('chapter', String(chNum));
+    }
+    url += `?${params.toString()}`;
+  }
   const a = document.createElement('a');
   a.href = url;
   a.download = '';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  const label = fmt === 'pdf' ? 'PDF study sheet' : 'UTF-8 CSV';
+  const label = fmt === 'pdf' ? (includeCards ? 'Words + Flashcards PDF' : 'Vocabulary PDF') : 'UTF-8 CSV';
   showToast(`Downloading ${label} (${scope === 'book' ? 'all book sessions' : appState.sessionId})...`);
 }
 
@@ -1325,6 +1336,7 @@ function bindEvents() {
   el.manualAddWordBtn.addEventListener('click', promptManualAddWord);
   el.exportWordsPdfBtn.addEventListener('click', () => triggerWordExport('pdf'));
   el.exportWordsCsvBtn.addEventListener('click', () => triggerWordExport('csv'));
+  el.cardsExportPdfBtn.addEventListener('click', () => triggerWordExport('pdf', true));
 
   el.popListenBtn.addEventListener('click', () => {
     if (appState.popoverPayload) pronounce(appState.popoverPayload.term);

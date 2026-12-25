@@ -265,7 +265,16 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
             ):
                 slug, session_id = raw_segments[2], raw_segments[4]
                 fmt = "csv" if raw_segments[5].endswith(".csv") else "pdf"
-                data, ctype, filename = self.server.store.export_words(slug, fmt=fmt, session_id=session_id)
+                include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
+                ch_raw = (query.get("chapter") or [""])[0].strip()
+                chapter = int(ch_raw) if ch_raw.isdigit() else None
+                data, ctype, filename = self.server.store.export_words(
+                    slug,
+                    fmt=fmt,
+                    session_id=session_id,
+                    include_cards=include_cards,
+                    chapter=chapter,
+                )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
@@ -284,7 +293,16 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
             ):
                 slug = raw_segments[2]
                 fmt = "csv" if raw_segments[3].endswith(".csv") else "pdf"
-                data, ctype, filename = self.server.store.export_words(slug, fmt=fmt, session_id=None)
+                include_cards = (query.get("includeCards") or ["0"])[0].lower() in ("1", "true", "yes")
+                ch_raw = (query.get("chapter") or [""])[0].strip()
+                chapter = int(ch_raw) if ch_raw.isdigit() else None
+                data, ctype, filename = self.server.store.export_words(
+                    slug,
+                    fmt=fmt,
+                    session_id=None,
+                    include_cards=include_cards,
+                    chapter=chapter,
+                )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
