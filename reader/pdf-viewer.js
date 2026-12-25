@@ -182,6 +182,7 @@ export class PdfViewer {
     this._teardownSlots();
     if (!this.pdfDoc) return;
 
+    this.pagesContainerEl.style.setProperty('--pdf-scale', String(this.scale));
     const w = Math.floor(this.baseWidth * this.scale);
     const h = Math.floor(this.baseHeight * this.scale);
     const frag = document.createDocumentFragment();
@@ -254,6 +255,7 @@ export class PdfViewer {
     if (!this.pdfDoc) return;
     const anchorPage = this.currentPage;
     this.scale = Math.max(0.75, Math.min(2.5, Number(newScale.toFixed(2))));
+    this.pagesContainerEl.style.setProperty('--pdf-scale', String(this.scale));
 
     const w = Math.floor(this.baseWidth * this.scale);
     const h = Math.floor(this.baseHeight * this.scale);
@@ -726,8 +728,8 @@ export class PdfViewer {
     const marginWidth = Math.max(0, 0.985 - marginLeft);
 
     const overlapsText = (rx, ry, rw, rh) => {
-      const padX = 0.006;
-      const padY = 0.004;
+      const padX = Math.max(0.006, 5 / Math.max(200, hostRect.width));
+      const padY = Math.max(0.005, 5 / Math.max(200, hostRect.height));
       for (const tb of textBoxes) {
         if (
           rx - padX < tb.x + tb.w &&
@@ -763,17 +765,21 @@ export class PdfViewer {
       mark.style.height = `${item.h * 100}%`;
       frag.appendChild(mark);
 
-      // Float compact ruby chip ONLY in genuinely empty whitespace (never overlapping ANY text on the page!)
+      // Float compact zoom-scaled ruby chip ONLY in genuinely empty whitespace (never overlapping ANY text!)
       const chipText = item.tier === 'seen' ? item.seenChip : item.tier === 'tricky' ? item.guide : '';
       if (chipText && placedRubies.length < MAX_RUBIES && item.y > 0.07) {
-        const chipH = Math.max(0.017, Math.min(0.024, 15 / Math.max(300, hostRect.height)));
-        const chipW = Math.max(0.065, Math.min(0.24, (chipText.length * 6.2 + 14) / Math.max(300, hostRect.width)));
+        const effScale = Math.max(0.65, Math.min(2.5, this.scale || 1));
+        const chipPxH = Math.ceil(15 * effScale + 4);
+        const chipPxW = Math.ceil((chipText.length * 5.8 + 14) * effScale);
+        const chipH = chipPxH / Math.max(200, hostRect.height);
+        const chipW = Math.min(0.28, chipPxW / Math.max(200, hostRect.width));
+        const gapY = Math.max(0.004, 4 / Math.max(200, hostRect.height));
 
         // Candidate 1: Directly above word ONLY if empty gap exists above it (e.g., paragraph first line / heading)
         const aboveX = Math.max(0.03, Math.min(0.97 - chipW, item.x));
-        const aboveY = item.y - chipH - 0.004;
+        const aboveY = item.y - chipH - gapY;
         // Candidate 2: Directly below word ONLY if empty gap exists below it (e.g., paragraph last line)
-        const belowY = item.y + item.h + 0.004;
+        const belowY = item.y + item.h + gapY;
         // Candidate 3: Right page margin aligned with this line (only if margin is wide enough & clear)
         const canPlaceAbove = aboveY > 0.04 && !overlapsText(aboveX, aboveY, chipW, chipH) && !overlapsPlaced(aboveX, aboveY, chipW, chipH);
         const canPlaceBelow = belowY + chipH < 0.96 && !overlapsText(aboveX, belowY, chipW, chipH) && !overlapsPlaced(aboveX, belowY, chipW, chipH);

@@ -14,6 +14,9 @@ const el = {
   zoomInput: document.getElementById('zoomInput'),
   zoomResetBtn: document.getElementById('zoomResetBtn'),
   zoomInBtn: document.getElementById('zoomInBtn'),
+  uiZoomOutBtn: document.getElementById('uiZoomOutBtn'),
+  uiZoomResetBtn: document.getElementById('uiZoomResetBtn'),
+  uiZoomInBtn: document.getElementById('uiZoomInBtn'),
   spotlightBtn: document.getElementById('spotlightBtn'),
   spotlightOverlay: document.getElementById('spotlightOverlay'),
   spotlightTopMask: document.getElementById('spotlightTopMask'),
@@ -172,6 +175,7 @@ const appState = {
   sessionId: '02-chapter-2',
   page: 1,
   scale: 1.25,
+  uiScale: 1.0,
   pdfTheme: 'dark',
   captures: [],
   allCards: [],
@@ -420,6 +424,7 @@ function scheduleStateSave() {
         session: appState.sessionId,
         page: appState.page,
         zoom: appState.scale,
+        uiScale: appState.uiScale,
         pdfTheme: appState.pdfTheme,
         spotlightSpeed: appState.spotlightSpeed,
         hintLevel: appState.hintLevel,
@@ -847,7 +852,17 @@ async function applyZoom(nextScale, announce = false) {
   el.zoomInput.value = String(pct);
   await viewer.setScale(appState.scale);
   scheduleStateSave();
-  if (announce) showToast(`Zoom: ${pct}%`);
+  if (announce) showToast(`PDF Zoom: ${pct}%`);
+}
+
+function applyUiZoom(nextUiScale, announce = false) {
+  const clamped = Math.max(0.7, Math.min(1.3, Number(Number(nextUiScale).toFixed(2)) || 1.0));
+  appState.uiScale = clamped;
+  document.documentElement.style.fontSize = `${(16 * clamped).toFixed(2)}px`;
+  const pct = Math.round(clamped * 100);
+  el.uiZoomResetBtn.textContent = `${pct}%`;
+  scheduleStateSave();
+  if (announce) showToast(`App UI Zoom: ${pct}%`);
 }
 
 async function loadSessionCaptures() {
@@ -1928,6 +1943,20 @@ function bindEvents() {
     el.zoomResetBtn.blur();
   });
 
+  // Independent App UI Zoom controls (header & sidebar only; PDF canvas stays untouched)
+  el.uiZoomOutBtn.addEventListener('click', () => {
+    applyUiZoom(appState.uiScale - 0.1, true);
+    el.uiZoomOutBtn.blur();
+  });
+  el.uiZoomResetBtn.addEventListener('click', () => {
+    applyUiZoom(1.0, true);
+    el.uiZoomResetBtn.blur();
+  });
+  el.uiZoomInBtn.addEventListener('click', () => {
+    applyUiZoom(appState.uiScale + 0.1, true);
+    el.uiZoomInBtn.blur();
+  });
+
   document.querySelectorAll('.pdf-theme-btn').forEach((btn) => {
     btn.addEventListener('click', () => applyPdfTheme(btn.dataset.pdfTheme));
   });
@@ -2228,22 +2257,21 @@ function bindEvents() {
     const tag = (ev.target && ev.target.tagName ? ev.target.tagName : '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
 
-    // Intercept Cmd/Ctrl + (+ / = / - / 0) to zoom the crisp PDF canvas instead of distorting UI chrome
+    // Cmd/Ctrl + (+ / = / - / 0) zooms the App UI independently of the PDF book zoom (- / + / 0 / Z)
     if ((ev.metaKey || ev.ctrlKey) && !ev.altKey) {
       if (ev.key === '+' || ev.key === '=' || ev.code === 'Equal' || ev.code === 'NumpadAdd') {
         ev.preventDefault();
-        applyZoom(appState.scale + 0.15, true);
+        applyUiZoom(appState.uiScale + 0.1, true);
         return;
       }
       if (ev.key === '-' || ev.key === '_' || ev.code === 'Minus' || ev.code === 'NumpadSubtract') {
         ev.preventDefault();
-        applyZoom(appState.scale - 0.15, true);
+        applyUiZoom(appState.uiScale - 0.1, true);
         return;
       }
       if (ev.key === '0' || ev.code === 'Digit0' || ev.code === 'Numpad0') {
         ev.preventDefault();
-        const fit = await viewer.computeFitWidthScale(appState.page, el.pdfStage.clientWidth);
-        applyZoom(fit, true);
+        applyUiZoom(1.0, true);
         return;
       }
       return;
@@ -2454,6 +2482,9 @@ async function boot() {
     }
     if (saved.bookmarks && typeof saved.bookmarks === 'object') {
       appState.privateBookmarks = saved.bookmarks;
+    }
+    if (saved.uiScale) {
+      applyUiZoom(Number(saved.uiScale) || 1.0, false);
     }
     setHintLevel(saved.hintLevel || 'b1', false);
     renderReadersUI();

@@ -78,20 +78,34 @@
 
         <div class="w-px h-5 bg-jb-border mx-1 hidden sm:block"></div>
 
-        <button id="zoomOutBtn" title="Zoom Out (- or Cmd/Ctrl + -)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
-          <span class="kbd">-</span>
-        </button>
-        <div title="Type Zoom % (Press Z, type %, press Enter)" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-jb-elevated border border-jb-border focus-within:border-jb-teal text-xs font-mono transition">
-          <span class="kbd text-jb-teal">Z</span>
-          <input id="zoomInput" type="number" min="75" max="250" step="5" value="125" class="w-10 bg-transparent text-center text-jb-bright focus:outline-none" />
-          <span class="text-jb-muted">%</span>
+        <!-- PDF Zoom Controls (zooms ONLY the book canvas) -->
+        <div class="inline-flex items-center gap-1" title="PDF Book Zoom (- / + / 0 / Z)">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-jb-muted hidden md:inline">PDF</span>
+          <button id="zoomOutBtn" title="PDF Zoom Out (-)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+            <span class="kbd">-</span>
+          </button>
+          <div title="Type PDF Zoom % (Press Z, type %, press Enter)" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-jb-elevated border border-jb-border focus-within:border-jb-teal text-xs font-mono transition">
+            <span class="kbd text-jb-teal">Z</span>
+            <input id="zoomInput" type="number" min="75" max="250" step="5" value="125" class="w-10 bg-transparent text-center text-jb-bright focus:outline-none" />
+            <span class="text-jb-muted">%</span>
+          </div>
+          <button id="zoomResetBtn" title="PDF Fit Width (0)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+            <span>Fit</span><span class="kbd">0</span>
+          </button>
+          <button id="zoomInBtn" title="PDF Zoom In (+)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
+            <span class="kbd">+</span>
+          </button>
         </div>
-        <button id="zoomResetBtn" title="Fit Width (0 or Cmd/Ctrl + 0)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
-          <span>Fit</span><span class="kbd">0</span>
-        </button>
-        <button id="zoomInBtn" title="Zoom In (+ or Cmd/Ctrl + +)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-teal text-xs font-mono text-jb-bright">
-          <span class="kbd">+</span>
-        </button>
+
+        <div class="w-px h-5 bg-jb-border mx-1 hidden sm:block"></div>
+
+        <!-- App UI Zoom Controls (scales ONLY the app chrome & sidebar independently of the PDF) -->
+        <div class="inline-flex items-center gap-0.5 rounded-lg bg-jb-elevated border border-jb-border p-0.5 text-xs font-mono" title="App UI Zoom (Cmd/Ctrl + - / + / 0) — scales header &amp; sidebar independently of the PDF">
+          <span class="text-[10px] uppercase tracking-wider text-jb-amber px-1.5 font-bold">UI</span>
+          <button id="uiZoomOutBtn" type="button" title="App UI Smaller (Cmd/Ctrl + -)" class="px-1.5 py-1 rounded-md hover:bg-jb-surface text-jb-bright font-bold transition">−</button>
+          <button id="uiZoomResetBtn" type="button" title="Reset App UI to 100% (Cmd/Ctrl + 0)" class="px-1.5 py-1 rounded-md hover:bg-jb-surface text-jb-teal font-semibold transition">100%</button>
+          <button id="uiZoomInBtn" type="button" title="App UI Larger (Cmd/Ctrl + +)" class="px-1.5 py-1 rounded-md hover:bg-jb-surface text-jb-bright font-bold transition">+</button>
+        </div>
       </div>
 
       <!-- Right: Theme, Spotlight, Reader, Timer, Full Deck, Zen, Panel -->
