@@ -340,9 +340,17 @@ function showWordHintTooltip(hint, anchorRect, meta = {}) {
 
   const tip = el.wordHintTooltip;
   tip.classList.remove('hidden');
+  tip.style.maxHeight = '';
+  tip.style.overflowY = '';
   tip.style.transformOrigin = 'top left';
   tip.style.transform = `scale(${appState.uiScale})`;
   const tipRect = tip.getBoundingClientRect();
+  if (appState.spotlightOn) {
+    const pos = computeSpotlightSafePosition(tip, tipRect.width, tipRect.height);
+    tip.style.left = `${Math.round(pos.left)}px`;
+    tip.style.top = `${Math.round(pos.top)}px`;
+    return;
+  }
   const margin = 10;
   let left = anchorRect.left + anchorRect.width / 2 - tipRect.width / 2;
   left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
@@ -563,6 +571,72 @@ function applyPdfTheme(theme) {
   scheduleStateSave();
 }
 
+function computeSpotlightSafePosition(boxEl, boxW, boxH) {
+  const margin = 10;
+  const sidebarEl = document.getElementById('sessionSidebar');
+  const sidebarVisible =
+    sidebarEl &&
+    !document.body.classList.contains('zen-mode') &&
+    !document.body.classList.contains('sidebar-collapsed') &&
+    sidebarEl.getBoundingClientRect().width > 160;
+
+  if (sidebarVisible) {
+    const sb = sidebarEl.getBoundingClientRect();
+    // Dock cleanly inside the right sidebar column so 100% of the PDF & Spotlight stay completely unobstructed!
+    const left = Math.max(margin, Math.min(window.innerWidth - boxW - margin, sb.left + (sb.width - boxW) / 2));
+    const top = Math.max(margin, sb.top + 8);
+    const maxUnscaledH = Math.max(220, Math.floor((window.innerHeight - top - margin) / Math.max(0.5, appState.uiScale)));
+    if (boxEl) {
+      boxEl.style.maxHeight = `${maxUnscaledH}px`;
+      boxEl.style.overflowY = 'auto';
+    }
+    return { left, top };
+  }
+
+  // Fallback when sidebar is hidden (Zen Mode): dock in dimmed area strictly outside #spotlightBand & #spotlightHud
+  const stageRect = el.pdfStage.getBoundingClientRect();
+  const bandRect = el.spotlightBand.getBoundingClientRect();
+  const hudRect = !el.spotlightHud.classList.contains('hidden')
+    ? el.spotlightHud.getBoundingClientRect()
+    : { top: window.innerHeight - 12 };
+  const headerRect = document.querySelector('header')?.getBoundingClientRect() || { bottom: 64 };
+
+  const preferredLeft = stageRect.right - boxW - 14;
+  const left = Math.max(margin, Math.min(window.innerWidth - boxW - margin, preferredLeft));
+  const minTop = Math.max(margin, headerRect.bottom + 10);
+  const maxBottom = Math.min(window.innerHeight - margin, hudRect.top - 10);
+  const belowTop = bandRect.bottom + 14;
+  const availBelow = maxBottom - belowTop;
+  const aboveBottom = bandRect.top - 14;
+  const availAbove = aboveBottom - minTop;
+
+  let top;
+  let availH;
+  if (availBelow >= boxH || availBelow >= availAbove) {
+    top = belowTop;
+    availH = Math.max(160, availBelow);
+  } else {
+    availH = Math.max(160, availAbove);
+    top = Math.max(minTop, aboveBottom - Math.min(boxH, availH));
+  }
+  if (boxEl) {
+    boxEl.style.maxHeight = `${Math.floor(availH / Math.max(0.5, appState.uiScale))}px`;
+    boxEl.style.overflowY = 'auto';
+  }
+  return { left, top };
+}
+
+function keepFloatingDialogsClearOfSpotlight() {
+  if (!appState.spotlightOn) return;
+  for (const box of [el.capturePopover, el.wordHintTooltip]) {
+    if (!box || box.classList.contains('hidden')) continue;
+    const rect = box.getBoundingClientRect();
+    const pos = computeSpotlightSafePosition(box, rect.width, rect.height);
+    box.style.left = `${Math.round(pos.left)}px`;
+    box.style.top = `${Math.round(pos.top)}px`;
+  }
+}
+
 function updateSpotlightPosition(centerY) {
   const bandHeight = 92;
   const clampedY = Math.max(88, Math.min(window.innerHeight - 96, centerY));
@@ -572,6 +646,7 @@ function updateSpotlightPosition(centerY) {
   el.spotlightBand.style.top = `${top}px`;
   el.spotlightBand.style.height = `${bandHeight}px`;
   el.spotlightBottomMask.style.top = `${top + bandHeight}px`;
+  keepFloatingDialogsClearOfSpotlight();
 }
 
 function updateSpotlightHudUI() {
@@ -1327,7 +1402,17 @@ async function handleHintClick(hint) {
 function positionPopover(anchorRect) {
   const pop = el.capturePopover;
   pop.classList.remove('hidden');
+  pop.style.maxHeight = '';
+  pop.style.overflowY = '';
+  pop.style.transformOrigin = 'top left';
+  pop.style.transform = `scale(${appState.uiScale})`;
   const popRect = pop.getBoundingClientRect();
+  if (appState.spotlightOn) {
+    const pos = computeSpotlightSafePosition(pop, popRect.width, popRect.height);
+    pop.style.left = `${Math.round(pos.left)}px`;
+    pop.style.top = `${Math.round(pos.top)}px`;
+    return;
+  }
   const margin = 12;
   let left = anchorRect.left + anchorRect.width / 2 - popRect.width / 2;
   left = Math.max(margin, Math.min(window.innerWidth - popRect.width - margin, left));
@@ -1347,7 +1432,6 @@ function closePopover() {
 
 async function openCapturePopover({ term, page, rects, clientRect, fallbackContext = '', existingCapture = null }) {
   hideWordHintTooltip();
-  if (appState.spotlightPlaying) stopSpotlightAuto(true);
   const capturePage = page || appState.page;
   const savedInfo = existingCapture
     ? {
@@ -1448,6 +1532,7 @@ async function openCapturePopover({ term, page, rects, clientRect, fallbackConte
       el.popArabic.textContent = info.arabicHint;
       el.popArabic.classList.remove('hidden');
     }
+    if (appState.spotlightOn) positionPopover(clientRect);
   } catch (_) {
     if (!hasSavedDict) {
       el.popIpa.textContent = 'Press P for Google Voice pronunciation';
@@ -2078,9 +2163,9 @@ function bindEvents() {
     if (!ev.target.closest('.textLayer')) return;
 
     // Prevent native browser selection so macOS PopClip never pops up!
+    // Keep Spotlight gliding smoothly without interrupting the active reader.
     ev.preventDefault();
     window.getSelection()?.removeAllRanges();
-    if (appState.spotlightPlaying) stopSpotlightAuto(false);
 
     dragStartPt = viewer.getCaretPoint(ev.clientX, ev.clientY);
     dragLastPayload = null;
@@ -2383,6 +2468,11 @@ function bindEvents() {
       }
       if (!isTyping) {
         const k = ev.key.toLowerCase();
+        if (ev.code === 'Space' && appState.spotlightOn) {
+          ev.preventDefault();
+          toggleSpotlightAuto();
+          return;
+        }
         if (ev.key === 'Enter') {
           ev.preventDefault();
           submitPopoverCapture();
