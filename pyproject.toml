@@ -1,0 +1,19 @@
+[project]
+name = "reading-tech-books-cabin"
+version = "0.1.0"
+description = "Cabin OS — learning workflows, English vocab curation, Anki exports, and static study hub for Reading Tech Books"
+requires-python = ">=3.11"
+dependencies = [
+    "pymupdf>=1.24.0",
+    "genanki>=0.13.1",
+    "pyyaml>=6.0.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
