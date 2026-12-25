@@ -1,4 +1,4 @@
-import { findIdiomsInText, getWordReadingHint } from '/assets/word-hints.js';
+import { findIdiomsInText, getWordReadingHint, splitSyllables } from '/assets/word-hints.js';
 
 const PDFJS_VERSION = '4.10.38';
 const PDFJS_CDN = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
@@ -46,6 +46,7 @@ export class PdfViewer {
     this.glossaryMap = new Map();
     this.seenWordsMap = new Map(); // lowerTerm -> earliest capture across book sessions
     this.hintLevel = 'b1';
+    this.autoHoverCoach = false; // Default: calm Key-E on-demand mode (no noisy popups while moving mouse)
     this.activeCardId = null;
     this.pulsingCardId = null;
     this.previewSelection = null; // { page, rects }
@@ -55,6 +56,7 @@ export class PdfViewer {
     this.loadGeneration = 0;
 
     this.pagesContainerEl.addEventListener('mousemove', (ev) => {
+      if (!this.autoHoverCoach) return;
       if (document.body.classList.contains('hints-hidden')) {
         if (this.hoveredWordHintKey) {
           this.hoveredWordHintKey = null;
@@ -511,6 +513,82 @@ export class PdfViewer {
     if (gen === this.loadGeneration && slot.renderedScale !== null) {
       slot.linkLayer.appendChild(frag);
     }
+  }
+
+  setAutoHoverCoach(enabled) {
+    this.autoHoverCoach = Boolean(enabled);
+    if (!this.autoHoverCoach && this.hoveredWordHintKey) {
+      this.hoveredWordHintKey = null;
+      if (this.onWordHintLeave) this.onWordHintLeave();
+    }
+  }
+
+  getWordHintAtPoint(clientX, clientY) {
+    const elUnder = document.elementFromPoint(clientX, clientY);
+    const slotEl = elUnder && elUnder.closest ? elUnder.closest('.pdf-page-slot') : null;
+    if (!slotEl || !this.pagesContainerEl.contains(slotEl)) return null;
+
+    const p = Number(slotEl.dataset.page);
+    const slot = this.slots.get(p);
+    if (!slot) return null;
+    const hostRect = slotEl.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) return null;
+
+    const nx = (clientX - hostRect.left) / hostRect.width;
+    const ny = (clientY - hostRect.top) / hostRect.height;
+
+    // 1. Check pre-computed hinted words / idioms / seen-before badges first
+    const hit = (slot.wordHints || []).find(
+      (h) => nx >= h.x - 0.008 && nx <= h.x + h.w + 0.008 && ny >= h.y - 0.01 && ny <= h.y + h.h + 0.01
+    );
+    if (hit) {
+      const key = `${p}:${hit.word}:${hit.x.toFixed(3)}:${hit.y.toFixed(3)}`;
+      const anchorRect = {
+        left: hostRect.left + hit.x * hostRect.width,
+        top: hostRect.top + hit.y * hostRect.height,
+        right: hostRect.left + (hit.x + hit.w) * hostRect.width,
+        bottom: hostRect.top + (hit.y + hit.h) * hostRect.height,
+        width: hit.w * hostRect.width,
+        height: hit.h * hostRect.height,
+      };
+      return { hit, anchorRect, meta: { key, hasHintAbove: false, pinned: true } };
+    }
+
+    // 2. Fallback: allow pressing E on ANY English word under the mouse cursor
+    const pt = this.getCaretPoint(clientX, clientY);
+    if (!pt) return null;
+    const payload = this.buildRangePayload(pt, pt);
+    if (!payload || !payload.term) return null;
+    const cleanWord = payload.term.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+    if (!cleanWord) return null;
+
+    const computed = getWordReadingHint(cleanWord, this.glossaryMap, 'a1');
+    const syl = splitSyllables(cleanWord);
+    const dynamicHint = computed || {
+      kind: 'word',
+      word: cleanWord,
+      guide: syl.length > 1 ? syl.join('·') : cleanWord.toLowerCase(),
+      ipa: '',
+      arabicHint: '',
+      techMeaning: '',
+      confusionTip: '',
+      tip: syl.length > 1 ? `${syl.length} syllables — click word to see full dictionary + Arabic` : 'Click word to see full dictionary + Arabic',
+      tier: 'syllable',
+      priority: 1,
+    };
+    const r = payload.clientRect;
+    return {
+      hit: dynamicHint,
+      anchorRect: {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      },
+      meta: { key: `${p}:${cleanWord}:${Math.round(r.left)}:${Math.round(r.top)}`, hasHintAbove: false, pinned: true },
+    };
   }
 
   setHintLevel(level = 'b1') {

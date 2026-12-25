@@ -33,6 +33,8 @@ const el = {
   spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
   spotlightCloseBtn: document.getElementById('spotlightCloseBtn'),
   hintsToggleBtn: document.getElementById('hintsToggleBtn'),
+  coachModeBtn: document.getElementById('coachModeBtn'),
+  coachModeLabel: document.getElementById('coachModeLabel'),
   bookmarkStopBtn: document.getElementById('bookmarkStopBtn'),
   addHintBtn: document.getElementById('addHintBtn'),
   resumeBookmarkBanner: document.getElementById('resumeBookmarkBanner'),
@@ -160,6 +162,7 @@ const el = {
   whGuide: document.getElementById('whGuide'),
   whListenBtn: document.getElementById('whListenBtn'),
   whSlowBtn: document.getElementById('whSlowBtn'),
+  whCloseBtn: document.getElementById('whCloseBtn'),
   whTip: document.getElementById('whTip'),
   whTechBox: document.getElementById('whTechBox'),
   whTechMeaning: document.getElementById('whTechMeaning'),
@@ -182,6 +185,7 @@ const appState = {
   readingHints: [],
   hintsVisible: true,
   hintLevel: 'b1',
+  autoHoverCoach: false,
   notes: [],
   activeNoteKind: 'question',
   privateBookmarks: {},
@@ -251,6 +255,8 @@ let wordHintHideTimer = null;
 let wordHintSwitchTimer = null;
 let activeWordHintTerm = '';
 let activeWordHintKey = '';
+let wordHintPinned = false;
+let lastPointerPos = { x: -1, y: -1 };
 
 function formatStressGuideHtml(guide) {
   return escapeHtml(guide).replace(/\b([A-Z]{2,})\b/g, '<span class="px-1 rounded bg-amber-500/20 text-amber-300 underline decoration-amber-400/70">$1</span>');
@@ -287,6 +293,7 @@ function showWordHintTooltip(hint, anchorRect, meta = {}) {
   clearTimeout(wordHintSwitchTimer);
   activeWordHintTerm = hint.word;
   activeWordHintKey = meta.key || hint.word;
+  wordHintPinned = Boolean(meta.pinned);
 
   // Badge for Idiom or Cross-Chapter Seen-Before Recall
   if (hint.kind === 'idiom') {
@@ -360,9 +367,11 @@ function hideWordHintTooltip() {
   el.wordHintTooltip.classList.add('hidden');
   activeWordHintTerm = '';
   activeWordHintKey = '';
+  wordHintPinned = false;
 }
 
 function scheduleHideWordHintTooltip() {
+  if (wordHintPinned) return;
   clearTimeout(wordHintSwitchTimer);
   clearTimeout(wordHintHideTimer);
   wordHintHideTimer = setTimeout(() => {
@@ -371,6 +380,49 @@ function scheduleHideWordHintTooltip() {
       activeWordHintKey = '';
     }
   }, 300);
+}
+
+function setAutoHoverCoach(enabled, announce = true) {
+  appState.autoHoverCoach = Boolean(enabled);
+  viewer.setAutoHoverCoach(appState.autoHoverCoach);
+  if (appState.autoHoverCoach) {
+    el.coachModeLabel.textContent = 'Hover';
+    el.coachModeBtn.className = 'inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-teal-500/15 border border-jb-teal text-jb-teal text-xs font-semibold transition';
+  } else {
+    el.coachModeLabel.textContent = 'Coach';
+    el.coachModeBtn.className = 'inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-amber-500/45 text-jb-amber text-xs font-semibold transition';
+    hideWordHintTooltip();
+  }
+  scheduleStateSave();
+  if (announce) {
+    showToast(
+      appState.autoHoverCoach
+        ? 'Reading Coach: Auto-Hover ON (or press E on any word)'
+        : 'Reading Coach: Key E Mode — point at any word & press E'
+    );
+  }
+}
+
+function peekWordUnderMouse() {
+  if (lastPointerPos.x < 0 || lastPointerPos.y < 0) {
+    showToast('Point your mouse over any word and press E');
+    return;
+  }
+  const found = viewer.getWordHintAtPoint(lastPointerPos.x, lastPointerPos.y);
+  if (!found) {
+    if (!el.wordHintTooltip.classList.contains('hidden')) {
+      hideWordHintTooltip();
+    } else {
+      showToast('Move mouse over a word on the page & press E');
+    }
+    return;
+  }
+  const isVisible = !el.wordHintTooltip.classList.contains('hidden');
+  if (isVisible && found.meta.key === activeWordHintKey) {
+    hideWordHintTooltip();
+    return;
+  }
+  showWordHintTooltip(found.hit, found.anchorRect, found.meta);
 }
 
 function showToast(msg) {
@@ -428,6 +480,7 @@ function scheduleStateSave() {
         pdfTheme: appState.pdfTheme,
         spotlightSpeed: appState.spotlightSpeed,
         hintLevel: appState.hintLevel,
+        autoHoverCoach: appState.autoHoverCoach,
         readers: appState.readers,
         activeReaderIdx: appState.activeReaderIdx,
       }),
@@ -2020,6 +2073,8 @@ function bindEvents() {
   });
 
   window.addEventListener('mousemove', (ev) => {
+    lastPointerPos.x = ev.clientX;
+    lastPointerPos.y = ev.clientY;
     if (!dragStartPt) return;
     const currPt = viewer.getCaretPoint(ev.clientX, ev.clientY);
     if (!currPt || currPt.slotEl !== dragStartPt.slotEl) return;
@@ -2154,6 +2209,19 @@ function bindEvents() {
   el.whSlowBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
     if (activeWordHintTerm) pronounce(activeWordHintTerm, 0.75);
+  });
+  el.whCloseBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    hideWordHintTooltip();
+  });
+  el.coachModeBtn.addEventListener('click', () => {
+    setAutoHoverCoach(!appState.autoHoverCoach, true);
+    el.coachModeBtn.blur();
+  });
+  document.addEventListener('mousedown', (ev) => {
+    if (el.wordHintTooltip.classList.contains('hidden')) return;
+    if (el.wordHintTooltip.contains(ev.target)) return;
+    hideWordHintTooltip();
   });
   el.wordHintTooltip.addEventListener('mouseenter', () => {
     clearTimeout(wordHintHideTimer);
@@ -2324,6 +2392,11 @@ function bindEvents() {
     }
 
     if (isTyping) return;
+    if (ev.key === 'Escape' && !el.wordHintTooltip.classList.contains('hidden')) {
+      ev.preventDefault();
+      hideWordHintTooltip();
+      return;
+    }
     const key = ev.key.toLowerCase();
 
     if (ev.shiftKey && ev.key === 'ArrowUp' && appState.spotlightOn) {
@@ -2380,6 +2453,9 @@ function bindEvents() {
       if (appState.spotlightFollowMouse && appState.spotlightPlaying) stopSpotlightAuto(true);
       updateSpotlightHudUI();
       showToast(appState.spotlightFollowMouse ? 'Spotlight follows mouse' : 'Spotlight locked in place');
+    } else if (key === 'e' || ev.code === 'KeyE') {
+      ev.preventDefault();
+      peekWordUnderMouse();
     } else if (key === 'h') {
       ev.preventDefault();
       toggleHintsVisibility();
@@ -2487,6 +2563,7 @@ async function boot() {
       applyUiZoom(Number(saved.uiScale) || 1.0, false);
     }
     setHintLevel(saved.hintLevel || 'b1', false);
+    setAutoHoverCoach(Boolean(saved.autoHoverCoach), false);
     renderReadersUI();
     updateSpotlightHudUI();
     applyPdfTheme(saved.pdfTheme || 'dark');

@@ -130,6 +130,10 @@
           <button data-hint-level="c1" class="hint-level-btn px-1.5 py-1 rounded-md font-bold text-jb-muted hover:text-jb-bright transition">C1</button>
         </div>
 
+        <button id="coachModeBtn" type="button" title="Point at any word &amp; press E for Reading Coach (click to toggle Key E vs Auto-Hover)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-amber-500/45 text-jb-amber text-xs font-semibold transition">
+          <span id="coachModeLabel">Coach</span><span class="kbd">E</span>
+        </button>
+
         <button id="bookmarkStopBtn" title="Save Exact 'Where We Stopped' Bookmark for Next Session" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-amber text-xs text-jb-bright transition">
           <span>📍 Stop Here</span>
         </button>
@@ -534,6 +538,9 @@
         <button id="whSlowBtn" type="button" title="Hear Slowly (0.75x)" class="px-2 py-1 rounded-lg bg-teal-500/15 border border-teal-500/40 hover:bg-teal-500 hover:text-[#16171a] text-[11px] font-bold text-jb-teal transition">
           🐢
         </button>
+        <button id="whCloseBtn" type="button" title="Close Reading Coach (Esc)" class="px-1.5 py-1 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-rose text-[10px] font-mono text-jb-muted hover:text-jb-rose transition">
+          Esc
+        </button>
       </div>
     </div>
     <p id="whTip" class="text-[11px] text-jb-text leading-snug"></p>
@@ -544,7 +551,7 @@
       <span class="font-bold text-rose-300">⚠️ Sound-alike:</span> <span id="whConfusion"></span>
     </div>
     <p id="whArabic" class="hidden text-xs font-medium text-jb-teal text-right" dir="rtl"></p>
-    <div class="text-[10px] text-jb-muted">Click the word on the page to translate &amp; save it</div>
+    <div class="text-[10px] text-jb-muted">Point &amp; press <span class="kbd">E</span> on any word · Click word to save · <span class="kbd">Esc</span> close</div>
   </div>
 
   <!-- SPOTLIGHT READING RULER -->
