@@ -601,12 +601,23 @@ export class PdfViewer {
     const seenOnPage = new Set();
     const seenIdiomsOnPage = new Set();
     const candidates = [];
+    const textBoxes = [];
     const wordRe = /[A-Za-z]{4,}/g;
 
     for (const span of slot.textLayer.querySelectorAll('span')) {
       const node = span.firstChild;
       if (!node || node.nodeType !== Node.TEXT_NODE) continue;
       const text = node.textContent || '';
+      if (!text.trim()) continue;
+      const sr = span.getBoundingClientRect();
+      if (sr.width > 2 && sr.height > 2) {
+        textBoxes.push({
+          x: (sr.left - hostRect.left) / hostRect.width,
+          y: (sr.top - hostRect.top) / hostRect.height,
+          w: sr.width / hostRect.width,
+          h: sr.height / hostRect.height,
+        });
+      }
       if (text.length < 4) continue;
 
       // 1. Scan for English Idioms & Phrasal Verbs
@@ -704,6 +715,37 @@ export class PdfViewer {
     const MAX_RUBIES = this.hintLevel === 'a1' ? 10 : this.hintLevel === 'c1' ? 6 : 7;
     const frag = document.createDocumentFragment();
 
+    // Compute actual right edge of body text on this page so margin pills stay strictly in empty margin
+    let bodyRightEdge = 0;
+    for (const tb of textBoxes) {
+      if (tb.y > 0.06 && tb.y < 0.94 && tb.x + tb.w < 0.96) {
+        bodyRightEdge = Math.max(bodyRightEdge, tb.x + tb.w);
+      }
+    }
+    const marginLeft = bodyRightEdge + 0.014;
+    const marginWidth = Math.max(0, 0.985 - marginLeft);
+
+    const overlapsText = (rx, ry, rw, rh) => {
+      const padX = 0.006;
+      const padY = 0.004;
+      for (const tb of textBoxes) {
+        if (
+          rx - padX < tb.x + tb.w &&
+          rx + rw + padX > tb.x &&
+          ry - padY < tb.y + tb.h &&
+          ry + rh + padY > tb.y
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const overlapsPlaced = (rx, ry, rw, rh) =>
+      placedRubies.some(
+        (p) => rx < p.x + p.w + 0.008 && rx + rw + 0.008 > p.x && ry < p.y + p.h + 0.006 && ry + rh + 0.006 > p.y
+      );
+
     for (const item of chosen) {
       const mark = document.createElement('div');
       const tierCls =
@@ -721,22 +763,44 @@ export class PdfViewer {
       mark.style.height = `${item.h * 100}%`;
       frag.appendChild(mark);
 
-      // Float compact ruby chip for Seen-Before recall & Tricky pronunciation words
+      // Float compact ruby chip ONLY in genuinely empty whitespace (never overlapping ANY text on the page!)
       const chipText = item.tier === 'seen' ? item.seenChip : item.tier === 'tricky' ? item.guide : '';
-      if (chipText && placedRubies.length < MAX_RUBIES && item.y > 0.08) {
-        const estW = Math.max(0.08, Math.min(0.26, (chipText.length * 0.0085) + 0.03));
-        const rx = Math.max(0.04, Math.min(0.96 - estW, item.x));
-        const ry = item.y - 0.022;
-        const collides = placedRubies.some(
-          (p) => Math.abs(p.y - ry) < 0.028 && !(rx + estW + 0.01 < p.x || rx > p.x + p.w + 0.01)
-        );
-        if (!collides) {
-          placedRubies.push({ x: rx, y: ry, w: estW });
+      if (chipText && placedRubies.length < MAX_RUBIES && item.y > 0.07) {
+        const chipH = Math.max(0.017, Math.min(0.024, 15 / Math.max(300, hostRect.height)));
+        const chipW = Math.max(0.065, Math.min(0.24, (chipText.length * 6.2 + 14) / Math.max(300, hostRect.width)));
+
+        // Candidate 1: Directly above word ONLY if empty gap exists above it (e.g., paragraph first line / heading)
+        const aboveX = Math.max(0.03, Math.min(0.97 - chipW, item.x));
+        const aboveY = item.y - chipH - 0.004;
+        // Candidate 2: Directly below word ONLY if empty gap exists below it (e.g., paragraph last line)
+        const belowY = item.y + item.h + 0.004;
+        // Candidate 3: Right page margin aligned with this line (only if margin is wide enough & clear)
+        const canPlaceAbove = aboveY > 0.04 && !overlapsText(aboveX, aboveY, chipW, chipH) && !overlapsPlaced(aboveX, aboveY, chipW, chipH);
+        const canPlaceBelow = belowY + chipH < 0.96 && !overlapsText(aboveX, belowY, chipW, chipH) && !overlapsPlaced(aboveX, belowY, chipW, chipH);
+        const canPlaceMargin =
+          marginWidth >= 0.095 &&
+          !overlapsText(marginLeft, item.y, Math.min(chipW, marginWidth), chipH) &&
+          !overlapsPlaced(marginLeft, item.y, Math.min(chipW, marginWidth), chipH);
+
+        let placement = null;
+        if (canPlaceAbove) {
+          placement = { x: aboveX, y: aboveY, w: chipW, h: chipH, mode: 'inline' };
+        } else if (canPlaceBelow) {
+          placement = { x: aboveX, y: belowY, w: chipW, h: chipH, mode: 'inline' };
+        } else if (canPlaceMargin) {
+          placement = { x: marginLeft, y: item.y, w: Math.min(chipW, marginWidth), h: chipH, mode: 'margin' };
+        }
+
+        if (placement) {
+          placedRubies.push(placement);
           const ruby = document.createElement('button');
           ruby.type = 'button';
-          ruby.className = `word-hint-ruby ${item.tier === 'seen' ? 'is-seen-ruby' : ''}`;
-          ruby.style.left = `${item.x * 100}%`;
-          ruby.style.top = `${Math.max(0.01, item.y - 0.003) * 100}%`;
+          ruby.className = `word-hint-ruby ${item.tier === 'seen' ? 'is-seen-ruby' : ''} ${placement.mode === 'margin' ? 'is-margin-ruby' : ''}`;
+          ruby.style.left = `${placement.x * 100}%`;
+          ruby.style.top = `${placement.y * 100}%`;
+          if (placement.mode === 'margin') {
+            ruby.style.maxWidth = `${(marginWidth - 0.005) * 100}%`;
+          }
           ruby.textContent = chipText;
           ruby.title = `${item.word}: ${item.seenMeta || item.guide} — Click to hear Google Voice`;
           ruby.addEventListener('mousedown', (ev) => ev.stopPropagation());

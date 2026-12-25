@@ -219,7 +219,6 @@ body.hints-hidden .pdf-page-slot .word-hints-layer {
 
 .word-hint-ruby {
   position: absolute;
-  transform: translateY(-92%);
   pointer-events: auto;
   cursor: pointer;
   padding: 0.5px 5px;
@@ -230,6 +229,8 @@ body.hints-hidden .pdf-page-slot .word-hints-layer {
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: rgba(22, 23, 26, 0.9);
   color: #f6c453;
   border: 1px solid rgba(229, 169, 60, 0.55);
@@ -238,11 +239,16 @@ body.hints-hidden .pdf-page-slot .word-hints-layer {
   z-index: 5;
 }
 
+.word-hint-ruby.is-margin-ruby {
+  opacity: 0.88;
+}
+
 .word-hint-ruby:hover {
   background: #e5a93c;
   color: #16171a;
   border-color: #f6c453;
-  transform: translateY(-102%) scale(1.04);
+  opacity: 1;
+  transform: scale(1.04);
 }
 
 /* Native PDF Link Annotations Layer (TOC, Cross-References, Footnotes, URLs) */
