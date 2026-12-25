@@ -1,0 +1,853 @@
+{
+  "book": "the-pragmatic-programmer",
+  "hints": [
+    {
+      "id": "the-pragmatic-programmer:swap:topic-1",
+      "page": 36,
+      "kind": "swap",
+      "title": "New Section · Topic 1. It’s Your Life",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-1",
+      "page": 37,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 1",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-2",
+      "page": 38,
+      "kind": "swap",
+      "title": "New Section · Topic 2. The Cat Ate My Source Code",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-2",
+      "page": 41,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 2",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-3",
+      "page": 42,
+      "kind": "swap",
+      "title": "New Section · Topic 3. Software Entropy",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-3",
+      "page": 45,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 3",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-4",
+      "page": 46,
+      "kind": "swap",
+      "title": "New Section · Topic 4. Stone Soup and Boiled Frogs",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-4",
+      "page": 49,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 4",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-5",
+      "page": 50,
+      "kind": "swap",
+      "title": "New Section · Topic 5. Good-Enough Software",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-5",
+      "page": 53,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 5",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-6",
+      "page": 54,
+      "kind": "swap",
+      "title": "New Section · Topic 6. Your Knowledge Portfolio",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-6",
+      "page": 62,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 6",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-7",
+      "page": 63,
+      "kind": "swap",
+      "title": "New Section · Topic 7. Communicate!",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-7",
+      "page": 74,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 7",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-8",
+      "page": 75,
+      "kind": "swap",
+      "title": "New Section · Topic 8. The Essence of Good Design",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-8",
+      "page": 78,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 8",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-9",
+      "page": 79,
+      "kind": "swap",
+      "title": "New Section · Topic 9. DRY—The Evils of Duplication",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-9",
+      "page": 91,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 9",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-10",
+      "page": 92,
+      "kind": "swap",
+      "title": "New Section · Topic 10. Orthogonality",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-10",
+      "page": 103,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 10",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-11",
+      "page": 104,
+      "kind": "swap",
+      "title": "New Section · Topic 11. Reversibility",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-11",
+      "page": 108,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 11",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-12",
+      "page": 109,
+      "kind": "swap",
+      "title": "New Section · Topic 12. Tracer Bullets",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-12",
+      "page": 117,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 12",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-13",
+      "page": 118,
+      "kind": "swap",
+      "title": "New Section · Topic 13. Prototypes and Post-it Notes",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-13",
+      "page": 123,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 13",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-14",
+      "page": 124,
+      "kind": "swap",
+      "title": "New Section · Topic 14. Domain Languages",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-14",
+      "page": 132,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 14",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-15",
+      "page": 133,
+      "kind": "swap",
+      "title": "New Section · Topic 15. Estimating",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-15",
+      "page": 145,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 15",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-16",
+      "page": 146,
+      "kind": "swap",
+      "title": "New Section · Topic 16. The Power of Plain Text",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-16",
+      "page": 151,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 16",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-17",
+      "page": 152,
+      "kind": "swap",
+      "title": "New Section · Topic 17. Shell Games",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-17",
+      "page": 155,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 17",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-18",
+      "page": 156,
+      "kind": "swap",
+      "title": "New Section · Topic 18. Power Editing",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-18",
+      "page": 160,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 18",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-19",
+      "page": 161,
+      "kind": "swap",
+      "title": "New Section · Topic 19. Version Control",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-19",
+      "page": 167,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 19",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-20",
+      "page": 168,
+      "kind": "swap",
+      "title": "New Section · Topic 20. Debugging",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-20",
+      "page": 180,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 20",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-21",
+      "page": 181,
+      "kind": "swap",
+      "title": "New Section · Topic 21. Text Manipulation",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-21",
+      "page": 184,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 21",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-22",
+      "page": 185,
+      "kind": "swap",
+      "title": "New Section · Topic 22. Engineering Daybooks",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-22",
+      "page": 190,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 22",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-23",
+      "page": 191,
+      "kind": "swap",
+      "title": "New Section · Topic 23. Design by Contract",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-23",
+      "page": 202,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 23",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-24",
+      "page": 203,
+      "kind": "swap",
+      "title": "New Section · Topic 24. Dead Programs Tell No Lies",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-24",
+      "page": 206,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 24",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-25",
+      "page": 207,
+      "kind": "swap",
+      "title": "New Section · Topic 25. Assertive Programming",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-25",
+      "page": 211,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 25",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-26",
+      "page": 212,
+      "kind": "swap",
+      "title": "New Section · Topic 26. How to Balance Resources",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-26",
+      "page": 221,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 26",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-27",
+      "page": 222,
+      "kind": "swap",
+      "title": "New Section · Topic 27. Don’t Outrun Your Headlights",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-27",
+      "page": 227,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 27",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-28",
+      "page": 228,
+      "kind": "swap",
+      "title": "New Section · Topic 28. Decoupling",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-28",
+      "page": 238,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 28",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-29",
+      "page": 239,
+      "kind": "swap",
+      "title": "New Section · Topic 29. Juggling the Real World",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-29",
+      "page": 254,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 29",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-30",
+      "page": 255,
+      "kind": "swap",
+      "title": "New Section · Topic 30. Transforming Programming",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-30",
+      "page": 271,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 30",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-31",
+      "page": 272,
+      "kind": "swap",
+      "title": "New Section · Topic 31. Inheritance Tax",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-31",
+      "page": 283,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 31",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-32",
+      "page": 284,
+      "kind": "swap",
+      "title": "New Section · Topic 32. Configuration",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-32",
+      "page": 291,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 32",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-33",
+      "page": 292,
+      "kind": "swap",
+      "title": "New Section · Topic 33. Breaking Temporal Coupling",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-33",
+      "page": 298,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 33",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-34",
+      "page": 299,
+      "kind": "swap",
+      "title": "New Section · Topic 34. Shared State Is Incorrect State",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-34",
+      "page": 308,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 34",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-35",
+      "page": 309,
+      "kind": "swap",
+      "title": "New Section · Topic 35. Actors and Processes",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-35",
+      "page": 316,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 35",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-36",
+      "page": 317,
+      "kind": "swap",
+      "title": "New Section · Topic 36. Blackboards",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-36",
+      "page": 326,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 36",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-37",
+      "page": 327,
+      "kind": "swap",
+      "title": "New Section · Topic 37. Listen to Your Lizard Brain",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-37",
+      "page": 333,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 37",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-38",
+      "page": 334,
+      "kind": "swap",
+      "title": "New Section · Topic 38. Programming by Coincidence",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-38",
+      "page": 342,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 38",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-39",
+      "page": 343,
+      "kind": "swap",
+      "title": "New Section · Topic 39. Algorithm Speed",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-39",
+      "page": 353,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 39",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-40",
+      "page": 354,
+      "kind": "swap",
+      "title": "New Section · Topic 40. Refactoring",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-40",
+      "page": 360,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 40",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-41",
+      "page": 361,
+      "kind": "swap",
+      "title": "New Section · Topic 41. Test to Code",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-41",
+      "page": 374,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 41",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-42",
+      "page": 375,
+      "kind": "swap",
+      "title": "New Section · Topic 42. Property-Based Testing",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-42",
+      "page": 384,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 42",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-43",
+      "page": 385,
+      "kind": "swap",
+      "title": "New Section · Topic 43. Stay Safe Out There",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-43",
+      "page": 394,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 43",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-44",
+      "page": 395,
+      "kind": "swap",
+      "title": "New Section · Topic 44. Naming Things",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-44",
+      "page": 404,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 44",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-45",
+      "page": 405,
+      "kind": "swap",
+      "title": "New Section · Topic 45. The Requirements Pit",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-45",
+      "page": 417,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 45",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-46",
+      "page": 418,
+      "kind": "swap",
+      "title": "New Section · Topic 46. Solving Impossible Puzzles",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-46",
+      "page": 423,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 46",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-47",
+      "page": 424,
+      "kind": "swap",
+      "title": "New Section · Topic 47. Working Together",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-47",
+      "page": 428,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 47",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-48",
+      "page": 429,
+      "kind": "swap",
+      "title": "New Section · Topic 48. The Essence of Agility",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-48",
+      "page": 436,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 48",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-49",
+      "page": 437,
+      "kind": "swap",
+      "title": "New Section · Topic 49. Pragmatic Teams",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-49",
+      "page": 445,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 49",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-50",
+      "page": 446,
+      "kind": "swap",
+      "title": "New Section · Topic 50. Coconuts Don’t Cut It",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-50",
+      "page": 451,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 50",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-51",
+      "page": 452,
+      "kind": "swap",
+      "title": "New Section · Topic 51. Pragmatic Starter Kit",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-51",
+      "page": 461,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 51",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-52",
+      "page": 462,
+      "kind": "swap",
+      "title": "New Section · Topic 52. Delight Your Users",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-52",
+      "page": 464,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 52",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    },
+    {
+      "id": "the-pragmatic-programmer:swap:topic-53",
+      "page": 465,
+      "kind": "swap",
+      "title": "New Section · Topic 53. Pride and Prejudice",
+      "body": "Good moment to rotate to the next reader (press R) before starting this topic.",
+      "y": 0.04
+    },
+    {
+      "id": "the-pragmatic-programmer:stop:topic-53",
+      "page": 497,
+      "kind": "stop",
+      "title": "Teach-Back Pause · End of Topic 53",
+      "body": "Pause reading: ask the reader to summarize the main takeaway in English, then check the related flashcard.",
+      "y": 0.88
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from scripts.schemas import (
     validate_captures_json,
     validate_glossary_json,
     validate_cards_json,
+    validate_reading_hints_json,
     validate_repo,
 )
 
@@ -210,3 +211,56 @@ def test_validate_captures_json_accepts_valid_rects_and_rejects_out_of_bounds():
     bad["captures"][0]["rects"] = [{"x": 1.2, "y": 0.4, "w": 0.1, "h": 0.02}]
     with pytest.raises(SchemaError, match="rects"):
         validate_captures_json(bad, "captures.json")
+
+
+def test_validate_card_pdf_anchor_related_sections_and_reading_hints():
+    cards = {
+        "book": "the-pragmatic-programmer",
+        "title": "TPP",
+        "subtitle": "",
+        "chapters": {"1": "Ch 1"},
+        "cards": [
+            {
+                "id": "ch1-t1",
+                "chapter": 1,
+                "cardStyle": "concept",
+                "type": "Tip",
+                "tipNumber": 1,
+                "tipName": "Care About Your Craft",
+                "question": "Why care?",
+                "answer": "Craft matters.",
+                "discussion": "",
+                "speakerNote": "",
+                "pdfAnchor": {
+                    "page": 36,
+                    "quote": "Care About Your Craft",
+                    "sectionTitle": "Topic 1. It's Your Life",
+                    "rects": [{"x": 0.1, "y": 0.2, "w": 0.5, "h": 0.03}],
+                },
+                "relatedSections": [
+                    {"label": "Topic 22: Engineering Daybooks", "page": 185, "cardId": "ch3-t30"}
+                ],
+            }
+        ],
+    }
+    validate_cards_json(cards, "cards.json")
+
+    hints = {
+        "book": "the-pragmatic-programmer",
+        "hints": [
+            {
+                "id": "hint-p36-stop",
+                "page": 36,
+                "kind": "stop",
+                "title": "Teach-Back Pause",
+                "body": "Ask the reader to explain agency in their own words.",
+                "y": 0.15,
+            }
+        ],
+    }
+    validate_reading_hints_json(hints, "reading-hints.json")
+
+    bad_hints = json.loads(json.dumps(hints))
+    bad_hints["hints"][0]["kind"] = "unknown"
+    with pytest.raises(SchemaError, match="kind"):
+        validate_reading_hints_json(bad_hints, "reading-hints.json")

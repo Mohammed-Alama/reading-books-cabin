@@ -20,19 +20,25 @@ async function loadPdfJs() {
  * across pages while only keeping nearby pages rendered on canvas.
  */
 export class PdfViewer {
-  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick }) {
+  constructor({ stageEl, pagesContainerEl, onVisiblePageChange, onHighlightClick, onCardAnchorClick, onHintClick }) {
     this.stageEl = stageEl;
     this.pagesContainerEl = pagesContainerEl;
     this.onVisiblePageChange = onVisiblePageChange;
     this.onHighlightClick = onHighlightClick;
+    this.onCardAnchorClick = onCardAnchorClick;
+    this.onHintClick = onHintClick;
 
     this.pdfDoc = null;
     this.currentPage = 1;
     this.scale = 1.25;
     this.baseWidth = 612;
     this.baseHeight = 792;
-    this.slots = new Map(); // pageNum -> { el, canvas, textLayer, highlightLayer, placeholder, renderedScale, rendering }
+    this.slots = new Map();
     this.capturesByPage = new Map();
+    this.cardAnchorsByPage = new Map();
+    this.hintsByPage = new Map();
+    this.activeCardId = null;
+    this.pulsingCardId = null;
     this.observer = null;
     this.scrollRaf = null;
     this.loadGeneration = 0;
@@ -126,8 +132,10 @@ export class PdfViewer {
       textLayer.className = 'textLayer';
       const highlightLayer = document.createElement('div');
       highlightLayer.className = 'highlight-layer';
+      const hintsLayer = document.createElement('div');
+      hintsLayer.className = 'hints-layer';
 
-      slotEl.append(placeholder, canvas, textLayer, highlightLayer, badge);
+      slotEl.append(placeholder, canvas, textLayer, highlightLayer, hintsLayer, badge);
       frag.appendChild(slotEl);
 
       this.slots.set(p, {
@@ -135,6 +143,7 @@ export class PdfViewer {
         canvas,
         textLayer,
         highlightLayer,
+        hintsLayer,
         placeholder,
         renderedScale: null,
         rendering: false,
@@ -177,6 +186,7 @@ export class PdfViewer {
       slot.canvas.height = 0;
       slot.textLayer.innerHTML = '';
       slot.highlightLayer.innerHTML = '';
+      slot.hintsLayer.innerHTML = '';
       slot.placeholder.style.display = 'flex';
     }
 
@@ -257,6 +267,7 @@ export class PdfViewer {
       slot.placeholder.style.display = 'none';
       slot.el.classList.add('is-rendered');
       this._renderHighlightsForSlot(pageNum, slot);
+      this._renderHintsAndAnchorsForSlot(pageNum, slot);
     } finally {
       slot.rendering = false;
     }
@@ -271,6 +282,7 @@ export class PdfViewer {
         slot.canvas.height = 0;
         slot.textLayer.innerHTML = '';
         slot.highlightLayer.innerHTML = '';
+        slot.hintsLayer.innerHTML = '';
         slot.placeholder.style.display = 'flex';
       }
     }
@@ -317,6 +329,120 @@ export class PdfViewer {
         this._renderHighlightsForSlot(p, slot);
       }
     }
+  }
+
+  setCardsAndHints(cards = [], hints = [], activeCardId = null) {
+    this.cardAnchorsByPage.clear();
+    for (const card of cards) {
+      if (!card.pdfAnchor || !card.pdfAnchor.page) continue;
+      const p = Number(card.pdfAnchor.page);
+      const list = this.cardAnchorsByPage.get(p) || [];
+      list.push(card);
+      this.cardAnchorsByPage.set(p, list);
+    }
+    this.hintsByPage.clear();
+    for (const hint of hints) {
+      const p = Number(hint.page);
+      const list = this.hintsByPage.get(p) || [];
+      list.push(hint);
+      this.hintsByPage.set(p, list);
+    }
+    this.activeCardId = activeCardId;
+    for (const [p, slot] of this.slots.entries()) {
+      if (slot.renderedScale !== null) {
+        this._renderHintsAndAnchorsForSlot(p, slot);
+      }
+    }
+  }
+
+  highlightCardAnchor(cardId, pageNum) {
+    this.activeCardId = cardId;
+    this.pulsingCardId = cardId;
+    const slot = this.slots.get(pageNum);
+    if (slot && slot.renderedScale !== null) {
+      this._renderHintsAndAnchorsForSlot(pageNum, slot);
+    }
+    setTimeout(() => {
+      if (this.pulsingCardId === cardId) {
+        this.pulsingCardId = null;
+        const s = this.slots.get(pageNum);
+        if (s && s.renderedScale !== null) this._renderHintsAndAnchorsForSlot(pageNum, s);
+      }
+    }, 2400);
+  }
+
+  _renderHintsAndAnchorsForSlot(pageNum, slot) {
+    slot.hintsLayer.innerHTML = '';
+
+    // 1. Deterministic Card Anchor lines & clickable pins
+    const cards = this.cardAnchorsByPage.get(pageNum) || [];
+    for (const card of cards) {
+      const anchor = card.pdfAnchor;
+      const isActive = card.id === this.activeCardId;
+      const isPulsing = card.id === this.pulsingCardId;
+      let pinTopPct = 8;
+
+      if (Array.isArray(anchor.rects) && anchor.rects.length > 0) {
+        pinTopPct = Math.max(4, Math.min(90, anchor.rects[0].y * 100));
+        for (const rect of anchor.rects) {
+          const box = document.createElement('div');
+          box.className =
+            'card-anchor-highlight' +
+            (isActive ? ' is-active' : '') +
+            (isPulsing ? ' is-pulsing' : '');
+          box.style.left = `${rect.x * 100}%`;
+          box.style.top = `${rect.y * 100}%`;
+          box.style.width = `${rect.w * 100}%`;
+          box.style.height = `${rect.h * 100}%`;
+          box.title = `Flashcard: ${card.tipNumber ? `Tip ${card.tipNumber} — ` : ''}${card.tipName}`;
+          box.dataset.cardId = card.id;
+          if (this.onCardAnchorClick) {
+            box.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              this.onCardAnchorClick(card);
+            });
+          }
+          slot.hintsLayer.appendChild(box);
+        }
+      }
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'card-anchor-pin' + (isActive ? ' is-active' : '');
+      pin.style.top = `${pinTopPct}%`;
+      const shortLabel = card.tipNumber ? `Tip ${card.tipNumber}` : card.tipName.slice(0, 16);
+      pin.textContent = `🃏 ${shortLabel}`;
+      pin.title = `Open linked flashcard: ${card.tipName}`;
+      pin.dataset.cardId = card.id;
+      if (this.onCardAnchorClick) {
+        pin.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.onCardAnchorClick(card);
+        });
+      }
+      slot.hintsLayer.appendChild(pin);
+    }
+
+    // 2. Reading Hints & Stops Ribbons (swap, stop, tip, question)
+    const hints = this.hintsByPage.get(pageNum) || [];
+    const kindIcon = { stop: '🛑', swap: '🔄', tip: '💡', question: '❓' };
+    hints.forEach((hint, idx) => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `reading-hint-pill reading-hint-${hint.kind}`;
+      const yPct = typeof hint.y === 'number' ? Math.max(1, Math.min(93, hint.y * 100)) : Math.min(90, 2 + idx * 6);
+      pill.style.top = `${yPct}%`;
+      pill.textContent = `${kindIcon[hint.kind] || '💡'} ${hint.title}`;
+      pill.title = hint.body || hint.title;
+      pill.dataset.hintId = hint.id;
+      if (this.onHintClick) {
+        pill.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.onHintClick(hint);
+        });
+      }
+      slot.hintsLayer.appendChild(pill);
+    });
   }
 
   _renderHighlightsForSlot(pageNum, slot) {

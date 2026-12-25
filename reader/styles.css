@@ -159,6 +159,116 @@ body.sidebar-collapsed #sessionSidebar {
   border-bottom-color: rgba(56, 178, 172, 0.85);
 }
 
+/* Deterministic Card Anchor Lines & Reading Hints Layer */
+.pdf-page-slot .hints-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+body.hints-hidden .pdf-page-slot .hints-layer {
+  display: none !important;
+}
+
+.card-anchor-highlight {
+  position: absolute;
+  border-radius: 3px;
+  background: rgba(56, 178, 172, 0.16);
+  border-bottom: 2px dashed rgba(56, 178, 172, 0.85);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-anchor-highlight:hover,
+.card-anchor-highlight.is-active {
+  background: rgba(56, 178, 172, 0.36);
+  box-shadow: 0 0 0 2px rgba(56, 178, 172, 0.75);
+}
+
+@keyframes cardPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(56, 178, 172, 0.85); }
+  50% { box-shadow: 0 0 0 6px rgba(229, 169, 60, 0.65); }
+}
+
+.card-anchor-highlight.is-pulsing {
+  animation: cardPulse 0.7s ease-in-out 3;
+}
+
+.card-anchor-pin {
+  position: absolute;
+  right: 8px;
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(22, 23, 26, 0.88);
+  color: #38b2ac;
+  border: 1px solid rgba(56, 178, 172, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.card-anchor-pin:hover,
+.card-anchor-pin.is-active {
+  transform: scale(1.04);
+  border-color: #e5a93c;
+  color: #e5a93c;
+}
+
+.reading-hint-pill {
+  position: absolute;
+  left: 10px;
+  max-width: calc(100% - 92px);
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.reading-hint-pill:hover {
+  transform: translateY(-1px);
+}
+
+.reading-hint-stop {
+  background: rgba(224, 108, 117, 0.9);
+  color: #16171a;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.reading-hint-swap {
+  background: rgba(229, 169, 60, 0.9);
+  color: #16171a;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.reading-hint-tip {
+  background: rgba(56, 178, 172, 0.9);
+  color: #16171a;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.reading-hint-question {
+  background: rgba(45, 48, 53, 0.94);
+  color: #f0f1f4;
+  border: 1px solid rgba(229, 169, 60, 0.65);
+}
+
 /* Spotlight Reading Ruler */
 #spotlightOverlay {
   position: fixed;

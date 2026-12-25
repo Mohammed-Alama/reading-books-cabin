@@ -195,6 +195,37 @@ class ReaderRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, self.server.store.get_cards(raw_segments[2]))
                 return
 
+            if len(raw_segments) == 4 and raw_segments[:2] == ["api", "tracks"] and raw_segments[3] == "hints":
+                slug = raw_segments[2]
+                if method == "GET":
+                    self._send_json(HTTPStatus.OK, self.server.store.get_hints(slug))
+                    return
+                if method == "POST":
+                    body = self._read_json_body()
+                    item = self.server.store.add_hint(
+                        slug=slug,
+                        page=body.get("page"),
+                        kind=body.get("kind", "stop"),
+                        title=body.get("title", ""),
+                        body=body.get("body", ""),
+                        y=body.get("y"),
+                    )
+                    self._send_json(HTTPStatus.CREATED, {"hint": item})
+                    return
+
+            if (
+                method == "DELETE"
+                and len(raw_segments) == 5
+                and raw_segments[:2] == ["api", "tracks"]
+                and raw_segments[3] == "hints"
+            ):
+                removed = self.server.store.delete_hint(raw_segments[2], raw_segments[4])
+                if not removed:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Hint not found"})
+                    return
+                self._send_json(HTTPStatus.OK, {"deleted": True, "id": raw_segments[4]})
+                return
+
             if (
                 len(raw_segments) == 6
                 and raw_segments[:2] == ["api", "tracks"]

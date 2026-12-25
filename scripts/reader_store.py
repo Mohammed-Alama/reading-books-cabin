@@ -17,7 +17,7 @@ if str(Path(__file__).resolve().parent.parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.extract_pdf_highlights import _find_surrounding_sentence, _normalize_slug
-from scripts.schemas import load_json, load_yaml, validate_captures_json
+from scripts.schemas import load_json, load_yaml, validate_captures_json, validate_reading_hints_json
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
@@ -220,6 +220,63 @@ class ReaderStore:
             book = load_yaml(track_dir / "book.yaml")
             return {"book": slug, "title": book["title"], "subtitle": book.get("subtitle", ""), "chapters": {}, "cards": []}
         return load_json(cards_path)
+
+    def get_hints(self, slug: str) -> dict[str, Any]:
+        track_dir = self._track_dir(slug)
+        hints_path = track_dir / "reading-hints.json"
+        if not hints_path.exists():
+            return {"book": slug, "hints": []}
+        return load_json(hints_path)
+
+    def add_hint(
+        self,
+        slug: str,
+        page: int,
+        kind: str,
+        title: str,
+        body: str = "",
+        y: float | None = None,
+    ) -> dict[str, Any]:
+        track_dir = self._track_dir(slug)
+        hints_path = track_dir / "reading-hints.json"
+        cleaned_title = re.sub(r"\s+", " ", (title or "")).strip()
+        if not cleaned_title:
+            raise ValueError("Hint title cannot be empty")
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            raise ValueError("Page must be a positive integer")
+        hid = f"{slug}:{kind}:p{page}:{_normalize_slug(cleaned_title)}"
+        item: dict[str, Any] = {
+            "id": hid,
+            "page": page,
+            "kind": kind,
+            "title": cleaned_title,
+            "body": (body or "").strip(),
+        }
+        if y is not None:
+            item["y"] = max(0.0, min(1.0, round(float(y), 4)))
+
+        with self._lock:
+            payload = self.get_hints(slug)
+            hints = [h for h in payload.get("hints", []) if h["id"] != hid]
+            hints.append(item)
+            new_payload = {"book": slug, "hints": hints}
+            validate_reading_hints_json(new_payload, str(hints_path))
+            hints_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return item
+
+    def delete_hint(self, slug: str, hint_id: str) -> bool:
+        track_dir = self._track_dir(slug)
+        hints_path = track_dir / "reading-hints.json"
+        with self._lock:
+            payload = self.get_hints(slug)
+            hints = list(payload.get("hints", []))
+            remaining = [h for h in hints if h["id"] != hint_id]
+            if len(remaining) == len(hints):
+                return False
+            new_payload = {"book": slug, "hints": remaining}
+            validate_reading_hints_json(new_payload, str(hints_path))
+            hints_path.write_text(json.dumps(new_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return True
 
     def get_captures(self, slug: str, session_id: str) -> dict[str, Any]:
         cap_path = self._captures_path(slug, session_id)

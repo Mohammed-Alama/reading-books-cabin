@@ -24,7 +24,32 @@
       "discussion": "What does 'caring about your craft' look like on a tight deadline when management just wants it shipped?",
       "speakerNote": "Sets the tone for the entire book: mastery begins with attitude, not tools.",
       "sourceRef": "Ch 1, Tip 1",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 30,
+        "quote": "Care About Your Craft",
+        "sectionTitle": "What Makes a Pragmatic Programmer?",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4814,
+            "w": 0.2427,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 1. It’s Your Life",
+          "page": 36,
+          "cardId": "ch1-t3"
+        },
+        {
+          "label": "Topic 22. Engineering Daybooks",
+          "page": 185,
+          "cardId": "ch4-t36"
+        }
+      ]
     },
     {
       "id": "ch1-t2",
@@ -38,7 +63,20 @@
       "discussion": "When was the last time you caught yourself following a pattern out of habit that didn't actually fit the problem?",
       "speakerNote": "Every tool and practice has a context; thinking critically beats rote compliance.",
       "sourceRef": "Ch 1, Tip 2",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 30,
+        "quote": "Think! About Your Work",
+        "sectionTitle": "What Makes a Pragmatic Programmer?",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6178,
+            "w": 0.2617,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch1-t3",
@@ -52,7 +90,32 @@
       "discussion": "What small step can you take this month to actively improve your current team rather than waiting for permission?",
       "speakerNote": "20th Anniversary addition emphasizing developer empowerment: 'It's Your Life.'",
       "sourceRef": "Ch 1, Tip 3",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 37,
+        "quote": "You Have Agency",
+        "sectionTitle": "Topic 1. It’s Your Life",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2058,
+            "w": 0.1872,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 4. Stone Soup and Boiled Frogs",
+          "page": 46,
+          "cardId": "ch1-t6"
+        },
+        {
+          "label": "Topic 6. Your Knowledge Portfolio",
+          "page": 54,
+          "cardId": "ch1-t9"
+        }
+      ]
     },
     {
       "id": "ch1-t4",
@@ -66,7 +129,26 @@
       "discussion": "How does presenting 'Option A (fast/narrow) vs Option B (thorough/longer)' change stakeholder trust?",
       "speakerNote": "Book Analogy: 'The Cat Ate My Source Code'—excuses erode trust; ownership builds it.",
       "sourceRef": "Ch 1, Tip 4",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 40,
+        "quote": "Provide Options, Don’t Make Lame Excuses",
+        "sectionTitle": "Topic 2. The Cat Ate My Source Code",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2314,
+            "w": 0.4708,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        }
+      ]
     },
     {
       "id": "ch1-t5",
@@ -80,7 +162,35 @@
       "discussion": "What is one 'broken window' in our current codebase that everyone walks past every day?",
       "speakerNote": "Book Analogy: Broken Windows theory from urban psychology—clean neighborhoods stay clean.",
       "sourceRef": "Ch 1, Tip 5",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 43,
+        "quote": "Don’t Live with Broken Windows",
+        "sectionTitle": "Topic 3. Software Entropy",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6471,
+            "w": 0.3546,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        },
+        {
+          "label": "Topic 44. Naming Things",
+          "page": 395
+        }
+      ]
     },
     {
       "id": "ch1-t6",
@@ -94,7 +204,27 @@
       "discussion": "What small improvement could you build in an afternoon that would inspire the rest of your team?",
       "speakerNote": "Book Analogy: Stone Soup—soldiers start with a stone and water until villagers happily add ingredients.",
       "sourceRef": "Ch 1, Tip 6",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 47,
+        "quote": "Be a Catalyst for Change",
+        "sectionTitle": "Topic 4. Stone Soup and Boiled Frogs",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7939,
+            "w": 0.2703,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 1. It’s Your Life",
+          "page": 36,
+          "cardId": "ch1-t3"
+        }
+      ]
     },
     {
       "id": "ch1-t7",
@@ -108,7 +238,27 @@
       "discussion": "What team ritual helps you step back and see the forest instead of just the trees?",
       "speakerNote": "Book Analogy: Boiled Frogs—a frog drops into boiling water and jumps out, but warms slowly without noticing.",
       "sourceRef": "Ch 1, Tip 7",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 48,
+        "quote": "Remember the Big Picture",
+        "sectionTitle": "Topic 4. Stone Soup and Boiled Frogs",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4028,
+            "w": 0.2887,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 1. It’s Your Life",
+          "page": 36,
+          "cardId": "ch1-t3"
+        }
+      ]
     },
     {
       "id": "ch1-t8",
@@ -122,7 +272,26 @@
       "discussion": "Have you ever over-engineered a feature beyond what users actually valued?",
       "speakerNote": "Concept: 'Good-Enough Software' doesn't mean sloppy—it means appropriately scoped quality.",
       "sourceRef": "Ch 1, Tip 8",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 51,
+        "quote": "Make Quality a Requirements Issue",
+        "sectionTitle": "Topic 5. Good-Enough Software",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.8261,
+            "w": 0.3818,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        }
+      ]
     },
     {
       "id": "ch1-t9",
@@ -136,7 +305,32 @@
       "discussion": "What is one new language, tool, or non-tech domain you want to add to your portfolio this year?",
       "speakerNote": "The authors suggest learning at least one new programming language every year.",
       "sourceRef": "Ch 1, Tip 9",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 57,
+        "quote": "Invest Regularly in Your Knowledge Portfolio",
+        "sectionTitle": "Topic 6. Your Knowledge Portfolio",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2626,
+            "w": 0.489,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 1. It’s Your Life",
+          "page": 36,
+          "cardId": "ch1-t3"
+        },
+        {
+          "label": "Topic 22. Engineering Daybooks",
+          "page": 185,
+          "cardId": "ch4-t36"
+        }
+      ]
     },
     {
       "id": "ch1-t10",
@@ -150,7 +344,32 @@
       "discussion": "What popular industry advice today do you think deserves a healthy dose of skepticism?",
       "speakerNote": "Book tool: Ask 'Why?' five times to peel back symptoms and reach the root cause.",
       "sourceRef": "Ch 1, Tip 10",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 60,
+        "quote": "Critically Analyze What You Read and Hear",
+        "sectionTitle": "Topic 6. Your Knowledge Portfolio",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5562,
+            "w": 0.4718,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 1. It’s Your Life",
+          "page": 36,
+          "cardId": "ch1-t3"
+        },
+        {
+          "label": "Topic 22. Engineering Daybooks",
+          "page": 185,
+          "cardId": "ch4-t36"
+        }
+      ]
     },
     {
       "id": "ch1-t11",
@@ -164,7 +383,40 @@
       "discussion": "What makes a technical RFC or pull request description genuinely enjoyable to read?",
       "speakerNote": "Know what you want to say, know your audience, choose your moment, and choose your style.",
       "sourceRef": "Ch 1, Tip 11",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 64,
+        "quote": "English is Just Another Programming Language",
+        "sectionTitle": "Topic 7. Communicate!",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.0941,
+            "w": 0.5089,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 15. Estimating",
+          "page": 133,
+          "cardId": "ch2-t23"
+        },
+        {
+          "label": "Topic 18. Power Editing",
+          "page": 156,
+          "cardId": "ch3-t27"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        }
+      ]
     },
     {
       "id": "ch1-t12",
@@ -178,7 +430,40 @@
       "discussion": "How can we phrase code review feedback so it invites collaboration instead of defensiveness?",
       "speakerNote": "Effective communication is a feedback loop—always verify how your message was received.",
       "sourceRef": "Ch 1, Tip 12",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 68,
+        "quote": "It’s Both What You Say and the Way You Say It",
+        "sectionTitle": "Topic 7. Communicate!",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2806,
+            "w": 0.5092,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 15. Estimating",
+          "page": 133,
+          "cardId": "ch2-t23"
+        },
+        {
+          "label": "Topic 18. Power Editing",
+          "page": 156,
+          "cardId": "ch3-t27"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        }
+      ]
     },
     {
       "id": "ch1-t13",
@@ -192,7 +477,40 @@
       "discussion": "Which parts of our documentation go stale fastest, and how could we move them closer to code?",
       "speakerNote": "If documentation lives in a separate, forgotten wiki, it will inevitably lie.",
       "sourceRef": "Ch 1, Tip 13",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 68,
+        "quote": "Build Documentation In, Don’t Bolt It On",
+        "sectionTitle": "Topic 7. Communicate!",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7911,
+            "w": 0.4457,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 15. Estimating",
+          "page": 133,
+          "cardId": "ch2-t23"
+        },
+        {
+          "label": "Topic 18. Power Editing",
+          "page": 156,
+          "cardId": "ch3-t27"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        }
+      ]
     },
     {
       "id": "ch2-t14",
@@ -206,7 +524,57 @@
       "discussion": "When debating two design choices today, ask: which one is Easier to Change next month?",
       "speakerNote": "Tip: Build the habit of consciously asking 'Did this make the system ETC?' after every PR.",
       "sourceRef": "Ch 2, Tip 14",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 75,
+        "quote": "Good Design Is Easier to Change Than Bad Design",
+        "sectionTitle": "Topic 8. The Essence of Good Design",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5117,
+            "w": 0.537,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 9. DRY—The Evils of Duplication",
+          "page": 79,
+          "cardId": "ch2-t15"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 11. Reversibility",
+          "page": 104,
+          "cardId": "ch2-t18"
+        },
+        {
+          "label": "Topic 14. Domain Languages",
+          "page": 124,
+          "cardId": "ch2-t22"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 30. Transforming Programming",
+          "page": 255,
+          "cardId": "ch5-t49"
+        },
+        {
+          "label": "Topic 31. Inheritance Tax",
+          "page": 272,
+          "cardId": "ch5-t51"
+        }
+      ]
     },
     {
       "id": "ch2-t15",
@@ -220,7 +588,45 @@
       "discussion": "Have you ever been burned by prematurely deduplicating two functions that later diverged?",
       "speakerNote": "Every piece of knowledge must have a single, unambiguous, authoritative representation.",
       "sourceRef": "Ch 2, Tip 15",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 80,
+        "quote": "DRY—Don’t Repeat Yourself",
+        "sectionTitle": "Topic 9. DRY—The Evils of Duplication",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.524,
+            "w": 0.3031,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 32. Configuration",
+          "page": 284,
+          "cardId": "ch5-t55"
+        },
+        {
+          "label": "Topic 38. Programming by Coincidence",
+          "page": 334
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        }
+      ]
     },
     {
       "id": "ch2-t16",
@@ -234,7 +640,45 @@
       "discussion": "What friction currently stops your team from reusing shared internal libraries?",
       "speakerNote": "If it isn't easy, people won't do it—reusability is a UX problem for developers.",
       "sourceRef": "Ch 2, Tip 16",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 90,
+        "quote": "Make It Easy to Reuse",
+        "sectionTitle": "Topic 9. DRY—The Evils of Duplication",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7683,
+            "w": 0.2371,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 32. Configuration",
+          "page": 284,
+          "cardId": "ch5-t55"
+        },
+        {
+          "label": "Topic 38. Programming by Coincidence",
+          "page": 334
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        }
+      ]
     },
     {
       "id": "ch2-t17",
@@ -248,7 +692,32 @@
       "discussion": "Which module in our system feels least orthogonal—touching it always breaks something surprising?",
       "speakerNote": "Book Analogy: Helicopter Controls—cyclic, collective, and pedals interact in non-orthogonal ways.",
       "sourceRef": "Ch 2, Tip 17",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 94,
+        "quote": "Eliminate Effects Between Unrelated Things",
+        "sectionTitle": "Topic 10. Orthogonality",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.3109,
+            "w": 0.4843,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 3. Software Entropy",
+          "page": 42,
+          "cardId": "ch1-t5"
+        },
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        }
+      ]
     },
     {
       "id": "ch2-t18",
@@ -262,7 +731,50 @@
       "discussion": "What decision felt 'carved in stone' a year ago that you now wish was more reversible?",
       "speakerNote": "Mistakes lie in assuming any decision is final—embrace flexibility.",
       "sourceRef": "Ch 2, Tip 18",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 106,
+        "quote": "There Are No Final Decisions",
+        "sectionTitle": "Topic 11. Reversibility",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.721,
+            "w": 0.3136,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 19. Version Control",
+          "page": 161,
+          "cardId": "ch3-t28"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 51. Pragmatic Starter Kit",
+          "page": 452
+        }
+      ]
     },
     {
       "id": "ch2-t19",
@@ -276,7 +788,50 @@
       "discussion": "Can you think of a trend that added more complexity than value to a project you worked on?",
       "speakerNote": "Don't chase shiny tools when boring, proven technology solves the problem cleanly.",
       "sourceRef": "Ch 2, Tip 19",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 108,
+        "quote": "Forgo Following Fads",
+        "sectionTitle": "Topic 11. Reversibility",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.095,
+            "w": 0.2294,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 19. Version Control",
+          "page": 161,
+          "cardId": "ch3-t28"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 51. Pragmatic Starter Kit",
+          "page": 452
+        }
+      ]
     },
     {
       "id": "ch2-t20",
@@ -290,7 +845,52 @@
       "discussion": "On your next feature, what is the thinnest end-to-end slice you can ship first to de-risk integration?",
       "speakerNote": "Book Analogy: Real tracer ammunition glows so the shooter immediately sees how close they are to the target.",
       "sourceRef": "Ch 2, Tip 20",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 111,
+        "quote": "Use Tracer Bullets to Find the Target",
+        "sectionTitle": "Topic 12. Tracer Bullets",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2314,
+            "w": 0.4079,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 27. Don’t Outrun Your Headlights",
+          "page": 222,
+          "cardId": "ch4-t42"
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        },
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        },
+        {
+          "label": "Topic 50. Coconuts Don’t Cut It",
+          "page": 446
+        },
+        {
+          "label": "Topic 51. Pragmatic Starter Kit",
+          "page": 452
+        },
+        {
+          "label": "Topic 52. Delight Your Users",
+          "page": 462
+        }
+      ]
     },
     {
       "id": "ch2-t21",
@@ -304,7 +904,55 @@
       "discussion": "Has a 'temporary prototype' on your team ever accidentally survived into production for years?",
       "speakerNote": "Book Analogy: Builders don't use the cardboard mockup as the foundation of a skyscraper.",
       "sourceRef": "Ch 2, Tip 21",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 120,
+        "quote": "Prototype to Learn",
+        "sectionTitle": "Topic 13. Prototypes and Post-it Notes",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2068,
+            "w": 0.2071,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 12. Tracer Bullets",
+          "page": 109,
+          "cardId": "ch2-t20"
+        },
+        {
+          "label": "Topic 14. Domain Languages",
+          "page": 124,
+          "cardId": "ch2-t22"
+        },
+        {
+          "label": "Topic 17. Shell Games",
+          "page": 152,
+          "cardId": "ch3-t26"
+        },
+        {
+          "label": "Topic 27. Don’t Outrun Your Headlights",
+          "page": 222,
+          "cardId": "ch4-t42"
+        },
+        {
+          "label": "Topic 37. Listen to Your Lizard Brain",
+          "page": 327,
+          "cardId": "ch7-t61"
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        },
+        {
+          "label": "Topic 52. Delight Your Users",
+          "page": 462
+        }
+      ]
     },
     {
       "id": "ch2-t22",
@@ -318,7 +966,37 @@
       "discussion": "Where in our codebase could cleaner domain vocabulary replace low-level plumbing?",
       "speakerNote": "The closer the code reads to the domain, the easier it is for experts and devs to align.",
       "sourceRef": "Ch 2, Tip 22",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 124,
+        "quote": "Program Close to the Problem Domain",
+        "sectionTitle": "Topic 14. Domain Languages",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7825,
+            "w": 0.4184,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 32. Configuration",
+          "page": 284,
+          "cardId": "ch5-t55"
+        }
+      ]
     },
     {
       "id": "ch2-t23",
@@ -332,7 +1010,31 @@
       "discussion": "Why do developers feel pressured to blurt out an estimate on the spot, and how can we resist that?",
       "speakerNote": "Good estimates prevent nasty surprises—express them as ranges or confidence intervals.",
       "sourceRef": "Ch 2, Tip 23",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 133,
+        "quote": "Estimate to Avoid Surprises",
+        "sectionTitle": "Topic 15. Estimating",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7816,
+            "w": 0.2992,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 7. Communicate!",
+          "page": 63,
+          "cardId": "ch1-t11"
+        },
+        {
+          "label": "Topic 39. Algorithm Speed",
+          "page": 343
+        }
+      ]
     },
     {
       "id": "ch2-t24",
@@ -346,7 +1048,31 @@
       "discussion": "How does your team communicate schedule changes early before a deadline arrives?",
       "speakerNote": "Book Analogy: Eating the Elephant—take one bite at a time and adjust pace based on reality.",
       "sourceRef": "Ch 2, Tip 24",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 140,
+        "quote": "Iterate the Schedule with the Code",
+        "sectionTitle": "Topic 15. Estimating",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6727,
+            "w": 0.3865,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 7. Communicate!",
+          "page": 63,
+          "cardId": "ch1-t11"
+        },
+        {
+          "label": "Topic 39. Algorithm Speed",
+          "page": 343
+        }
+      ]
     },
     {
       "id": "ch3-t25",
@@ -360,7 +1086,37 @@
       "discussion": "What important knowledge on your team is currently trapped inside opaque binary docs or spreadsheets?",
       "speakerNote": "Plain text gives you insurance against obsolescence and unlocks the power of CLI tools.",
       "sourceRef": "Ch 3, Tip 25",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 147,
+        "quote": "Keep Knowledge in Plain Text",
+        "sectionTitle": "Topic 16. The Power of Plain Text",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.3687,
+            "w": 0.3268,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 17. Shell Games",
+          "page": 152,
+          "cardId": "ch3-t26"
+        },
+        {
+          "label": "Topic 21. Text Manipulation",
+          "page": 181,
+          "cardId": "ch3-t35"
+        },
+        {
+          "label": "Topic 32. Configuration",
+          "page": 284,
+          "cardId": "ch5-t55"
+        }
+      ]
     },
     {
       "id": "ch3-t26",
@@ -374,7 +1130,46 @@
       "discussion": "What repetitive GUI task do you do weekly that could be turned into a 3-line shell script?",
       "speakerNote": "Gain command-shell fluency: automate repetitive workflows and customize your shell prompt/aliases.",
       "sourceRef": "Ch 3, Tip 26",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 153,
+        "quote": "Use the Power of Command Shells",
+        "sectionTitle": "Topic 17. Shell Games",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5751,
+            "w": 0.3738,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 16. The Power of Plain Text",
+          "page": 146,
+          "cardId": "ch3-t25"
+        },
+        {
+          "label": "Topic 21. Text Manipulation",
+          "page": 181,
+          "cardId": "ch3-t35"
+        },
+        {
+          "label": "Topic 30. Transforming Programming",
+          "page": 255,
+          "cardId": "ch5-t49"
+        },
+        {
+          "label": "Topic 51. Pragmatic Starter Kit",
+          "page": 452
+        }
+      ]
     },
     {
       "id": "ch3-t27",
@@ -388,7 +1183,27 @@
       "discussion": "What is one editor shortcut or plugin you learned that noticeably sped up your daily workflow?",
       "speakerNote": "Force yourself to stop reaching for the mouse for a week—learn the core keybindings.",
       "sourceRef": "Ch 3, Tip 27",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 156,
+        "quote": "Achieve Editor Fluency",
+        "sectionTitle": "Topic 18. Power Editing",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5363,
+            "w": 0.2509,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 7. Communicate!",
+          "page": 63,
+          "cardId": "ch1-t11"
+        }
+      ]
     },
     {
       "id": "ch3-t28",
@@ -402,7 +1217,35 @@
       "discussion": "Have you ever lost hours of work because a config or script wasn't tracked in Git?",
       "speakerNote": "Even for solo weekend experiments, `git init` takes one second and saves headaches.",
       "sourceRef": "Ch 3, Tip 28",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 163,
+        "quote": "Always Use Version Control",
+        "sectionTitle": "Topic 19. Version Control",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.3536,
+            "w": 0.2975,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 11. Reversibility",
+          "page": 104,
+          "cardId": "ch2-t18"
+        },
+        {
+          "label": "Topic 49. Pragmatic Teams",
+          "page": 437
+        },
+        {
+          "label": "Topic 51. Pragmatic Starter Kit",
+          "page": 452
+        }
+      ]
     },
     {
       "id": "ch3-t29",
@@ -416,7 +1259,26 @@
       "discussion": "How does a blameless debugging culture help engineers surface bugs earlier?",
       "speakerNote": "Adopt a psychology of curiosity rather than defensiveness when investigating failures.",
       "sourceRef": "Ch 3, Tip 29",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 169,
+        "quote": "Fix the Problem, Not the Blame",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4511,
+            "w": 0.3479,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-t30",
@@ -430,7 +1292,26 @@
       "discussion": "What helps you reset mentally when you've been staring at the same bug for two hours?",
       "speakerNote": "A calm mind spots simple typos and missing imports ten times faster.",
       "sourceRef": "Ch 3, Tip 30",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 169,
+        "quote": "Don’t Panic",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7645,
+            "w": 0.1267,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-t31",
@@ -444,7 +1325,26 @@
       "discussion": "When does writing a failing test first feel hardest—and how can you lower that barrier?",
       "speakerNote": "Bonus: the act of constructing a minimal failing test often reveals the bug immediately.",
       "sourceRef": "Ch 3, Tip 31",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 172,
+        "quote": "Failing Test Before Fixing Code",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4018,
+            "w": 0.3412,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-t32",
@@ -458,7 +1358,26 @@
       "discussion": "What's your funniest story of chasing a bug for an hour only to re-read the error message?",
       "speakerNote": "The compiler and runtime are trying to help you—listen carefully.",
       "sourceRef": "Ch 3, Tip 32",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 172,
+        "quote": "Read the Damn Error Message",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.8128,
+            "w": 0.3256,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-concept1",
@@ -472,7 +1391,23 @@
       "discussion": "Who has used `git bisect` or a literal rubber duck recently? Did it work?",
       "speakerNote": "Book Analogy: Explaining to a rubber duck forces you to state things you normally take for granted.",
       "sourceRef": "Ch 3",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 143,
+        "quote": "Binary Chop & Rubber Ducking",
+        "sectionTitle": "Topic 15. Estimating"
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 7. Communicate!",
+          "page": 63,
+          "cardId": "ch1-t11"
+        },
+        {
+          "label": "Topic 39. Algorithm Speed",
+          "page": 343
+        }
+      ]
     },
     {
       "id": "ch3-t33",
@@ -486,7 +1421,26 @@
       "discussion": "When is it actually worth inspecting a third-party library's source code?",
       "speakerNote": "Before blaming the platform, double-check your own inputs, assumptions, and configuration.",
       "sourceRef": "Ch 3, Tip 33",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 178,
+        "quote": "Tip 33",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.1835,
+            "y": 0.1047,
+            "w": 0.0436,
+            "h": 0.0114
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-t34",
@@ -500,7 +1454,26 @@
       "discussion": "How do we balance trusting well-tested code with verifying assumptions during incidents?",
       "speakerNote": "Don't guess in the dark; run a quick experiment and prove it.",
       "sourceRef": "Ch 3, Tip 34",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 179,
+        "quote": "Don’t Assume It—Prove It",
+        "sectionTitle": "Topic 20. Debugging",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2314,
+            "w": 0.2765,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        }
+      ]
     },
     {
       "id": "ch3-t35",
@@ -514,7 +1487,20 @@
       "discussion": "What's your go-to language or CLI combo for quick data wrangling?",
       "speakerNote": "Sharp scripting skills turn tedious hours of manual edits into a 10-second command.",
       "sourceRef": "Ch 3, Tip 35",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 182,
+        "quote": "Learn a Text Manipulation Language",
+        "sectionTitle": "Topic 21. Text Manipulation",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4284,
+            "w": 0.3973,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch3-concept2",
@@ -528,7 +1514,31 @@
       "discussion": "Do you prefer paper notebooks or digital notes (Obsidian, Notion, plain Markdown) for daily dev logs?",
       "speakerNote": "Tip: Date every page and jot down hypotheses while debugging.",
       "sourceRef": "Ch 3",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 145,
+        "quote": "Engineering Daybooks",
+        "sectionTitle": "Topic 15. Estimating",
+        "rects": [
+          {
+            "x": 0.1882,
+            "y": 0.2173,
+            "w": 0.2517,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 7. Communicate!",
+          "page": 63,
+          "cardId": "ch1-t11"
+        },
+        {
+          "label": "Topic 39. Algorithm Speed",
+          "page": 343
+        }
+      ]
     },
     {
       "id": "ch4-t36",
@@ -542,7 +1552,32 @@
       "discussion": "Where do you draw the line between healthy defensive coding and paranoid clutter?",
       "speakerNote": "Defensive coding protects your system from both external chaos and your own future mistakes.",
       "sourceRef": "Ch 4, Tip 36",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 188,
+        "quote": "You Can’t Write Perfect Software",
+        "sectionTitle": "Topic 22. Engineering Daybooks",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.3583,
+            "w": 0.3685,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 6. Your Knowledge Portfolio",
+          "page": 54,
+          "cardId": "ch1-t9"
+        },
+        {
+          "label": "Topic 37. Listen to Your Lizard Brain",
+          "page": 327,
+          "cardId": "ch7-t61"
+        }
+      ]
     },
     {
       "id": "ch4-t37",
@@ -556,7 +1591,47 @@
       "discussion": "Think of a core API in your app—are its preconditions and postconditions explicitly enforced?",
       "speakerNote": "DbC makes responsibilities crystal clear: callers meet preconditions, providers meet postconditions.",
       "sourceRef": "Ch 4, Tip 37",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 195,
+        "quote": "Design with Contracts",
+        "sectionTitle": "Topic 23. Design by Contract",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5259,
+            "w": 0.2391,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        },
+        {
+          "label": "Topic 25. Assertive Programming",
+          "page": 207,
+          "cardId": "ch4-t39"
+        },
+        {
+          "label": "Topic 38. Programming by Coincidence",
+          "page": 334
+        },
+        {
+          "label": "Topic 42. Property-Based Testing",
+          "page": 375
+        },
+        {
+          "label": "Topic 43. Stay Safe Out There",
+          "page": 385
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        }
+      ]
     },
     {
       "id": "ch4-t38",
@@ -570,7 +1645,47 @@
       "discussion": "Have you ever seen a broad `catch (Exception e)` block hide a critical bug for days?",
       "speakerNote": "Crashing early gives you an accurate stack trace right where the invariant broke.",
       "sourceRef": "Ch 4, Tip 38",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 199,
+        "quote": "Crash Early",
+        "sectionTitle": "Topic 23. Design by Contract",
+        "rects": [
+          {
+            "x": 0.3591,
+            "y": 0.1198,
+            "w": 0.1175,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        },
+        {
+          "label": "Topic 25. Assertive Programming",
+          "page": 207,
+          "cardId": "ch4-t39"
+        },
+        {
+          "label": "Topic 38. Programming by Coincidence",
+          "page": 334
+        },
+        {
+          "label": "Topic 42. Property-Based Testing",
+          "page": 375
+        },
+        {
+          "label": "Topic 43. Stay Safe Out There",
+          "page": 385
+        },
+        {
+          "label": "Topic 45. The Requirements Pit",
+          "page": 405
+        }
+      ]
     },
     {
       "id": "ch4-t39",
@@ -584,7 +1699,39 @@
       "discussion": "Why is leaving assertions enabled in production often argued for in this book?",
       "speakerNote": "Rule of thumb: 'It can't happen' is the exact moment to add an assertion.",
       "sourceRef": "Ch 4, Tip 39",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 207,
+        "quote": "Use Assertions to Prevent the Impossible",
+        "sectionTitle": "Topic 25. Assertive Programming",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.684,
+            "w": 0.4456,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 23. Design by Contract",
+          "page": 191,
+          "cardId": "ch4-t37"
+        },
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        },
+        {
+          "label": "Topic 42. Property-Based Testing",
+          "page": 375
+        },
+        {
+          "label": "Topic 43. Stay Safe Out There",
+          "page": 385
+        }
+      ]
     },
     {
       "id": "ch4-t40",
@@ -598,7 +1745,31 @@
       "discussion": "How do modern languages in your stack help you automatically finish what you start?",
       "speakerNote": "Always close resources in reverse order of allocation when dealing with dependent resources.",
       "sourceRef": "Ch 4, Tip 40",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 212,
+        "quote": "Finish What You Start",
+        "sectionTitle": "Topic 26. How to Balance Resources",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5856,
+            "w": 0.2365,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        },
+        {
+          "label": "Topic 30. Transforming Programming",
+          "page": 255,
+          "cardId": "ch5-t49"
+        }
+      ]
     },
     {
       "id": "ch4-t41",
@@ -612,7 +1783,31 @@
       "discussion": "Why do huge functions with variables declared at the top invite subtle state bugs?",
       "speakerNote": "Small scope = fewer interactions = Easier to Change.",
       "sourceRef": "Ch 4, Tip 41",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 216,
+        "quote": "Act Locally",
+        "sectionTitle": "Topic 26. How to Balance Resources",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.1092,
+            "w": 0.1207,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 24. Dead Programs Tell No Lies",
+          "page": 203
+        },
+        {
+          "label": "Topic 30. Transforming Programming",
+          "page": 255,
+          "cardId": "ch5-t49"
+        }
+      ]
     },
     {
       "id": "ch4-t42",
@@ -626,7 +1821,53 @@
       "discussion": "What happens when someone works on a massive branch for two weeks without integrating or getting feedback?",
       "speakerNote": "Book Analogy: Driving at night—don't drive faster than the distance illuminated by your headlights.",
       "sourceRef": "Ch 4, Tip 42",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 223,
+        "quote": "Take Small Steps—Always",
+        "sectionTitle": "Topic 27. Don’t Outrun Your Headlights",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2314,
+            "w": 0.2782,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 12. Tracer Bullets",
+          "page": 109,
+          "cardId": "ch2-t20"
+        },
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        },
+        {
+          "label": "Topic 41. Test to Code",
+          "page": 361
+        },
+        {
+          "label": "Topic 48. The Essence of Agility",
+          "page": 429
+        },
+        {
+          "label": "Topic 50. Coconuts Don’t Cut It",
+          "page": 446
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch4-t43",
@@ -640,7 +1881,53 @@
       "discussion": "What's a 'future-proofing' abstraction you built that ended up never being used?",
       "speakerNote": "Build cleanly for today's known requirements so you can adapt when tomorrow actually arrives.",
       "sourceRef": "Ch 4, Tip 43",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 225,
+        "quote": "Avoid Fortune-Telling",
+        "sectionTitle": "Topic 27. Don’t Outrun Your Headlights",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.1092,
+            "w": 0.2366,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 12. Tracer Bullets",
+          "page": 109,
+          "cardId": "ch2-t20"
+        },
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        },
+        {
+          "label": "Topic 41. Test to Code",
+          "page": 361
+        },
+        {
+          "label": "Topic 48. The Essence of Agility",
+          "page": 429
+        },
+        {
+          "label": "Topic 50. Coconuts Don’t Cut It",
+          "page": 446
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t44",
@@ -654,7 +1941,20 @@
       "discussion": "What are the classic warning signs of tight coupling in your current stack?",
       "speakerNote": "Coupling is like concrete; decoupling is like LEGO bricks.",
       "sourceRef": "Ch 5, Tip 44",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 229,
+        "quote": "Decoupled Code Is Easier to Change",
+        "sectionTitle": "Topic 28. Decoupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.632,
+            "w": 0.3919,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch5-t45",
@@ -668,7 +1968,20 @@
       "discussion": "How does 'Tell, Don't Ask' naturally improve encapsulation?",
       "speakerNote": "Asking for internals leaks structure; telling keeps behavior next to the data it owns.",
       "sourceRef": "Ch 5, Tip 45",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 231,
+        "quote": "Tell, Don’t Ask",
+        "sectionTitle": "Topic 28. Decoupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7787,
+            "w": 0.1628,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch5-t46",
@@ -682,7 +1995,20 @@
       "discussion": "Are fluent builder/pipeline APIs (like `.map().filter().reduce()`) an exception to this rule?",
       "speakerNote": "Yes! Pipelines transform the same conceptual data type; train wrecks dig across unrelated objects.",
       "sourceRef": "Ch 5, Tip 46",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 234,
+        "quote": "Don’t Chain Method Calls",
+        "sectionTitle": "Topic 28. Decoupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2797,
+            "w": 0.2762,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch5-t47",
@@ -696,7 +2022,20 @@
       "discussion": "Where do Singletons hide in modern frameworks, and how can we keep them well-behaved?",
       "speakerNote": "A Singleton is often just a global variable wearing a tuxedo.",
       "sourceRef": "Ch 5, Tip 47",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 236,
+        "quote": "Avoid Global Data",
+        "sectionTitle": "Topic 28. Decoupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.525,
+            "w": 0.1961,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch5-t48",
@@ -710,7 +2049,26 @@
       "discussion": "What global configuration or cache in your app would benefit from a cleaner wrapper API?",
       "speakerNote": "Control access points so you can evolve the internals safely.",
       "sourceRef": "Ch 5, Tip 48",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 237,
+        "quote": "If It’s Important Enough to Be Global, Wrap It in an API",
+        "sectionTitle": "Topic 28. Decoupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4265,
+            "w": 0.5364,
+            "h": 0.0189
+          },
+          {
+            "x": 0.2782,
+            "y": 0.4483,
+            "w": 0.0685,
+            "h": 0.0189
+          }
+        ]
+      }
     },
     {
       "id": "ch5-concept1",
@@ -724,7 +2082,53 @@
       "discussion": "Which of these four patterns would simplify the messiest async workflow in your project?",
       "speakerNote": "Events reflect how the real world actually behaves—responsive and asynchronous.",
       "sourceRef": "Ch 5",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 226,
+        "quote": "Juggling the Real World",
+        "sectionTitle": "Topic 27. Don’t Outrun Your Headlights",
+        "rects": [
+          {
+            "x": 0.1883,
+            "y": 0.7599,
+            "w": 0.2683,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 12. Tracer Bullets",
+          "page": 109,
+          "cardId": "ch2-t20"
+        },
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 40. Refactoring",
+          "page": 354
+        },
+        {
+          "label": "Topic 41. Test to Code",
+          "page": 361
+        },
+        {
+          "label": "Topic 48. The Essence of Agility",
+          "page": 429
+        },
+        {
+          "label": "Topic 50. Coconuts Don’t Cut It",
+          "page": 446
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t49",
@@ -738,7 +2142,53 @@
       "discussion": "Which complex feature in your codebase could be refactored into a clean data pipeline?",
       "speakerNote": "Think Unix pipes: `grep | sort | uniq`. Clear data flow eliminates hidden side effects.",
       "sourceRef": "Ch 5, Tip 49",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 258,
+        "quote": "Programming Is About Code, But Programs Are About Data",
+        "sectionTitle": "Topic 30. Transforming Programming",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2058,
+            "w": 0.5163,
+            "h": 0.0189
+          },
+          {
+            "x": 0.2782,
+            "y": 0.2276,
+            "w": 0.1222,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 17. Shell Games",
+          "page": 152,
+          "cardId": "ch3-t26"
+        },
+        {
+          "label": "Topic 26. How to Balance Resources",
+          "page": 212,
+          "cardId": "ch4-t40"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 35. Actors and Processes",
+          "page": 309,
+          "cardId": "ch6-t59"
+        }
+      ]
     },
     {
       "id": "ch5-t50",
@@ -752,7 +2202,47 @@
       "discussion": "How does reducing hidden state change the way you write unit tests?",
       "speakerNote": "Explicit inputs and outputs beat sneaky shared instance variables.",
       "sourceRef": "Ch 5, Tip 50",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 265,
+        "quote": "Don’t Hoard State; Pass It Around",
+        "sectionTitle": "Topic 30. Transforming Programming",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.0944,
+            "w": 0.3692,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 17. Shell Games",
+          "page": 152,
+          "cardId": "ch3-t26"
+        },
+        {
+          "label": "Topic 26. How to Balance Resources",
+          "page": 212,
+          "cardId": "ch4-t40"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 35. Actors and Processes",
+          "page": 309,
+          "cardId": "ch6-t59"
+        }
+      ]
     },
     {
       "id": "ch5-t51",
@@ -766,7 +2256,37 @@
       "discussion": "Have you ever struggled to refactor a deeply nested inheritance hierarchy?",
       "speakerNote": "Inheritance is the strongest form of coupling in OOP—use it sparingly.",
       "sourceRef": "Ch 5, Tip 51",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 276,
+        "quote": "Don’t Pay Inheritance Tax",
+        "sectionTitle": "Topic 31. Inheritance Tax",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6064,
+            "w": 0.2853,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t52",
@@ -780,7 +2300,37 @@
       "discussion": "Why is 'programming to an interface' so helpful for mocking and swapping providers?",
       "speakerNote": "Interfaces express contracts without dragging along fragile parent state.",
       "sourceRef": "Ch 5, Tip 52",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 278,
+        "quote": "Prefer Interfaces to Express Polymorphism",
+        "sectionTitle": "Topic 31. Inheritance Tax",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6197,
+            "w": 0.4661,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t53",
@@ -794,7 +2344,37 @@
       "discussion": "Give an example where swapping an `extends` for a composed helper made code much simpler.",
       "speakerNote": "Delegation keeps APIs small and protects you from leaking unwanted parent methods.",
       "sourceRef": "Ch 5, Tip 53",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 279,
+        "quote": "Delegate to Services: Has-A Trumps Is-A",
+        "sectionTitle": "Topic 31. Inheritance Tax",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7115,
+            "w": 0.4385,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t54",
@@ -808,7 +2388,37 @@
       "discussion": "How does your primary language support sharing behavior without inheritance (traits, mixins, hooks)?",
       "speakerNote": "Think of mixins as capability stickers: `Comparable`, `Serializable`, `Loggable`.",
       "sourceRef": "Ch 5, Tip 54",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 282,
+        "quote": "Use Mixins to Share Functionality",
+        "sectionTitle": "Topic 31. Inheritance Tax",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.7115,
+            "w": 0.3632,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 8. The Essence of Good Design",
+          "page": 75,
+          "cardId": "ch2-t14"
+        },
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch5-t55",
@@ -822,7 +2432,48 @@
       "discussion": "What's the risk of turning *too* many things into configuration flags?",
       "speakerNote": "Dynamic configuration lets your app adapt without recompiling or redeploying.",
       "sourceRef": "Ch 5, Tip 55",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 284,
+        "quote": "Parameterize Your App Using External Configuration",
+        "sectionTitle": "Topic 32. Configuration",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.5373,
+            "w": 0.4257,
+            "h": 0.0189
+          },
+          {
+            "x": 0.2782,
+            "y": 0.559,
+            "w": 0.1485,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 9. DRY—The Evils of Duplication",
+          "page": 79,
+          "cardId": "ch2-t15"
+        },
+        {
+          "label": "Topic 14. Domain Languages",
+          "page": 124,
+          "cardId": "ch2-t22"
+        },
+        {
+          "label": "Topic 16. The Power of Plain Text",
+          "page": 146,
+          "cardId": "ch3-t25"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch6-concept1",
@@ -836,7 +2487,34 @@
       "discussion": "Can a single-core machine run concurrent software? What about parallel software?",
       "speakerNote": "Concurrency is software architecture; parallelism is hardware execution.",
       "sourceRef": "Ch 6",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 289,
+        "quote": "Concurrency vs. Parallelism",
+        "sectionTitle": "Topic 32. Configuration"
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 9. DRY—The Evils of Duplication",
+          "page": 79,
+          "cardId": "ch2-t15"
+        },
+        {
+          "label": "Topic 14. Domain Languages",
+          "page": 124,
+          "cardId": "ch2-t22"
+        },
+        {
+          "label": "Topic 16. The Power of Plain Text",
+          "page": 146,
+          "cardId": "ch3-t25"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch6-t56",
@@ -850,7 +2528,42 @@
       "discussion": "Think of a morning routine or CI/CD pipeline: which sequential steps could safely run in parallel?",
       "speakerNote": "Breaking temporal coupling improves both speed and flexibility.",
       "sourceRef": "Ch 6, Tip 56",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 293,
+        "quote": "Analyze Workflow to Improve Concurrency",
+        "sectionTitle": "Topic 33. Breaking Temporal Coupling",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.3602,
+            "w": 0.4663,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 26. How to Balance Resources",
+          "page": 212,
+          "cardId": "ch4-t40"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 36. Blackboards",
+          "page": 317,
+          "cardId": "ch6-t60"
+        }
+      ]
     },
     {
       "id": "ch6-t57",
@@ -864,7 +2577,48 @@
       "discussion": "What's your team's favorite tool for eliminating shared state bugs (immutability, transactions, locks)?",
       "speakerNote": "Book Analogy: The Pie Case—two waiters check '1 slice left', both sell it to different customers!",
       "sourceRef": "Ch 6, Tip 57",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 291,
+        "quote": "Shared State Is Incorrect State",
+        "sectionTitle": "Topic 32. Configuration",
+        "rects": [
+          {
+            "x": 0.7052,
+            "y": 0.1695,
+            "w": 0.0785,
+            "h": 0.0189
+          },
+          {
+            "x": 0.1483,
+            "y": 0.1941,
+            "w": 0.2525,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 9. DRY—The Evils of Duplication",
+          "page": 79,
+          "cardId": "ch2-t15"
+        },
+        {
+          "label": "Topic 14. Domain Languages",
+          "page": 124,
+          "cardId": "ch2-t22"
+        },
+        {
+          "label": "Topic 16. The Power of Plain Text",
+          "page": 146,
+          "cardId": "ch3-t25"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        }
+      ]
     },
     {
       "id": "ch6-t58",
@@ -878,7 +2632,36 @@
       "discussion": "What's the spookiest 'random' flaky test or production bug you've ever tracked down?",
       "speakerNote": "Never dismiss intermittent failures as 'cosmic rays'—they're usually real timing bugs.",
       "sourceRef": "Ch 6, Tip 58",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 307,
+        "quote": "Random Failures Are Often Concurrency Issues",
+        "sectionTitle": "Topic 34. Shared State Is Incorrect State",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2058,
+            "w": 0.51,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 10. Orthogonality",
+          "page": 92,
+          "cardId": "ch2-t17"
+        },
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 38. Programming by Coincidence",
+          "page": 334
+        }
+      ]
     },
     {
       "id": "ch6-t59",
@@ -892,7 +2675,37 @@
       "discussion": "How does thinking in actors resemble microservices communicating over message queues?",
       "speakerNote": "No shared state means no mutexes, no deadlocks from lock ordering, and clean horizontal scaling.",
       "sourceRef": "Ch 6, Tip 59",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 310,
+        "quote": "Use Actors For Concurrency Without Shared State",
+        "sectionTitle": "Topic 35. Actors and Processes",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.6736,
+            "w": 0.5436,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 30. Transforming Programming",
+          "page": 255,
+          "cardId": "ch5-t49"
+        },
+        {
+          "label": "Topic 36. Blackboards",
+          "page": 317,
+          "cardId": "ch6-t60"
+        }
+      ]
     },
     {
       "id": "ch6-t60",
@@ -906,7 +2719,41 @@
       "discussion": "Where do you see Blackboard-style architectures in modern systems (Kafka event logs, pub/sub)?",
       "speakerNote": "Book Analogy: Humpty Dumpty—detectives, doctors, and analysts all post clues on one shared board.",
       "sourceRef": "Ch 6, Tip 60",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 321,
+        "quote": "Use Blackboards to Coordinate Workflow",
+        "sectionTitle": "Topic 36. Blackboards",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.4274,
+            "w": 0.4466,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 28. Decoupling",
+          "page": 228,
+          "cardId": "ch5-t44"
+        },
+        {
+          "label": "Topic 29. Juggling the Real World",
+          "page": 239
+        },
+        {
+          "label": "Topic 33. Breaking Temporal Coupling",
+          "page": 292,
+          "cardId": "ch6-t56"
+        },
+        {
+          "label": "Topic 35. Actors and Processes",
+          "page": 309,
+          "cardId": "ch6-t59"
+        }
+      ]
     },
     {
       "id": "ch7-t61",
@@ -920,7 +2767,36 @@
       "discussion": "When has a 'gut feeling' while coding saved you from shipping a messy design?",
       "speakerNote": "Tip: If coding feels like fighting yourself, stop—something in the design wants to be simpler.",
       "sourceRef": "Ch 7, Tip 61",
-      "tags": []
+      "tags": [],
+      "pdfAnchor": {
+        "page": 330,
+        "quote": "Listen to Your Inner Lizard",
+        "sectionTitle": "Topic 37. Listen to Your Lizard Brain",
+        "rects": [
+          {
+            "x": 0.2782,
+            "y": 0.2134,
+            "w": 0.2916,
+            "h": 0.0189
+          }
+        ]
+      },
+      "relatedSections": [
+        {
+          "label": "Topic 13. Prototypes and Post-it Notes",
+          "page": 118,
+          "cardId": "ch2-t21"
+        },
+        {
+          "label": "Topic 22. Engineering Daybooks",
+          "page": 185,
+          "cardId": "ch4-t36"
+        },
+        {
+          "label": "Topic 46. Solving Impossible Puzzles",
+          "page": 418
+        }
+      ]
     }
   ]
 }

@@ -12,6 +12,7 @@ VALID_CHAPTER_STATUSES = {"completed", "in_progress", "upcoming"}
 VALID_CAPTURE_SOURCES = {"pdf-highlight", "live-app", "manual"}
 VALID_CAPTURE_STATUSES = {"new", "curated", "skipped"}
 VALID_CARD_STYLES = {"concept", "scenario", "vocab"}
+VALID_HINT_KINDS = {"stop", "swap", "tip", "question"}
 
 
 class SchemaError(ValueError):
@@ -91,6 +92,19 @@ def validate_book_yaml(data: Any, path: str = "book.yaml") -> None:
         _require_enum(c, "status", VALID_CHAPTER_STATUSES, path, f"chapters[{idx}]")
 
 
+def _validate_rects_list(rects: Any, path: str, label: str) -> None:
+    if not isinstance(rects, list):
+        raise SchemaError(f"{path}: {label}.rects must be a list")
+    for r_idx, rect in enumerate(rects):
+        r = _require_dict(rect, path, f"{label}.rects[{r_idx}]")
+        for coord in ("x", "y", "w", "h"):
+            val = r.get(coord)
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                raise SchemaError(f"{path}: {label}.rects[{r_idx}].{coord} must be a number")
+            if not (0.0 <= float(val) <= 1.0):
+                raise SchemaError(f"{path}: {label}.rects[{r_idx}].{coord} must be in [0.0, 1.0], got {val!r}")
+
+
 def validate_captures_json(data: Any, path: str = "captures.json") -> None:
     root = _require_dict(data, path, "root")
     _require_str(root, "book", path, "captures")
@@ -114,19 +128,7 @@ def validate_captures_json(data: Any, path: str = "captures.json") -> None:
         _require_enum(c, "source", VALID_CAPTURE_SOURCES, path, f"captures[{idx}]")
         _require_enum(c, "status", VALID_CAPTURE_STATUSES, path, f"captures[{idx}]")
         if "rects" in c and c["rects"] is not None:
-            rects = c["rects"]
-            if not isinstance(rects, list):
-                raise SchemaError(f"{path}: captures[{idx}].rects must be a list")
-            for r_idx, rect in enumerate(rects):
-                r = _require_dict(rect, path, f"captures[{idx}].rects[{r_idx}]")
-                for coord in ("x", "y", "w", "h"):
-                    val = r.get(coord)
-                    if isinstance(val, bool) or not isinstance(val, (int, float)):
-                        raise SchemaError(f"{path}: captures[{idx}].rects[{r_idx}].{coord} must be a number")
-                    if not (0.0 <= float(val) <= 1.0):
-                        raise SchemaError(
-                            f"{path}: captures[{idx}].rects[{r_idx}].{coord} must be in [0.0, 1.0], got {val!r}"
-                        )
+            _validate_rects_list(c["rects"], path, f"captures[{idx}]")
 
 
 def validate_glossary_json(data: Any, path: str = "glossary.json") -> None:
@@ -196,6 +198,48 @@ def validate_cards_json(data: Any, path: str = "cards.json") -> None:
         if "tags" in c:
             if not isinstance(c["tags"], list) or not all(isinstance(t, str) for t in c["tags"]):
                 raise SchemaError(f"{path}: cards[{idx}].tags must be a list of strings")
+        if "pdfAnchor" in c and c["pdfAnchor"] is not None:
+            anchor = _require_dict(c["pdfAnchor"], path, f"cards[{idx}].pdfAnchor")
+            _require_int(anchor, "page", path, f"cards[{idx}].pdfAnchor")
+            if "quote" in anchor:
+                _require_str(anchor, "quote", path, f"cards[{idx}].pdfAnchor", allow_empty=True)
+            if "sectionTitle" in anchor:
+                _require_str(anchor, "sectionTitle", path, f"cards[{idx}].pdfAnchor", allow_empty=True)
+            if "rects" in anchor and anchor["rects"] is not None:
+                _validate_rects_list(anchor["rects"], path, f"cards[{idx}].pdfAnchor")
+        if "relatedSections" in c and c["relatedSections"] is not None:
+            rel_list = c["relatedSections"]
+            if not isinstance(rel_list, list):
+                raise SchemaError(f"{path}: cards[{idx}].relatedSections must be a list")
+            for r_idx, rel in enumerate(rel_list):
+                item_rel = _require_dict(rel, path, f"cards[{idx}].relatedSections[{r_idx}]")
+                _require_str(item_rel, "label", path, f"cards[{idx}].relatedSections[{r_idx}]")
+                _require_int(item_rel, "page", path, f"cards[{idx}].relatedSections[{r_idx}]")
+                if "cardId" in item_rel and item_rel["cardId"] is not None:
+                    _require_str(item_rel, "cardId", path, f"cards[{idx}].relatedSections[{r_idx}]", allow_empty=True)
+
+
+def validate_reading_hints_json(data: Any, path: str = "reading-hints.json") -> None:
+    root = _require_dict(data, path, "root")
+    _require_str(root, "book", path, "readingHints")
+    hints = root.get("hints")
+    if not isinstance(hints, list):
+        raise SchemaError(f"{path}: hints must be a list")
+    seen_ids: set[str] = set()
+    for idx, item in enumerate(hints):
+        h = _require_dict(item, path, f"hints[{idx}]")
+        hid = _require_str(h, "id", path, f"hints[{idx}]")
+        if hid in seen_ids:
+            raise SchemaError(f"{path}: duplicate hint id {hid!r}")
+        seen_ids.add(hid)
+        _require_int(h, "page", path, f"hints[{idx}]")
+        _require_enum(h, "kind", VALID_HINT_KINDS, path, f"hints[{idx}]")
+        _require_str(h, "title", path, f"hints[{idx}]")
+        _require_str(h, "body", path, f"hints[{idx}]", allow_empty=True)
+        if "y" in h and h["y"] is not None:
+            yv = h["y"]
+            if isinstance(yv, bool) or not isinstance(yv, (int, float)) or not (0.0 <= float(yv) <= 1.0):
+                raise SchemaError(f"{path}: hints[{idx}].y must be a number in [0.0, 1.0]")
 
 
 def load_yaml(path: Path) -> Any:
@@ -233,6 +277,11 @@ def validate_repo(root: Path) -> list[Path]:
         if cards_path.exists():
             validate_cards_json(load_json(cards_path), str(cards_path))
             checked.append(cards_path)
+
+        hints_path = track_dir / "reading-hints.json"
+        if hints_path.exists():
+            validate_reading_hints_json(load_json(hints_path), str(hints_path))
+            checked.append(hints_path)
 
         sessions_dir = track_dir / "sessions"
         if sessions_dir.exists():

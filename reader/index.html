@@ -101,6 +101,14 @@
           <span>🔦</span><span class="kbd">L</span>
         </button>
 
+        <button id="hintsToggleBtn" title="Toggle PDF Reading Hints & Card Pins (H)" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-teal text-xs text-jb-teal transition">
+          <span>Hints</span><span class="kbd">H</span>
+        </button>
+
+        <button id="addHintBtn" title="Drop a Reading Stop / Hint on this page (I)" class="hidden lg:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-jb-elevated border border-jb-border hover:border-jb-amber text-xs text-jb-bright transition">
+          <span>+ Stop</span><span class="kbd">I</span>
+        </button>
+
         <button id="activeReaderPill" title="Advance to Next Reader (R)" class="hidden xl:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-500/15 border border-teal-500/35 text-jb-teal text-xs font-semibold hover:bg-teal-500/25 transition">
           <span>🎙</span>
           <span id="activeReaderName">Set readers</span>
@@ -150,19 +158,19 @@
 
     <!-- COLLAPSIBLE RIGHT SIDEBAR -->
     <aside id="sessionSidebar" class="w-80 xl:w-96 shrink-0 border-l border-jb-border bg-jb-surface flex flex-col min-h-0">
-      <!-- Sidebar Tabs with Explicit Shortcut Keys 1 / 2 / 3 -->
+      <!-- Sidebar Tabs with Unambiguous Keys W / C / Q (never collides with Spotlight 1-5!) -->
       <div class="grid grid-cols-3 border-b border-jb-border text-xs font-semibold">
         <button data-tab="words" class="sidebar-tab py-2.5 flex items-center justify-center gap-1 border-b-2 border-jb-amber text-jb-amber transition">
           <span>Words (<span id="wordsCountBadge">0</span>)</span>
-          <span class="kbd">1</span>
+          <span class="kbd">W</span>
         </button>
         <button data-tab="cards" class="sidebar-tab py-2.5 flex items-center justify-center gap-1 border-b-2 border-transparent text-jb-muted hover:text-jb-bright transition">
           <span>Cards</span>
-          <span class="kbd">2</span>
+          <span class="kbd">C</span>
         </button>
         <button data-tab="session" class="sidebar-tab py-2.5 flex items-center justify-center gap-1 border-b-2 border-transparent text-jb-muted hover:text-jb-bright transition">
           <span>Timer</span>
-          <span class="kbd">3</span>
+          <span class="kbd">Q</span>
         </button>
       </div>
 
@@ -201,12 +209,18 @@
           </a>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex items-center gap-1.5 text-xs text-jb-text cursor-pointer">
-            <input id="cardsThisChapterOnly" type="checkbox" checked class="accent-amber-500 rounded" />
-            <span id="cardsChapterFilterLabel">Current Chapter only</span>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-jb-text cursor-pointer">
+              <input id="cardsThisChapterOnly" type="checkbox" checked class="accent-amber-500 rounded" />
+              <span id="cardsChapterFilterLabel">Current Chapter only</span>
+            </label>
+            <span id="miniCardCounter" class="font-mono text-[11px] text-jb-muted">0 / 0</span>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-jb-muted cursor-pointer">
+            <input id="cardsAutoSyncPdf" type="checkbox" checked class="accent-teal-500 rounded" />
+            <span>Auto-scroll PDF to card's linked section</span>
           </label>
-          <span id="miniCardCounter" class="font-mono text-[11px] text-jb-muted">0 / 0</span>
         </div>
 
         <div id="miniCardEmpty" class="hidden rounded-xl bg-jb-elevated border border-jb-border p-5 text-center text-xs text-jb-muted">
@@ -226,6 +240,18 @@
                 <div class="text-[10px] font-bold uppercase tracking-wider text-jb-teal mb-1">Teach-Back / Discussion</div>
                 <p id="miniCardDiscussion" class="text-xs text-jb-bright leading-relaxed"></p>
               </div>
+            </div>
+          </div>
+
+          <!-- Deterministic Passage Link + Related Sections -->
+          <div id="miniCardAnchorBox" class="hidden rounded-xl bg-jb-elevated border border-jb-border p-3 space-y-2">
+            <button id="miniJumpToPassageBtn" title="Scroll PDF directly to this card's exact passage (O)" class="w-full py-1.5 px-2.5 rounded-lg border border-teal-500/45 bg-teal-500/15 hover:bg-teal-500/25 text-jb-teal text-xs font-bold flex items-center justify-between gap-2 transition">
+              <span id="miniAnchorLabel" class="truncate">📍 Jump to passage</span>
+              <span class="kbd">O</span>
+            </button>
+            <div id="miniRelatedBox" class="hidden space-y-1.5 pt-1 border-t border-jb-border">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-jb-muted">Connected Sections in Book</div>
+              <div id="miniRelatedList" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
 

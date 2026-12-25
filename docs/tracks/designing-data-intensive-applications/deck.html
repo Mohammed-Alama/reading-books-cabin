@@ -349,6 +349,13 @@
                 <span class="text-[11px] font-bold uppercase tracking-wider text-jb-amber">Speaker Note · Book Analogy:</span>
                 <p id="backSpeakerNote" class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed"></p>
               </div>
+              <div id="cardBookLinksBox" class="hidden rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] px-4 py-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span id="cardPassageRef" class="text-xs font-mono text-jb-teal"></span>
+                  <a id="cardOpenInBookBtn" href="/" class="hidden px-2.5 py-1 rounded-lg border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-jb-amber text-xs font-bold transition">📖 Open Passage in Book</a>
+                </div>
+                <div id="cardRelatedRow" class="hidden flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border-color)]"></div>
+              </div>
             </div>
 
             <div class="flex items-center justify-between text-xs text-jb-muted border-t border-[var(--border-color)] pt-3">
@@ -526,6 +533,10 @@
       backDiscussion: document.getElementById('backDiscussion'),
       backSpeakerNote: document.getElementById('backSpeakerNote'),
       speakerNoteBox: document.getElementById('speakerNoteBox'),
+      cardBookLinksBox: document.getElementById('cardBookLinksBox'),
+      cardPassageRef: document.getElementById('cardPassageRef'),
+      cardOpenInBookBtn: document.getElementById('cardOpenInBookBtn'),
+      cardRelatedRow: document.getElementById('cardRelatedRow'),
       searchInput: document.getElementById('searchInput'),
       chapterFilter: document.getElementById('chapterFilter'),
       newChapter: document.getElementById('newChapter'),
@@ -693,6 +704,45 @@
         el.speakerNoteBox.classList.remove('hidden');
       } else {
         el.speakerNoteBox.classList.add('hidden');
+      }
+
+      // Deterministic PDF Passage Link & Related Sections
+      const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+      const anchor = card.pdfAnchor;
+      const related = Array.isArray(card.relatedSections) ? card.relatedSections : [];
+      if ((anchor && anchor.page) || related.length) {
+        el.cardBookLinksBox.classList.remove('hidden');
+        if (anchor && anchor.page) {
+          el.cardPassageRef.textContent = `Book Passage: p.${anchor.page}${anchor.sectionTitle ? ` · ${anchor.sectionTitle}` : ''}`;
+          if (isLocal) {
+            el.cardOpenInBookBtn.href = `/?book=${encodeURIComponent(BOOK_SLUG)}&page=${anchor.page}&card=${encodeURIComponent(card.id)}`;
+            el.cardOpenInBookBtn.classList.remove('hidden');
+            el.cardOpenInBookBtn.addEventListener('click', (e) => e.stopPropagation());
+          } else {
+            el.cardOpenInBookBtn.classList.add('hidden');
+          }
+        } else {
+          el.cardPassageRef.textContent = '';
+          el.cardOpenInBookBtn.classList.add('hidden');
+        }
+        if (related.length) {
+          el.cardRelatedRow.classList.remove('hidden');
+          el.cardRelatedRow.classList.add('flex');
+          el.cardRelatedRow.innerHTML = '<span class="text-[10px] font-bold uppercase tracking-wider text-jb-muted mr-1">Related:</span>' +
+            related.map((r) => {
+              const label = `${r.label} (p.${r.page})`;
+              if (isLocal) {
+                const href = `/?book=${encodeURIComponent(BOOK_SLUG)}&page=${r.page}${r.cardId ? `&card=${encodeURIComponent(r.cardId)}` : ''}`;
+                return `<a href="${href}" onclick="event.stopPropagation()" class="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-jb-amber text-[11px] text-[var(--text-primary)] transition">${label}</a>`;
+              }
+              return `<span class="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-color)] text-[11px] text-jb-muted">${label}</span>`;
+            }).join('');
+        } else {
+          el.cardRelatedRow.classList.add('hidden');
+          el.cardRelatedRow.classList.remove('flex');
+        }
+      } else {
+        el.cardBookLinksBox.classList.add('hidden');
       }
 
       const st = cardStatus[card.id];

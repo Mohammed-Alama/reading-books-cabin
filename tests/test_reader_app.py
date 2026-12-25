@@ -161,6 +161,30 @@ def test_serves_google_tts_and_attached_full_deck_site(live_server):
     assert exc.value.code in (400, 404)
 
 
+def test_hints_crud_endpoints(live_server):
+    base, _ = live_server
+    status, _, body = _request(f"{base}/api/tracks/demo-book/hints")
+    assert status == 200
+    assert json.loads(body)["hints"] == []
+
+    status, _, body = _request(
+        f"{base}/api/tracks/demo-book/hints",
+        method="POST",
+        payload={"page": 2, "kind": "stop", "title": "Teach-Back Stop", "body": "Explain orthogonality."},
+    )
+    assert status == 201
+    hid = json.loads(body)["hint"]["id"]
+
+    status, _, body = _request(f"{base}/api/tracks/demo-book/hints")
+    assert len(json.loads(body)["hints"]) == 1
+
+    enc = urllib.parse.quote(hid, safe="")
+    status, _, _ = _request(f"{base}/api/tracks/demo-book/hints/{enc}", method="DELETE")
+    assert status == 200
+    status, _, body = _request(f"{base}/api/tracks/demo-book/hints")
+    assert json.loads(body)["hints"] == []
+
+
 def test_reader_frontend_dom_bindings_are_complete():
     import re
 

@@ -25,6 +25,8 @@ const el = {
   spotlightFasterBtn: document.getElementById('spotlightFasterBtn'),
   spotlightMouseBtn: document.getElementById('spotlightMouseBtn'),
   spotlightCloseBtn: document.getElementById('spotlightCloseBtn'),
+  hintsToggleBtn: document.getElementById('hintsToggleBtn'),
+  addHintBtn: document.getElementById('addHintBtn'),
   activeReaderPill: document.getElementById('activeReaderPill'),
   activeReaderName: document.getElementById('activeReaderName'),
   headerTimerBtn: document.getElementById('headerTimerBtn'),
@@ -49,6 +51,7 @@ const el = {
   wordsEmptyState: document.getElementById('wordsEmptyState'),
   wordsList: document.getElementById('wordsList'),
   cardsThisChapterOnly: document.getElementById('cardsThisChapterOnly'),
+  cardsAutoSyncPdf: document.getElementById('cardsAutoSyncPdf'),
   cardsChapterFilterLabel: document.getElementById('cardsChapterFilterLabel'),
   miniCardCounter: document.getElementById('miniCardCounter'),
   miniCardEmpty: document.getElementById('miniCardEmpty'),
@@ -60,6 +63,11 @@ const el = {
   miniCardBack: document.getElementById('miniCardBack'),
   miniCardAnswer: document.getElementById('miniCardAnswer'),
   miniCardDiscussion: document.getElementById('miniCardDiscussion'),
+  miniCardAnchorBox: document.getElementById('miniCardAnchorBox'),
+  miniJumpToPassageBtn: document.getElementById('miniJumpToPassageBtn'),
+  miniAnchorLabel: document.getElementById('miniAnchorLabel'),
+  miniRelatedBox: document.getElementById('miniRelatedBox'),
+  miniRelatedList: document.getElementById('miniRelatedList'),
   miniPrevBtn: document.getElementById('miniPrevBtn'),
   miniFlipBtn: document.getElementById('miniFlipBtn'),
   miniNextBtn: document.getElementById('miniNextBtn'),
@@ -95,9 +103,12 @@ const appState = {
   pdfTheme: 'dark',
   captures: [],
   allCards: [],
+  readingHints: [],
+  hintsVisible: true,
   filteredCards: [],
   cardIndex: 0,
   cardFlipped: false,
+  activeSidebarTab: 'words',
   spotlightOn: false,
   spotlightPlaying: false,
   spotlightSpeed: 2,
@@ -139,6 +150,8 @@ const viewer = new PdfViewer({
     scheduleStateSave();
   },
   onHighlightClick: (item, rect) => openExistingCapturePopover(item, rect),
+  onCardAnchorClick: (card) => openCardInSidebar(card, false),
+  onHintClick: (hint) => handleHintClick(hint),
 });
 
 function showToast(msg) {
@@ -468,7 +481,7 @@ async function selectTrack(slug, savedState = {}) {
   appState.page = Math.max(1, initialPage);
   appState.scale = sameBookSaved && savedState.zoom ? Number(savedState.zoom) : appState.scale;
 
-  await Promise.all([loadSessionCaptures(), loadTrackCards()]);
+  await Promise.all([loadSessionCaptures(), loadTrackCards(), loadTrackHints()]);
 
   if (!track.pdfAvailable) {
     el.pdfPagesContainer.classList.add('hidden');
@@ -494,6 +507,7 @@ async function selectTrack(slug, savedState = {}) {
     appState.page = Math.min(appState.page, numPages);
     el.pdfLoadingBanner.classList.add('hidden');
     viewer.setCaptures(appState.captures);
+    viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
     syncPageIndicators(appState.page);
   } catch (err) {
     el.pdfLoadingBanner.classList.add('hidden');
@@ -537,6 +551,64 @@ async function loadTrackCards() {
   const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/cards`);
   appState.allCards = data.cards || [];
   refreshMiniCards();
+  viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
+}
+
+async function loadTrackHints() {
+  if (!appState.activeTrack) return;
+  const data = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/hints`);
+  appState.readingHints = data.hints || [];
+  viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
+}
+
+function toggleHintsVisibility() {
+  appState.hintsVisible = !appState.hintsVisible;
+  document.body.classList.toggle('hints-hidden', !appState.hintsVisible);
+  el.hintsToggleBtn.classList.toggle('border-jb-teal', appState.hintsVisible);
+  el.hintsToggleBtn.classList.toggle('text-jb-teal', appState.hintsVisible);
+  el.hintsToggleBtn.classList.toggle('border-jb-border', !appState.hintsVisible);
+  el.hintsToggleBtn.classList.toggle('text-jb-muted', !appState.hintsVisible);
+  showToast(appState.hintsVisible ? 'PDF Reading Hints ON' : 'PDF Reading Hints OFF');
+}
+
+async function promptAddReadingHint() {
+  if (!appState.activeTrack) return;
+  const title = window.prompt(`Add reading stop/hint on page ${appState.page} (e.g. "Pause & teach back DRY"):`);
+  if (!title || !title.trim()) return;
+  const kindRaw = (window.prompt('Hint type: stop | swap | tip | question', 'stop') || 'stop').trim().toLowerCase();
+  const kind = ['stop', 'swap', 'tip', 'question'].includes(kindRaw) ? kindRaw : 'stop';
+  const body = window.prompt('Optional facilitator note / question:', '') || '';
+  try {
+    const res = await apiJson(`/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/hints`, {
+      method: 'POST',
+      body: JSON.stringify({ page: appState.page, kind, title: title.trim(), body: body.trim(), y: 0.08 }),
+    });
+    appState.readingHints = appState.readingHints.filter((h) => h.id !== res.hint.id);
+    appState.readingHints.push(res.hint);
+    viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
+    showToast(`Added ${kind} hint on p.${appState.page}`);
+  } catch (err) {
+    showToast(`Failed to add hint: ${err.message}`);
+  }
+}
+
+async function handleHintClick(hint) {
+  if (appState.spotlightPlaying) stopSpotlightAuto(true);
+  const msg = `${hint.title}${hint.body ? `\n\n${hint.body}` : ''}\n\nPress OK to keep, or Cancel to delete this hint.`;
+  const keep = window.confirm(msg);
+  if (!keep && appState.activeTrack) {
+    try {
+      await apiJson(
+        `/api/tracks/${encodeURIComponent(appState.activeTrack.slug)}/hints/${encodeURIComponent(hint.id)}`,
+        { method: 'DELETE' }
+      );
+      appState.readingHints = appState.readingHints.filter((h) => h.id !== hint.id);
+      viewer.setCardsAndHints(appState.allCards, appState.readingHints, currentMiniCardId());
+      showToast('Hint removed');
+    } catch (err) {
+      showToast(`Delete failed: ${err.message}`);
+    }
+  }
 }
 
 // =========================================================================
@@ -708,13 +780,53 @@ function renderWordsList() {
 // =========================================================================
 // SIDEBAR: CHAPTER FLASHCARDS
 // =========================================================================
-function refreshMiniCards() {
+function currentMiniCardId() {
+  const card = appState.filteredCards[appState.cardIndex];
+  return card ? card.id : null;
+}
+
+function jumpToCardPassage(card, behavior = 'smooth') {
+  if (!card || !card.pdfAnchor || !card.pdfAnchor.page) {
+    showToast('No linked PDF page on this card yet');
+    return;
+  }
+  const targetPage = Number(card.pdfAnchor.page);
+  goToPage(targetPage, behavior);
+  viewer.highlightCardAnchor(card.id, targetPage);
+  showToast(`Jumped to p.${targetPage} · ${card.pdfAnchor.sectionTitle || card.tipName}`);
+}
+
+function openCardInSidebar(card, scrollToPassage = true) {
+  if (!card) return;
+  document.body.classList.remove('zen-mode', 'sidebar-collapsed');
+  switchSidebarTab('cards');
+  let idx = appState.filteredCards.findIndex((c) => c.id === card.id);
+  if (idx < 0) {
+    el.cardsThisChapterOnly.checked = false;
+    appState.filteredCards = [...appState.allCards];
+    idx = appState.filteredCards.findIndex((c) => c.id === card.id);
+  }
+  if (idx >= 0) {
+    appState.cardIndex = idx;
+    appState.cardFlipped = false;
+    renderMiniCard();
+    if (scrollToPassage) jumpToCardPassage(card, 'smooth');
+    else if (card.pdfAnchor?.page) viewer.highlightCardAnchor(card.id, Number(card.pdfAnchor.page));
+  }
+}
+
+function refreshMiniCards(preserveCardId = null) {
   const chNum = appState.activeTrack ? inferChapterForPage(appState.activeTrack, appState.page) : 1;
   const onlyCurrent = el.cardsThisChapterOnly.checked;
   appState.filteredCards = onlyCurrent
     ? appState.allCards.filter((c) => Number(c.chapter) === Number(chNum))
     : [...appState.allCards];
-  appState.cardIndex = 0;
+  if (preserveCardId) {
+    const found = appState.filteredCards.findIndex((c) => c.id === preserveCardId);
+    appState.cardIndex = found >= 0 ? found : 0;
+  } else {
+    appState.cardIndex = 0;
+  }
   appState.cardFlipped = false;
   renderMiniCard();
 }
@@ -734,6 +846,41 @@ function renderMiniCard() {
   el.miniCardDiscussion.textContent = card.discussion || 'How does this apply to your work?';
   el.miniCardBack.classList.toggle('hidden', !appState.cardFlipped);
   el.miniCardFaceHint.textContent = appState.cardFlipped ? 'Showing answer (X)' : 'Flip (X)';
+
+  // Render deterministic PDF Anchor + Related Sections
+  const anchor = card.pdfAnchor;
+  const related = Array.isArray(card.relatedSections) ? card.relatedSections : [];
+  if (anchor && anchor.page) {
+    el.miniCardAnchorBox.classList.remove('hidden');
+    const secLabel = anchor.sectionTitle ? ` · ${anchor.sectionTitle}` : '';
+    el.miniAnchorLabel.textContent = `📍 p.${anchor.page}${secLabel}`;
+  } else {
+    el.miniCardAnchorBox.classList.add('hidden');
+  }
+
+  if (related.length) {
+    el.miniRelatedBox.classList.remove('hidden');
+    el.miniRelatedList.innerHTML = related.map((rel, idx) => `
+      <button type="button" data-rel-idx="${idx}" class="px-2 py-1 rounded-lg bg-jb-surface border border-jb-border hover:border-jb-amber text-[11px] text-jb-bright transition text-left">
+        ${escapeHtml(rel.label)} <span class="font-mono text-jb-amber">p.${rel.page}</span>
+      </button>
+    `).join('');
+    el.miniRelatedList.querySelectorAll('[data-rel-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rel = related[Number(btn.dataset.relIdx)];
+        if (!rel) return;
+        goToPage(Number(rel.page), 'smooth');
+        if (rel.cardId) {
+          const targetCard = appState.allCards.find((c) => c.id === rel.cardId);
+          if (targetCard) openCardInSidebar(targetCard, false);
+        }
+        showToast(`Connected section: ${rel.label} (p.${rel.page})`);
+      });
+    });
+  } else {
+    el.miniRelatedBox.classList.add('hidden');
+    el.miniRelatedList.innerHTML = '';
+  }
 }
 
 // =========================================================================
@@ -822,6 +969,7 @@ function nextReader() {
 }
 
 function switchSidebarTab(tabName) {
+  appState.activeSidebarTab = tabName;
   const map = { words: el.tabWords, cards: el.tabCards, session: el.tabSession };
   Object.entries(map).forEach(([k, node]) => node.classList.toggle('hidden', k !== tabName));
   document.querySelectorAll('.sidebar-tab').forEach((btn) => {
@@ -898,6 +1046,12 @@ function bindEvents() {
   });
 
   el.spotlightBtn.addEventListener('click', toggleSpotlight);
+  el.hintsToggleBtn.addEventListener('click', toggleHintsVisibility);
+  el.addHintBtn.addEventListener('click', promptAddReadingHint);
+  el.miniJumpToPassageBtn.addEventListener('click', () => {
+    const card = appState.filteredCards[appState.cardIndex];
+    if (card) jumpToCardPassage(card, 'smooth');
+  });
   el.spotlightCloseBtn.addEventListener('click', toggleSpotlight);
   el.spotlightPlayPauseBtn.addEventListener('click', toggleSpotlightAuto);
   el.spotlightSlowerBtn.addEventListener('click', () => setSpotlightSpeed(appState.spotlightSpeed - 1));
@@ -992,12 +1146,14 @@ function bindEvents() {
     appState.cardIndex = (appState.cardIndex - 1 + appState.filteredCards.length) % appState.filteredCards.length;
     appState.cardFlipped = false;
     renderMiniCard();
+    if (el.cardsAutoSyncPdf.checked) jumpToCardPassage(appState.filteredCards[appState.cardIndex], 'smooth');
   };
   const nextMini = () => {
     if (!appState.filteredCards.length) return;
     appState.cardIndex = (appState.cardIndex + 1) % appState.filteredCards.length;
     appState.cardFlipped = false;
     renderMiniCard();
+    if (el.cardsAutoSyncPdf.checked) jumpToCardPassage(appState.filteredCards[appState.cardIndex], 'smooth');
   };
   el.miniCardBox.addEventListener('click', flipMini);
   el.miniFlipBtn.addEventListener('click', flipMini);
@@ -1117,6 +1273,9 @@ function bindEvents() {
     } else if (ev.code === 'Space' && appState.spotlightOn) {
       ev.preventDefault();
       toggleSpotlightAuto();
+    } else if (appState.spotlightOn && ['1', '2', '3', '4', '5'].includes(ev.key)) {
+      ev.preventDefault();
+      setSpotlightSpeed(Number(ev.key));
     } else if (ev.key === ',' && appState.spotlightOn) {
       ev.preventDefault();
       setSpotlightSpeed(appState.spotlightSpeed - 1);
@@ -1129,6 +1288,16 @@ function bindEvents() {
       if (appState.spotlightFollowMouse && appState.spotlightPlaying) stopSpotlightAuto(true);
       updateSpotlightHudUI();
       showToast(appState.spotlightFollowMouse ? 'Spotlight follows mouse' : 'Spotlight locked in place');
+    } else if (key === 'h') {
+      ev.preventDefault();
+      toggleHintsVisibility();
+    } else if (key === 'i') {
+      ev.preventDefault();
+      promptAddReadingHint();
+    } else if (key === 'o') {
+      ev.preventDefault();
+      const card = appState.filteredCards[appState.cardIndex];
+      if (card) jumpToCardPassage(card, 'smooth');
     } else if (key === 'p') {
       ev.preventDefault();
       el.pageInput.focus();
@@ -1150,15 +1319,15 @@ function bindEvents() {
       ev.preventDefault();
       document.body.classList.remove('zen-mode');
       document.body.classList.toggle('sidebar-collapsed');
-    } else if (key === '1') {
+    } else if (key === 'w') {
       ev.preventDefault();
       document.body.classList.remove('zen-mode', 'sidebar-collapsed');
       switchSidebarTab('words');
-    } else if (key === '2') {
+    } else if (key === 'c') {
       ev.preventDefault();
       document.body.classList.remove('zen-mode', 'sidebar-collapsed');
       switchSidebarTab('cards');
-    } else if (key === '3') {
+    } else if (key === 'q') {
       ev.preventDefault();
       document.body.classList.remove('zen-mode', 'sidebar-collapsed');
       switchSidebarTab('session');
@@ -1217,14 +1386,26 @@ async function boot() {
     updateSpotlightHudUI();
     applyPdfTheme(saved.pdfTheme || 'dark');
 
-    const requestedBook = new URLSearchParams(window.location.search).get('book');
+    const params = new URLSearchParams(window.location.search);
+    const requestedBook = params.get('book');
+    const requestedPage = Number(params.get('page') || 0);
+    const requestedCardId = params.get('card');
     const defaultTrack =
       appState.tracks.find((t) => t.slug === requestedBook) ||
       appState.tracks.find((t) => t.slug === saved.book) ||
       appState.tracks.find((t) => t.status === 'active') ||
       appState.tracks[0];
     if (defaultTrack) {
-      await selectTrack(defaultTrack.slug, saved);
+      const bootState = { ...saved };
+      if (requestedPage >= 1) {
+        bootState.book = defaultTrack.slug;
+        bootState.page = requestedPage;
+      }
+      await selectTrack(defaultTrack.slug, bootState);
+      if (requestedCardId) {
+        const linked = appState.allCards.find((c) => c.id === requestedCardId);
+        if (linked) openCardInSidebar(linked, !requestedPage);
+      }
     }
   } catch (err) {
     showToast(`Failed to load Cabin tracks: ${err.message}`);
