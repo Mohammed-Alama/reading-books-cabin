@@ -1,5 +1,5 @@
 [project]
-name = "reading-tech-books-cabin"
+name = "reading-books-cabin"
 version = "0.1.0"
 description = "Cabin OS — learning workflows, English vocab curation, Anki exports, and static study hub for Reading Tech Books"
 requires-python = ">=3.11"

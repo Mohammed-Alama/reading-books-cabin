@@ -19,11 +19,11 @@ Every live read-aloud session is built around two equal goals:
 
 ## 🌐 Live Study Hub & Reading Tracks
 
-Browse the published GitHub Pages site at **[mohammed-alama.github.io/reading-tech-books-cabin](https://mohammed-alama.github.io/reading-tech-books-cabin/)**:
+Browse the published GitHub Pages site at **[mohammed-alama.github.io/reading-books-cabin](https://mohammed-alama.github.io/reading-books-cabin/)**:
 
 | Book Track | Status | Study Resources |
 | :--- | :--- | :--- |
-| **The Pragmatic Programmer** *(20th Anniversary Edition)* | 🟢 Active | [3D Flashcards Deck](https://mohammed-alama.github.io/reading-tech-books-cabin/tracks/the-pragmatic-programmer/deck.html) · [English Vocab Sheet](https://mohammed-alama.github.io/reading-tech-books-cabin/tracks/the-pragmatic-programmer/vocab.html) · Anki `.apkg` & `.csv` |
+| **The Pragmatic Programmer** *(20th Anniversary Edition)* | 🟢 Active | [3D Flashcards Deck](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/deck.html) · [English Vocab Sheet](https://mohammed-alama.github.io/reading-books-cabin/tracks/the-pragmatic-programmer/vocab.html) · Anki `.apkg` & `.csv` |
 | **Designing Data-Intensive Applications** *(Martin Kleppmann)* | 🗓️ Planned | Track scaffolded in [`tracks/designing-data-intensive-applications/`](tracks/designing-data-intensive-applications/) |
 
 ---
@@ -148,7 +148,7 @@ uv run pytest -v
 ## 🗂️ Repository Structure
 
 ```text
-reading-tech-cabin/
+reading-books-cabin/
 ├── assets/                   # README demo GIF & visual assets
 ├── books/                    # LOCAL ONLY (.gitignore'd) — raw PDFs
 ├── cabin/                    # Cabin config, schedule & local private logs (.gitignore'd)

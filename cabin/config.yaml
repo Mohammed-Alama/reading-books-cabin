@@ -3,7 +3,7 @@ cabin:
   platform: "HiredCamp"
   chatUrl: "https://hiredcamp.com/cabins/6b2c515a9d086d71ee043198?chat=general"
   defaultSchedule: "Sunday–Thursday at 4:00 PM Cairo time"
-  siteBaseUrl: "https://mohammed-alama.github.io/reading-tech-books-cabin/"
+  siteBaseUrl: "https://mohammed-alama.github.io/reading-books-cabin/"
 tracks:
   - slug: "the-pragmatic-programmer"
     status: "active"
